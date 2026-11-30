@@ -38,6 +38,10 @@ try {
     Invoke-TestMode 'import' '-CheckDuplicateOnly -SpecificFile P1005' 'Vorhandene Importdatei' $false
     Set-Content -LiteralPath (Join-Path $backupDir 'tracking_TEST_P1006_test.csv') -Value 'dummy'
     Invoke-TestMode 'backup' '-CheckDuplicateOnly -SpecificFile P1006' 'Vorhandene Tracking-Sicherung' $false
+    $returnDir = Join-Path $c.LabelPath 'Retouren'
+    New-Item -ItemType Directory -Path $returnDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $returnDir 'TEST_P1007_Retoure.pdf') -Value 'dummy'
+    Invoke-TestMode 'return-label' '-CheckDuplicateOnly -SpecificFile P1007' 'Vorhandenes Retourenlabel' $false
     Invoke-TestMode 'disabled-automation' '-AutoProduction' 'CSV-Automatik gesperrt' $false
     Write-Host 'CSV guard tests completed; no DHL calls made.'
 } finally {
