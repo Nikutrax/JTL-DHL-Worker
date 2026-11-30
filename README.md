@@ -1,6 +1,6 @@
 # JTL DHL Worker – Community
 
-**Entwicklungsstand: v1.16.0 (in Vorbereitung; optionaler experimenteller OTTO-Hybridmodus)**
+**Entwicklungsstand: v1.16.1 (in Vorbereitung; Versandartenfreigabe)**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
 
@@ -26,8 +26,8 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 
 ## Aktuell unterstützter Pilotumfang
 
-- Automatik: genau ein Paket je Exportdatei, Versandart `Versicherter Versand DHL`, Deutschland (V01PAK).
-- Andere Versandarten, internationale Sendungen, Kleinpaket, Premium und Mehrpaketverarbeitung sind nicht für den unbeaufsichtigten Betrieb freigegeben.
+- Automatik: genau ein Paket je Exportdatei. Standardmäßig nur `Versicherter Versand DHL` (V01PAK). Weitere reguläre Versandarten lassen sich nach Einzelvalidierung über `CsvAutomationAllowedShippingMethods` freigeben.
+- DHL Kleinpaket, DHL Paket EU und Warenpost International Premium (EU) sind optional freigebbar. Zollpflichtige Ziele, unbekannte Versandarten und Mehrpaketverarbeitung bleiben gesperrt. OTTO hat weiterhin eine separate experimentelle Freigabe.
 - Optional: DHL Otto mit Hinversand und Beilegeretoure für Deutschland, eigener Retourenabrechnungsnummer und separat hinterlegter Retourennummer. Die lokale Vorversion wurde am 30.11.2026 unter JTL-Wawi Start 2.1.2 einschließlich OTTO-Portal produktiv getestet. Die öffentliche Anpassung muss erneut geprüft werden. Der Modus ist standardmäßig deaktiviert und nicht vollständig SQL-frei.
 - [OTTO-Hybridmodus einrichten](docs/OTTO-Hybrid.md).
 - Das vorhandene PrintAgent-Zubehör bleibt erhalten. Retourenetiketten werden unter Labels/Retouren abgelegt, damit ein nicht rekursiver PrintAgent nur Hinversandetiketten druckt. Bei PrintAgent-Nutzung AutoPrintPdf deaktivieren.
