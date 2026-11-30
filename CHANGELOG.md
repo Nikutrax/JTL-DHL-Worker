@@ -1,6 +1,6 @@
 # Änderungsverlauf
 
-## v1.16.1 – in Vorbereitung
+## v1.16.1 – veröffentlicht am 30.11.2026
 - Konfigurierbare Freigabeliste `CsvAutomationAllowedShippingMethods` für reguläre Versandarten. Bestehende Konfigurationen ohne Feld behalten die bisherige Inlandssperre.
 - Optional DHL Kleinpaket, DHL Paket EU und Warenpost International Premium (EU) freigeben. Jede Versandart zunächst einzeln validieren; keine pauschale Produktionsfreigabe.
 - Unbekannte Einträge, falsche JSON-Typen und nicht freigegebene Versandarten werden abgewiesen. Länder-, Gewichts-, OTTO- und Doppelbuchungsprüfungen bleiben bestehen.
