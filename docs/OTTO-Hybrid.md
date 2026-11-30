@@ -25,6 +25,8 @@ Unter Retouren die Option „Retouren-Tracking-ID eines anderen Versanddienstlei
 | Noch verfügbare Nummern | 0 |
 | E-Mail-Warnung | deaktiviert |
 
+![JTL-Wawi: OTTO-Retoureneinstellungen mit ausgeschöpftem Nummernkreis](otto-retouren-einstellungen.png)
+
 Der Nummernkreis ist absichtlich ausgeschöpft. Er ist **kein echter DHL-Nummernkreis**. Der Worker erhält die echte Nummer von DHL und hinterlegt sie separat in SCX.tVersandRetoure, bevor die Hinversand-CSV freigegeben wird. Die Einstellung gilt shopweit: Andere Versandprozesse ohne gültige Retourennummer können dadurch scheitern. Erst nach Einrichtung des Workers und Prüfung aller anderen OTTO-Versandprozesse aktivieren.
 
 ## Konfiguration und Druck
