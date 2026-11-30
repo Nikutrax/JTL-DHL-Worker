@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## v1.16.0 – in Vorbereitung
+- Optionaler experimenteller OTTO-Hybridmodus: DHL Hinversand und Beilegeretoure gemeinsam buchen, beide Nummern sichern und separate Retouren-ID vor CSV-Freigabe in JTL hinterlegen.
+- Stornierungs-, Shop-, Carrier- und Paketprüfung; Buchungsreservierung vor API-Aufruf, keine automatische Neubuchung bei unklarem Ergebnis.
+- Retourenetiketten separat unter Labels/Retouren speichern, nicht automatisch drucken.
+- Installationsspezifische Vertragsdaten, Adressen und Testpaketnummern aus der öffentlichen Fassung entfernt; OTTO standardmäßig deaktiviert.
+- Lokale Vorversion unter JTL-Wawi Start 2.1.2 am 30.11.2026 produktiv bestätigt. Öffentliche Anpassung und Wiederherstellungsszenarien benötigen weitere Tests.
+- Normaler DHL-Versand bleibt SQL-frei; OTTO nutzt eine interne, nicht offiziell unterstützte JTL-Datenbankstruktur. Siehe docs/OTTO-Hybrid.md.
+
 ## v1.15-beta.1 – in Vorbereitung
 - CSV-basierte Trackingrückmeldung statt direkter SQL-Updates; JTL setzt das Versanddatum.
 - Aus der privaten, mit JTL-Wawi 2.1.2 am 27.11.2026 erfolgreich getesteten v1.12e abgeleitet; private Abrechnungs- und Absenderdaten entfernt.
