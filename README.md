@@ -1,8 +1,15 @@
 # JTL DHL Worker – Community
 
-**Entwicklungsstand: v1.16.1 (in Vorbereitung; Versandartenfreigabe)**
+**Aktuelle Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
+
+## Community und Downloads
+
+- [Aktuelles Release herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/releases/latest)
+- [GitHub Discussions – Fragen, Ideen und Erfahrungen](https://github.com/Nikutrax/JTL-DHL-Worker/discussions)
+- [Willkommen in der Community](https://github.com/Nikutrax/JTL-DHL-Worker/discussions/18)
+- [Issues – konkrete Fehler und Entwicklungsaufgaben](https://github.com/Nikutrax/JTL-DHL-Worker/issues)
 
 ## Was ist neu?
 
@@ -32,6 +39,19 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 - [OTTO-Hybridmodus einrichten](docs/OTTO-Hybrid.md).
 - Das vorhandene PrintAgent-Zubehör bleibt erhalten. Retourenetiketten werden unter Labels/Retouren abgelegt, damit ein nicht rekursiver PrintAgent nur Hinversandetiketten druckt. Bei PrintAgent-Nutzung AutoPrintPdf deaktivieren.
 - Der Worker hat keine technische Importquittung von JTL. Das Verschwinden einer CSV allein ist kein Erfolgsnachweis; Trackingnummer, Versanddatum und gegebenenfalls Marktplatzstatus kontrollieren.
+
+## Entwicklungsplanung
+
+| Thema | Status |
+|---|---|
+| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Geplant |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Geplant, inklusive sicherer Update-Migration |
+| [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
+| [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
+| DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
+
+Die Reihenfolge ist eine Orientierung, keine verbindliche Release-Zusage. Beiträge und Tests verschiedener Wawi-Versionen sind willkommen. Die lokale Warenpost-Pilotinstallation war erfolgreich; die öffentliche konfigurierbare Variante sowie Kleinpaket und Paket EU benötigen weitere praktische Tests. OTTO bleibt experimentell.
 
 ## Bisherige SQL-Version
 
