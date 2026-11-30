@@ -954,6 +954,33 @@ END CATCH;
     } finally { $cn.Dispose() }
 }
 
+# Explicit opt-in for each regular shipping method. OTTO keeps its separate approval path.
+function Get-CsvAutomationShippingMethods {
+    param($Config)
+    $known = @('Versicherter Versand DHL','DHL Kleinpaket','Versicherter Versand DHL EU','DHL Warenpost International','Warenpost International')
+    if (-not $Config.PSObject.Properties['CsvAutomationAllowedShippingMethods']) {
+        return 'Versicherter Versand DHL'
+    }
+    $configured = $Config.CsvAutomationAllowedShippingMethods
+    if ($configured -isnot [array]) {
+        throw 'CsvAutomationAllowedShippingMethods muss ein JSON-Array sein.'
+    }
+    foreach ($method in $configured) {
+        if ($method -isnot [string] -or $known -cnotcontains $method) {
+            throw 'CsvAutomationAllowedShippingMethods enthaelt eine unbekannte Versandart. OTTO separat konfigurieren.'
+        }
+    }
+    return $configured
+}
+
+function Assert-CsvAutomationShippingMethod {
+    param([string]$Versandart, $Config)
+    $allowed = @(Get-CsvAutomationShippingMethods $Config)
+    if ($allowed -cnotcontains $Versandart) {
+        throw "CSV-Automatik: Versandart '$Versandart' nicht freigegeben. CsvAutomationAllowedShippingMethods pruefen; keine Buchung."
+    }
+}
+
 function Process-Row {
     param($Row, [string]$SourceFile)
 
@@ -975,8 +1002,8 @@ function Process-Row {
 
     if ($paketRef -cnotmatch '^P[1-9][0-9]*$') { throw 'PaketRef muss P gefolgt von der internen Paketnummer sein.' }
     if ($isOtto) { Assert-OttoApproval $paketRef $ls; Invoke-OttoReturnStep $paketRef $ls }
-    if ($AutoProduction -and -not $isOtto -and $versandart -cne 'Versicherter Versand DHL') {
-        throw 'CSV-Automatik: nur getesteter DHL Paket DE Versand freigegeben. Andere Versandarten manuell pruefen; keine Buchung.'
+    if ($AutoProduction -and -not $isOtto) {
+        Assert-CsvAutomationShippingMethod $versandart $script:Config
     }
     if (-not $ValidateOnly) {
         Assert-NoBookingEvidence $paketRef $ls $stateFile
@@ -1160,6 +1187,7 @@ if ($AutoProduction) {
         throw 'CSV-Automatik gesperrt: CsvAutomationEnabled muss true sein.'
     }
     if (-not $script:Config.PSObject.Properties['CsvAutomationNotBefore']) { throw 'CsvAutomationNotBefore fehlt. Altdateien vor Freigabe pruefen.' }
+    [void]@(Get-CsvAutomationShippingMethods $script:Config)
     $script:Cutoff = [DateTimeOffset]::ParseExact([string]$script:Config.CsvAutomationNotBefore,'o',[Globalization.CultureInfo]::InvariantCulture)
     if ($script:Cutoff -gt [DateTimeOffset]::Now) { throw 'CsvAutomationNotBefore liegt in der Zukunft.' }
 } elseif ([string]::IsNullOrWhiteSpace($SpecificFile)) {
@@ -1173,7 +1201,7 @@ try {
     # Cross-user / cross-host lock for this version; old worker must remain stopped.
     $nasLockPath = Join-Path $script:Config.StatePath 'csv-production-worker.lock'
     $script:NasLock = [IO.File]::Open($nasLockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    Write-Log "NikuTRAX DHL Worker v1.16.0 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
+    Write-Log "NikuTRAX DHL Worker v1.16.1 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
     Write-Log "Export: $($script:Config.ExportPath)"
     if (-not $AutoProduction) {
         $resolved = $SpecificFile
