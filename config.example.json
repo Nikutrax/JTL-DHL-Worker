@@ -45,5 +45,18 @@
     "country": "DEU"
   },
   "CsvAutomationEnabled": false,
-  "CsvAutomationNotBefore": ""
+  "CsvAutomationNotBefore": "",
+  "OttoHybridEnabled": false,
+  "OttoShopId": 0,
+  "JtlSqlServer": "",
+  "JtlDatabase": "",
+  "OttoReturnBillingNumber": "",
+  "OttoReturnAddress": {
+    "name1": "",
+    "addressStreet": "",
+    "addressHouse": "",
+    "postalCode": "",
+    "city": "",
+    "country": "DEU"
+  }
 }

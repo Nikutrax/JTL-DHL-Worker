@@ -1,12 +1,12 @@
 # JTL DHL Worker – Community
 
-**Entwicklungsstand: v1.15-beta.1 (CSV-Architektur, noch nicht veröffentlicht)**
+**Entwicklungsstand: v1.16.0 (in Vorbereitung; optionaler experimenteller OTTO-Hybridmodus)**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
 
 ## Was ist neu?
 
-JTL-Wawi exportiert ein Paket als CSV. Der Worker validiert die Sendung, bucht einmalig das DHL-Label und speichert das PDF sowie den Buchungsstatus. Er stellt anschließend eine Tracking-CSV bereit. JTL importiert die Trackingnummer über seine eigene Versanddatenschnittstelle und setzt das Versanddatum. **Kein direkter SQL-Zugriff durch den neuen Versandworker.**
+JTL-Wawi exportiert ein Paket als CSV. Der Worker validiert die Sendung, bucht einmalig das DHL-Label und speichert das PDF sowie den Buchungsstatus. Er stellt anschließend eine Tracking-CSV bereit. JTL importiert die Trackingnummer über seine eigene Versanddatenschnittstelle und setzt das Versanddatum. **Regulärer DHL-Versand ohne direkten SQL-Zugriff.** Der optionale OTTO-Hybridmodus benötigt einen gezielten Schreibzugriff auf eine interne JTL-Retourentabelle.
 
 Die private Pilotversion v1.12e wurde am 27.11.2026 mit JTL-Wawi 2.1.2 im DHL-Inlandsversand erfolgreich im Automatikbetrieb getestet. Der öffentliche Entwicklungsstand wurde davon abgeleitet; installationsbezogene Abrechnungs- und Absenderdaten wurden entfernt. Die öffentliche Variante benötigt eigene erneute Tests.
 
@@ -28,8 +28,9 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 
 - Automatik: genau ein Paket je Exportdatei, Versandart `Versicherter Versand DHL`, Deutschland (V01PAK).
 - Andere Versandarten, internationale Sendungen, Kleinpaket, Premium und Mehrpaketverarbeitung sind nicht für den unbeaufsichtigten Betrieb freigegeben.
-- Die kombinierte OTTO-Retourenbuchung ist gesperrt. Die Retourenrückmeldung und weitere Marktplatzprozesse sind nicht abschließend geprüft; siehe Amazon-Praxistest oben.
-- Das vorhandene PrintAgent-Zubehör bleibt erhalten; dessen Integration mit der neuen Version ist separat zu testen.
+- Optional: DHL Otto mit Hinversand und Beilegeretoure für Deutschland, eigener Retourenabrechnungsnummer und separat hinterlegter Retourennummer. Die lokale Vorversion wurde am 30.11.2026 unter JTL-Wawi Start 2.1.2 einschließlich OTTO-Portal produktiv getestet. Die öffentliche Anpassung muss erneut geprüft werden. Der Modus ist standardmäßig deaktiviert und nicht vollständig SQL-frei.
+- [OTTO-Hybridmodus einrichten](docs/OTTO-Hybrid.md).
+- Das vorhandene PrintAgent-Zubehör bleibt erhalten. Retourenetiketten werden unter Labels/Retouren abgelegt, damit ein nicht rekursiver PrintAgent nur Hinversandetiketten druckt. Bei PrintAgent-Nutzung AutoPrintPdf deaktivieren.
 - Der Worker hat keine technische Importquittung von JTL. Das Verschwinden einer CSV allein ist kein Erfolgsnachweis; Trackingnummer, Versanddatum und gegebenenfalls Marktplatzstatus kontrollieren.
 
 ## Bisherige SQL-Version
