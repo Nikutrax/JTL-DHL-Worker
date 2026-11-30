@@ -4,7 +4,7 @@
 - Konfigurierbare Freigabeliste `CsvAutomationAllowedShippingMethods` für reguläre Versandarten. Bestehende Konfigurationen ohne Feld behalten die bisherige Inlandssperre.
 - Optional DHL Kleinpaket, DHL Paket EU und Warenpost International Premium (EU) freigeben. Jede Versandart zunächst einzeln validieren; keine pauschale Produktionsfreigabe.
 - Unbekannte Einträge, falsche JSON-Typen und nicht freigegebene Versandarten werden abgewiesen. Länder-, Gewichts-, OTTO- und Doppelbuchungsprüfungen bleiben bestehen.
-- Automatisierte Freigabelistentests ohne DHL- oder SQL-Aufrufe ergänzt. Praktische Tests der zusätzlichen Versandarten stehen aus.
+- Automatisierte Freigabelistentests ohne DHL- oder SQL-Aufrufe ergänzt. Lokaler Praxistest am 30.11.2026: DHL Warenpost International Premium (V66WPI), Frankreich, erfolgreiche Buchung, Trackingimport und Etikettendruck vom Betreiber bestätigt. Der lokale Patch verwendet eine feste Liste; die öffentliche konfigurierbare Variante ist noch nicht separat produktiv getestet. Kleinpaket und DHL Paket EU bleiben praktisch ungeprüft.
 
 ## v1.16.0 – veröffentlicht am 30.11.2026
 - Optionaler experimenteller OTTO-Hybridmodus: DHL Hinversand und Beilegeretoure gemeinsam buchen, beide Nummern sichern und separate Retouren-ID vor CSV-Freigabe in JTL hinterlegen.
