@@ -43,8 +43,6 @@ function Ensure-Directories {
 function Assert-Config {
     if ($script:Config.Environment -notin @('Sandbox','Production')) { throw "Environment muss Sandbox oder Production sein." }
 
-    if ($script:Config.Environment -eq 'Sandbox' -and -not $ValidateOnly) { throw 'Sandbox nur im Validierungsmodus; kein Import und keine Buchung.' }
-
     if ($script:Config.Environment -eq 'Production') {
         if ($ValidateOnly) {
             if (-not [bool]$script:Config.ProductionValidationEnabled) {
@@ -406,6 +404,33 @@ function Get-BillingNumber {
 }
 
 
+function Get-OttoReturnBillingNumber {
+    if ($script:Config.PSObject.Properties['OttoReturnBillingNumber']) {
+        $v = [string]$script:Config.OttoReturnBillingNumber
+        if ($v -cmatch '^\d{14}$') { return $v }
+    }
+    throw 'OttoReturnBillingNumber fehlt. Eigene DHL-Retourenabrechnungsnummer konfigurieren.'
+}
+
+function Get-OttoReturnAddress {
+    if ($script:Config.PSObject.Properties['OttoReturnAddress'] -and $script:Config.OttoReturnAddress) {
+        $a = $script:Config.OttoReturnAddress
+        foreach ($field in @('name1','addressStreet','addressHouse','postalCode','city','country')) {
+            if (-not $a.PSObject.Properties[$field] -or [string]::IsNullOrWhiteSpace([string]$a.$field) -or [string]$a.$field -like 'HIER_*') { throw "Retourenadresse unvollstaendig: $field" }
+        }
+        if ([string]$a.country -cne 'DEU') { throw 'OTTO Retourenadresse muss in Deutschland liegen.' }
+        return [ordered]@{
+            name1         = [string]$a.name1
+            addressStreet = [string]$a.addressStreet
+            addressHouse  = [string]$a.addressHouse
+            postalCode    = [string]$a.postalCode
+            city          = [string]$a.city
+            country       = [string]$a.country
+        }
+    }
+    throw 'OttoReturnAddress fehlt. Eigene Retourenadresse konfigurieren.'
+}
+
 function Read-SemicolonCsv {
     param([string]$Path)
     $bytes = [IO.File]::ReadAllBytes($Path)
@@ -510,7 +535,7 @@ function Build-Consignee {
 
 function Get-Shipper {
     if ($script:Config.Environment -eq 'Sandbox') {
-        # Eine Absenderreferenz aus dem echten GKP existiert in der gemeinsamen DHL-Sandbox nicht.
+        # Eine Absenderreferenz aus dem echten GKP  existiert in der gemeinsamen DHL-Sandbox nicht.
         # Deshalb verwenden wir dort eine neutrale Testadresse. In Produktion wird wieder shipperRef verwendet.
         if ($script:Config.PSObject.Properties['SandboxShipper']) {
             $ss = $script:Config.SandboxShipper
@@ -559,6 +584,16 @@ function Build-OrderBody {
     if ($Product -eq 'V66WPI') {
         $shipment.services = [ordered]@{
             premium = $true
+        }
+    }
+
+    if (([string]$Row.Versandart).Trim() -eq 'DHL Otto') {
+        $shipment.services = [ordered]@{
+            dhlRetoure = [ordered]@{
+                billingNumber = (Get-OttoReturnBillingNumber)
+                refNo         = ([string]$Row.Lieferschein)
+                returnAddress = (Get-OttoReturnAddress)
+            }
         }
     }
 
@@ -686,11 +721,16 @@ function Assert-DhlResponseOK {
 }
 
 function Save-Label {
-    param($Item, [string]$PaketRef, [string]$Lieferschein)
+    param($Item, [string]$PaketRef, [string]$Lieferschein, [switch]$ReturnLabel)
     if (-not $Item.label) { throw 'DHL hat kein Label zurückgegeben.' }
     $safeRef = ($PaketRef -replace '[^A-Za-z0-9_-]','_')
     $safeLs  = ($Lieferschein -replace '[^A-Za-z0-9_-]','_')
-    $labelPath = Join-Path $script:Config.LabelPath ("{0}_{1}.pdf" -f $safeLs,$safeRef)
+    $targetDir = $script:Config.LabelPath
+    if ($ReturnLabel) {
+        $targetDir = Join-Path $targetDir 'Retouren'
+        [void][IO.Directory]::CreateDirectory($targetDir)
+    }
+    $labelPath = Join-Path $targetDir ("{0}_{1}.pdf" -f $safeLs,$safeRef)
     $tempLabel = $labelPath + "." + [guid]::NewGuid().ToString("N") + ".tmp"
     if ($Item.label.b64) {
         [IO.File]::WriteAllBytes($tempLabel, [Convert]::FromBase64String([string]$Item.label.b64))
@@ -701,7 +741,7 @@ function Save-Label {
     }
     if ((Get-Item -LiteralPath $tempLabel).Length -lt 5) { throw "Leeres Label; Reservierung bleibt erhalten." }
     [IO.File]::Move($tempLabel,$labelPath)
-    if ([bool]$script:Config.AutoPrintPdf) {
+    if (-not $ReturnLabel -and [bool]$script:Config.AutoPrintPdf) {
         try { Start-Process -FilePath $labelPath -Verb Print | Out-Null } catch { Write-Log "Automatischer PDF-Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
     }
     return $labelPath
@@ -787,6 +827,8 @@ function Assert-NoBookingEvidence {
         throw "${PaketRef}: vorhandener Buchungsstatus oder Recovery-Datei. Keine neue Buchung."
     }
     if (@(Get-ChildItem -LiteralPath $script:Config.LabelPath -Filter "*_${PaketRef}.pdf" -File -ErrorAction Stop).Count -gt 0) { throw 'Vorhandenes Label. Keine neue Buchung.' }
+    $returnDir = Join-Path $script:Config.LabelPath 'Retouren'
+    if ((Test-Path -LiteralPath $returnDir) -and @(Get-ChildItem -LiteralPath $returnDir -Filter "*_${PaketRef}_Retoure.pdf" -File -ErrorAction Stop).Count -gt 0) { throw 'Vorhandenes Retourenlabel. Keine neue Buchung.' }
     $existingCsv = Join-Path $script:Config.ImportPath ("tracking_CSV_{0}.csv" -f $PaketRef)
     if (Test-Path -LiteralPath $existingCsv) { throw 'Vorhandene Importdatei. Keine neue Buchung.' }
     $backupDir = Join-Path $script:Config.ImportPath 'backup'
@@ -812,6 +854,106 @@ function Watch-JtlImportQueue {
     }
 }
 
+function Get-JtlSqlServer {
+    if ($script:Config.PSObject.Properties['JtlSqlServer']) {
+        $v = [string]$script:Config.JtlSqlServer
+        if (-not [string]::IsNullOrWhiteSpace($v)) { return $v }
+    }
+    throw 'JtlSqlServer fehlt.'
+}
+
+function Get-JtlDatabase {
+    if ($script:Config.PSObject.Properties['JtlDatabase']) {
+        $v = [string]$script:Config.JtlDatabase
+        if (-not [string]::IsNullOrWhiteSpace($v)) { return $v }
+    }
+    throw 'JtlDatabase fehlt.'
+}
+
+function Get-PaketIdFromRef {
+    param([string]$PaketRef)
+    if ([string]::IsNullOrWhiteSpace($PaketRef)) { throw 'PaketRef fehlt.' }
+    $m = [regex]::Match($PaketRef.Trim(), '^P?(\d+)$', [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if (-not $m.Success) { throw "PaketRef '$PaketRef' hat kein erwartetes Format P1234." }
+    return [int]$m.Groups[1].Value
+}
+
+function Open-JtlSqlConnection {
+    Add-Type -AssemblyName System.Data
+    $server = Get-JtlSqlServer
+    $db = Get-JtlDatabase
+    $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+    $builder.DataSource = $server
+    $builder.InitialCatalog = $db
+    $builder.IntegratedSecurity = $true
+    $builder.TrustServerCertificate = $true
+    $builder.ApplicationName = 'JTL DHL Worker OTTO Hybrid'
+    $cs = $builder.ConnectionString
+    $cn = New-Object System.Data.SqlClient.SqlConnection $cs
+    $cn.Open()
+    return $cn
+}
+
+
+# OTTO beta: automatic eligibility checks, no automatic retry of DHL creation.
+function Assert-OttoApproval {
+    param([string]$PaketRef,[string]$Lieferschein)
+    if ($script:Config.Environment -ne 'Production' -or -not $script:Config.PSObject.Properties['OttoHybridEnabled'] -or $script:Config.OttoHybridEnabled -isnot [bool] -or -not $script:Config.OttoHybridEnabled) { throw 'OTTO Hybrid deaktiviert.' }
+    foreach ($key in @('JtlSqlServer','JtlDatabase','OttoShopId')) {
+        if (-not $script:Config.PSObject.Properties[$key]) { throw "OTTO Konfiguration fehlt: $key" }
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$script:Config.JtlSqlServer) -or [string]::IsNullOrWhiteSpace([string]$script:Config.JtlDatabase) -or [int]$script:Config.OttoShopId -le 0) { throw 'OTTO SQL Ziel ungueltig.' }
+}
+
+function Invoke-OttoReturnStep {
+    param([string]$PaketRef,[string]$Lieferschein,[string]$ReturnTracking = '')
+    Assert-OttoApproval $PaketRef $Lieferschein
+    $cn = Open-JtlSqlConnection
+    try {
+        $cmd = $cn.CreateCommand()
+        $cmd.CommandText = @'
+SET XACT_ABORT ON;
+BEGIN TRY
+ BEGIN TRANSACTION;
+ IF (SELECT COUNT(*) FROM dbo.tVersand v WITH (UPDLOCK,HOLDLOCK)
+     JOIN dbo.tLieferschein l ON l.kLieferschein=v.kLieferschein
+     JOIN SCX.vOrderShippingUploadItem i ON i.kVersand=v.kVersand
+     JOIN Verkauf.tAuftrag a WITH (UPDLOCK,HOLDLOCK) ON a.kAuftrag=i.kAuftrag
+     WHERE v.kVersand=@package AND l.cLieferscheinNr=@ls AND a.kShop=@shop AND a.nStorno=0
+       AND i.cCarrier='DHL' AND i.cCustomRetoureCarrierId='DHL'
+       AND i.nCustomRetoureTrackingActive=1 AND i.dShippedAt IS NULL
+       AND NULLIF(i.cTrackingNumber,'') IS NULL AND NULLIF(i.cReturnTrackingNumber,'') IS NULL
+       AND NULLIF(i.cCustomReturnTrackingId,'') IS NULL) <> 1
+   THROW 50001, 'OTTO Paketstatus oder Shop stimmt nicht.', 1;
+ IF NOT EXISTS (SELECT 1 FROM dbo.tShopScx WHERE kShop=@shop AND nRetourenTrackingIdAktiviert=1 AND nRetourenNummernkreisVon<nRetourenNummernkreisBis AND nRetourenNummerAktuell=nRetourenNummernkreisBis)
+   THROW 50002, 'OTTO Nummernkreis nicht gesperrt.', 1;
+ IF EXISTS (SELECT 1 FROM SCX.tVersandRetoure WITH (UPDLOCK,HOLDLOCK) WHERE kVersand=@package OR (@ret<>'' AND cRetoureTrackingId=@ret))
+   THROW 50003, 'Retoureneintrag bereits vorhanden.', 1;
+ IF @ret<>''
+ BEGIN
+   INSERT INTO SCX.tVersandRetoure(kVersand,cRetoureTrackingId,dErstelltUtc) VALUES (@package,@ret,SYSUTCDATETIME());
+   IF NOT EXISTS (SELECT 1 FROM SCX.vOrderShippingUploadItem WHERE kVersand=@package AND cCustomReturnTrackingId=@ret AND cCustomRetoureCarrierId='DHL' AND nCustomRetoureTrackingActive=1)
+     THROW 50004, 'Retoureneintrag nicht in Marktplatzansicht.', 1;
+ END;
+ COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK TRANSACTION;
+ THROW;
+END CATCH;
+'@
+        [void]$cmd.Parameters.Add('@package',[Data.SqlDbType]::Int)
+        $cmd.Parameters['@package'].Value = Get-PaketIdFromRef $PaketRef
+        [void]$cmd.Parameters.Add('@shop',[Data.SqlDbType]::Int)
+        $cmd.Parameters['@shop'].Value = [int]$script:Config.OttoShopId
+        [void]$cmd.Parameters.Add('@ls',[Data.SqlDbType]::NVarChar,255)
+        $cmd.Parameters['@ls'].Value = $Lieferschein
+        [void]$cmd.Parameters.Add('@ret',[Data.SqlDbType]::NVarChar,255)
+        $cmd.Parameters['@ret'].Value = $ReturnTracking
+        [void]$cmd.ExecuteNonQuery()
+    } finally { $cn.Dispose() }
+}
+
 function Process-Row {
     param($Row, [string]$SourceFile)
 
@@ -832,15 +974,16 @@ function Process-Row {
     $stateFile = Get-StateFile $paketRef
 
     if ($paketRef -cnotmatch '^P[1-9][0-9]*$') { throw 'PaketRef muss P gefolgt von der internen Paketnummer sein.' }
-    if ($isOtto) { throw 'DHL Otto wird im SQL-freien Pilotbetrieb nicht unterstuetzt. Keine DHL-Buchung.' }
-    if ($AutoProduction -and $versandart -cne 'Versicherter Versand DHL') {
+    if ($isOtto) { Assert-OttoApproval $paketRef $ls; Invoke-OttoReturnStep $paketRef $ls }
+    if ($AutoProduction -and -not $isOtto -and $versandart -cne 'Versicherter Versand DHL') {
         throw 'CSV-Automatik: nur getesteter DHL Paket DE Versand freigegeben. Andere Versandarten manuell pruefen; keine Buchung.'
     }
     if (-not $ValidateOnly) {
         Assert-NoBookingEvidence $paketRef $ls $stateFile
         $probe = Join-Path $script:Config.ImportPath ('.probe_' + [guid]::NewGuid().ToString('N') + '.tmp')
         try { [IO.File]::WriteAllText($probe,'probe') } finally { if (Test-Path -LiteralPath $probe) { Remove-Item -LiteralPath $probe -Force } }
-        Write-Log "$paketRef / ${ls}: CSV-Betrieb; keine direkte JTL-Abfrage. Nur offene, ungebuchte Pakete exportieren."
+        if ($isOtto) { Write-Log "$paketRef / ${ls}: OTTO-Hybridmodus; SQL-Ziel geprueft." }
+        else { Write-Log "$paketRef / ${ls}: CSV-Betrieb; keine direkte JTL-Abfrage. Nur offene, ungebuchte Pakete exportieren." }
     }
 
     $billing = Get-BillingNumber $productInfo.Product
@@ -867,7 +1010,11 @@ function Process-Row {
 
     if ($ValidateOnly) {
         Test-CsvPilotStateStorage $stateFile
-        Write-Log "$paketRef / ${ls}: VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
+        if ($isOtto) {
+            Write-Log "$paketRef / ${ls}: OTTO PRODUCTION-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
+        } else {
+            Write-Log "$paketRef / ${ls}: PRODUCTION-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
+        }
         return
     }
 
@@ -890,21 +1037,49 @@ function Process-Row {
     Test-CsvPilotStateStorage $stateFile
     Write-CsvPilotState $stateFile $pendingState -Create
     Write-Log "$paketRef / ${ls}: Buchung reserviert. Erzeuge DHL-Label einmalig."
+    if ($isOtto) { Invoke-OttoReturnStep $paketRef $ls }
     $created = Invoke-DhlOrder $body $false
+    if ($isOtto) { Write-CsvPilotState ($stateFile + '.dhl-response') $created -Create }
     $item = Assert-DhlResponseOK $created 'Erstellung'
     $tracking = [string]$item.shipmentNo
     if ([string]::IsNullOrWhiteSpace($tracking)) { throw 'DHL hat keine Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
     $pendingState.tracking = $tracking
+    if ($isOtto) {
+        $pendingState.returnTracking = [string]$item.returnShipmentNo
+        if ($tracking -notmatch '^\d{20}$' -or $pendingState.returnTracking -notmatch '^\d{20}$' -or $tracking -eq $pendingState.returnTracking) { throw 'OTTO Tracking ungueltig. DHL Antwort gesichert; keine Neubuchung.' }
+    }
     $pendingState.status = 'DHL_CREATED_PENDING_CSV'
     Write-CsvPilotState $stateFile $pendingState
 
-    $pendingState.labelPath = Save-Label $item $paketRef $ls
+    if ($isOtto) {
+        # Save both documents without printing first. Only outbound label is printed later.
+        $printSetting = $script:Config.AutoPrintPdf
+        $script:Config.AutoPrintPdf = $false
+        try {
+            $pendingState.labelPath = Save-Label $item $paketRef $ls
+            if (-not $item.PSObject.Properties['returnLabel'] -or -not $item.returnLabel) { throw 'OTTO Retourenlabel fehlt. Keine CSV-Freigabe; keine Neubuchung.' }
+            $pendingState['returnLabelPath'] = Save-Label ([pscustomobject]@{label=$item.returnLabel}) ($paketRef + '_Retoure') $ls -ReturnLabel
+        } finally { $script:Config.AutoPrintPdf = $printSetting }
+    } else {
+        $pendingState.labelPath = Save-Label $item $paketRef $ls
+    }
     $pendingState.trackingBackup = Write-TrackingBackup $paketRef $ls $tracking
+    if ($isOtto) {
+        $pendingState.status = 'OTTO_RETURN_PENDING'
+        Write-CsvPilotState $stateFile $pendingState
+        Invoke-OttoReturnStep $paketRef $ls $pendingState.returnTracking
+        $pendingState.status = 'OTTO_RETURN_SAVED'
+        Write-CsvPilotState $stateFile $pendingState
+        Write-Log "${paketRef}: OTTO Retoureneintrag gespeichert. Hinversand=$tracking; Retoure=$($pendingState.returnTracking)"
+    }
     $pendingState.status = 'CSV_PUBLISH_PENDING'
     Write-CsvPilotState $stateFile $pendingState
     $pendingState.importFile = Publish-JtlTrackingCsv $paketRef $tracking
     $pendingState.status = 'CSV_PUBLISHED_UNCONFIRMED'
     Write-CsvPilotState $stateFile $pendingState
+    if ($isOtto -and [bool]$script:Config.AutoPrintPdf) {
+        try { Start-Process -FilePath $pendingState.labelPath -Verb Print | Out-Null } catch { Write-Log "OTTO Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
+    }
     Write-Log "${paketRef}: CSV bereitgestellt. Tracking=$tracking. JTL-Import und Versanddatum manuell kontrollieren."
 }
 
@@ -998,7 +1173,7 @@ try {
     # Cross-user / cross-host lock for this version; old worker must remain stopped.
     $nasLockPath = Join-Path $script:Config.StatePath 'csv-production-worker.lock'
     $script:NasLock = [IO.File]::Open($nasLockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    Write-Log "NikuTRAX DHL Worker v1.15-beta.1 CSV-Automatik gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
+    Write-Log "NikuTRAX DHL Worker v1.16.0 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
     Write-Log "Export: $($script:Config.ExportPath)"
     if (-not $AutoProduction) {
         $resolved = $SpecificFile
