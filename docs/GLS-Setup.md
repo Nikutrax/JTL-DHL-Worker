@@ -29,3 +29,13 @@ Bei HTTP 401 stoppen und GLS um Klaerung bitten. Keine Tokens, App-Secrets oder 
 - Carrier-Auswahl, eindeutige Paketzuordnung, Wiederherstellung und gemeinsame Tracking-CSV-Ausgabe integrieren. GLS und DHL duerfen niemals dasselbe Paket parallel buchen.
 - JTL-Import der geeigneten GLS-Sendungsnummer und Druckformat pruefen; TrackID und ParcelNumber getrennt sichern.
 - Production bleibt gesperrt bis zu kontrollierter Abnahme.
+
+## Lokaler Mockserver ohne GLS-Vertrag
+Python 3 und Windows PowerShell 5.1 erforderlich. In zwei separaten Fenstern im Repository starten:
+```powershell
+python .\tests\gls_mock_server.py --port 18765
+```
+```powershell
+powershell.exe -NoProfile -File .\tests\Test-GLS-Mock.ps1
+```
+Der Server bindet ausschliesslich an 127.0.0.1 und leitet keine Requests weiter. Nur synthetische Zugangsdaten und Adressen verwenden. Zum Neustart und Zuruecksetzen der Testsendungen Strg+C im Serverfenster und erneut starten. PDF-Dateien tragen MOCK - NICHT VERSENDEN und enthalten keine echten Versandbarcodes. Buchungen bleiben im Arbeitsspeicher, keine echten Versandkosten. Die simulierten HTTP-Fehler, Duplikatantworten und Stornierungen bilden Testverhalten ab, keine garantierte GLS-API-Semantik. Der Verbindungsabbruch nach simulierter Buchung demonstriert ein unklares Buchungsergebnis. Er ersetzt nicht die spaeter erforderliche dauerhafte clientseitige Buchungssperre. Die Testskripte verwenden feste lokale URLs und keine JTL-Importordner. Die Integration in den echten Worker und der JTL-Rueckimport sind noch nicht implementiert.
