@@ -17,6 +17,7 @@ jobs:
         run: |
           .\tests\Test-CarrierRouting.ps1
           .\tests\Test-GLS-Credentials.ps1
+          .\tests\Test-GLS-Token.ps1
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
