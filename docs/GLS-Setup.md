@@ -1,0 +1,31 @@
+# GLS ShipIT – experimenteller Entwicklungsstand v1.17
+
+Dieser Entwurf ist **kein produktiv nutzbarer Versandworker**. Das Modul arbeitet isoliert; der bestehende DHL-Worker bindet es noch nicht ein. Die Beispielkonfiguration ist ein Entwurf und wird noch nicht automatisch geladen. Es gibt keinen Buchungsaufruf und keine Produktions-URL.
+
+## Voraussetzungen
+- Windows PowerShell 5.1, GLS Developer App mit Authentication API v2 und ShipIT-Farm API v1.
+- API-Client-ID und Client-Secret, von GLS bestätigte Sandbox-Contact-ID.
+- Von GLS bestätigte PDF-TemplateSet-Einstellung. NONE ist lediglich ein Schemawert, kein bestätigtes Druckformat fuer den Vertrag.
+
+## Test ohne Netzwerk
+Im Repository-Verzeichnis: `powershell.exe -NoProfile -File .\tests\Test-GLS.ps1`. Die Tests verwenden synthetische Daten und eine minimale PDF-Signatur-Fixture; sie bestaetigen weder ein druckbares Label noch die Live-API.
+
+## Sandbox-Authentifizierung und Berechtigungsprüfung
+Nur in einer separaten PowerShell-Sitzung, keine Kunden-CSV verwenden:
+```powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Import-Module .\Carriers\GLS.psm1 -Force
+$id = Read-Host 'GLS Client-ID'
+$secret = Read-Host 'GLS Client-Secret' -AsSecureString
+$credential = New-Object System.Management.Automation.PSCredential($id,$secret)
+$token = Get-GlsSandboxToken -Credential $credential
+Invoke-RestMethod -Method Post -Uri 'https://api-sandbox.gls-group.net/shipit-farm/v1/backend/rs/shipments/allowedservices' -Headers @{Authorization="Bearer $token";Accept='application/glsVersion1+json'} -ContentType 'application/glsVersion1+json' -Body '{"Source":{"CountryCode":"DE","Zipcode":"33739"},"Destination":{"CountryCode":"DE","Zipcode":"10115"}}'
+```
+Bei HTTP 401 stoppen und GLS um Klaerung bitten. Keine Tokens, App-Secrets oder Kundendaten in Issues posten. Stand 01.12.2026: OAuth2 erfolgreich, ShipIT-Sandbox meldet HTTP 401 trotz im Portal aktivierter API. Die Ursache ist nicht bestaetigt.
+
+## Vor einer Freigabe offen
+- Authentifizierung und Contact-ID bestaetigen, Validierung und PDF-Format mit synthetischen Sandbox-Daten pruefen.
+- Sandbox-Buchungsfunktion mit dauerhaftem Buchungsschutz vor API-Aufruf implementieren.
+- Carrier-Auswahl, eindeutige Paketzuordnung, Wiederherstellung und gemeinsame Tracking-CSV-Ausgabe integrieren. GLS und DHL duerfen niemals dasselbe Paket parallel buchen.
+- JTL-Import der geeigneten GLS-Sendungsnummer und Druckformat pruefen; TrackID und ParcelNumber getrennt sichern.
+- Production bleibt gesperrt bis zu kontrollierter Abnahme.
