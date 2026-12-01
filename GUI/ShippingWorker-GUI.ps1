@@ -235,7 +235,10 @@ $ui.Load.Add_Click({
                     $plan=@($candidate.GuiPrintPlan|Where-Object {$_.Product -ceq $product})
                     if($plan.Count -eq 1){
                         if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}else{$r.Printer.SelectedIndex=-1}
-                        if($r.Format.ItemsSource -ccontains [string]$plan[0].PaperFormat){$r.Format.SelectedItem=[string]$plan[0].PaperFormat}
+                        $paperName=[string]$plan[0].PaperFormat
+                        if($r.Format.ItemsSource -ccontains $paperName){$r.Format.SelectedItem=$paperName}else{if($paperName -ne 'Original'){$ui.Message.Text='Altes Papierformat bitte neu auswaehlen.'}}
+                        if($plan[0].PSObject.Properties['PaperSource'] -and $r.Source.ItemsSource -ccontains [string]$plan[0].PaperSource){$r.Source.SelectedItem=[string]$plan[0].PaperSource}
+                        if($plan[0].PSObject.Properties['Scaling'] -and $r.Scale.ItemsSource -ccontains [string]$plan[0].Scaling){$r.Scale.SelectedItem=[string]$plan[0].Scaling}
                         $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
                     }
                 }
@@ -256,7 +259,7 @@ $ui.Save.Add_Click({
         foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
         $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
             $r=$printRows[$product]
-            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem)
+            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling ([string]$r.Scale.SelectedItem)
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
