@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: GPL-3.0-only
+Set-StrictMode -Version 2.0
+$ErrorActionPreference='Stop'
+function Get-Field($Object,[string]$Name) {
+    if($null -ne $Object -and $Object.PSObject.Properties[$Name]){return [string]$Object.$Name}
+    return ''
+}
+function Get-GuiShipments {
+    param([Parameter(Mandatory)][string]$StatePath,[ValidateSet('Sandbox','Production')][string]$Environment)
+    $dir=Join-Path $StatePath $Environment
+    if(-not (Test-Path -LiteralPath $dir -PathType Container)){throw 'Statusordner nicht erreichbar.'}
+    foreach($f in @(Get-ChildItem -LiteralPath $dir -File -Filter 'P*.json' -ErrorAction Stop)){
+        if($f.Name -cnotmatch '^P[1-9][0-9]*\.json$'){continue}
+        try{
+            $s=Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+            $ref=Get-Field $s 'paketRef'
+            if($ref -cne $f.BaseName -or (Get-Field $s 'environment') -cne $Environment){throw 'Identitaet stimmt nicht.'}
+            $carrier=Get-Field $s 'carrier'
+            if(-not $carrier -and (Get-Field $s 'product') -cmatch '^V[0-9]+[A-Z]+$'){$carrier='DHL'}
+            if($carrier -cnotin @('DHL','GLS')){$carrier='Unbekannt'}
+            $status=Get-Field $s 'status'
+            if(-not $status){throw 'Status fehlt.'}
+            [pscustomobject]@{Paket=$ref;Carrier=$carrier;Produkt=(Get-Field $s 'product');Versandart=(Get-Field $s 'versandart');Status=$status;Tracking=(Get-Field $s 'tracking');Datum=(Get-Field $s 'createdAt');Label=(Get-Field $s 'labelPath');Backup=(Get-Field $s 'trackingBackup');Umgebung=$Environment}
+        }catch{
+            [pscustomobject]@{Paket=$f.BaseName;Carrier='Unbekannt';Produkt='';Versandart='';Status='UNREADABLE_OR_MISMATCH';Tracking='';Datum='';Label='';Backup='';Umgebung=$Environment}
+        }
+    }
+}
+function Get-GuiStatistics {
+    param([AllowEmptyCollection()][object[]]$Rows)
+    $now=[datetime]::Today
+    $week=$now.AddDays(-(([int]$now.DayOfWeek+6)%7))
+    $month=$now.AddDays(1-$now.Day)
+    $today=0;$weekly=0;$monthly=0;$review=0
+    foreach($r in $Rows){
+        if($r.Status -cne 'CSV_PUBLISHED_UNCONFIRMED'){$review++;continue}
+        $d=[datetimeoffset]::MinValue
+        if([datetimeoffset]::TryParse($r.Datum,[ref]$d)){
+            $local=$d.LocalDateTime.Date
+            if($local -gt $now){continue}
+            if($local -eq $now){$today++}
+            if($local -ge $week){$weekly++}
+            if($local -ge $month){$monthly++}
+        }
+    }
+    [pscustomobject]@{Today=$today;Week=$weekly;Month=$monthly;Review=$review;Unconfirmed=@($Rows|Where-Object Status -CEQ 'CSV_PUBLISHED_UNCONFIRMED').Count}
+}
+function Get-GuiRecoveryHint {
+    param([string]$Status)
+    switch -CaseSensitive ($Status){
+        'DHL_BOOKING_RESERVED' {'Buchung unklar. Carrier-Portal abgleichen. Keine Neubuchung.'}
+        'BOOKING_RESERVED' {'Buchung unklar. Carrier-Portal abgleichen. Keine Neubuchung.'}
+        'CSV_PUBLISH_PENDING' {'Import moeglicherweise bereits abgeholt. JTL pruefen. Nicht automatisch erneut importieren.'}
+        'CSV_PUBLISHED_UNCONFIRMED' {'Tracking und Versanddatum in JTL kontrollieren. Backup nur zur manuellen Pruefung exportieren.'}
+        'DHL_CREATED_PENDING_CSV' {'Label, Tracking und Backup pruefen. Keine Neubuchung.'}
+        default {'Status manuell pruefen. Keine automatische Statusaenderung.'}
+    }
+}
+function Export-GuiTrackingReview {
+    param($Row,[string]$DestinationDirectory)
+    if($Row.Umgebung -cne 'Production' -or $Row.Status -cnotin @('CSV_PUBLISHED_UNCONFIRMED','CSV_PUBLISH_PENDING','DHL_CREATED_PENDING_CSV') -or $Row.Paket -cnotmatch '^P[1-9][0-9]*$' -or $Row.Tracking -cnotmatch '^[A-Za-z0-9-]+$'){throw 'Kein eindeutiger Trackingnachweis.'}
+    # Review artifact, deliberately NOT a CSV and never written to JTL Import.
+    $path=Join-Path $DestinationDirectory ("tracking-review_"+$Row.Paket+"_"+[guid]::NewGuid().ToString('N')+'.txt')
+    $bytes=[Text.Encoding]::UTF8.GetBytes(("Nur manuelle Pruefung - kein JTL Import"+[Environment]::NewLine+"PaketRef;Tracking"+[Environment]::NewLine+$Row.Paket+';'+$Row.Tracking+[Environment]::NewLine))
+    $stream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+    return $path
+}
+function Get-GuiWorkerTasks {
+    foreach($t in @(Get-ScheduledTask -ErrorAction Stop|Where-Object {$_.TaskName -match '^(NikuTRAX-DHL-|JTL-Shipping-)' })){
+        $info=Get-ScheduledTaskInfo -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue
+        [pscustomobject]@{Name=$t.TaskName;Pfad=$t.TaskPath;Status=[string]$t.State;Konto=[string]$t.Principal.UserId;LetzterStart=if($info){$info.LastRunTime}else{$null};LetzterCode=if($info){$info.LastTaskResult}else{$null}}
+    }
+}
+function Get-GuiWorkerProcesses {
+    # Never expose full command lines (may contain confidential arguments).
+    foreach($p in @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction Stop)){
+        if($p.CommandLine -match '(?i)(JTL-DHL-Worker|NikuTRAX-DHL-Worker)[^"\r\n]*\.ps1'){
+            [pscustomobject]@{PID=$p.ProcessId;Start=$p.CreationDate;Hinweis='Worker-Kandidat; keine Buchungsbereitschaft bestaetigt'}
+        }
+    }
+}
+function Save-GuiCarrierCredential {
+    param([ValidateSet('DHL','GLS')][string]$Carrier,[hashtable]$Fields,[string]$Path)
+    if($env:OS -ne 'Windows_NT'){throw 'Windows DPAPI erforderlich.'}
+    $keys=if($Carrier -ceq 'DHL'){@('ApiKey','ApiSecret','Username','Password')}else{@('ClientId','ClientSecret')}
+    $data=[ordered]@{}
+    if($Carrier -ceq 'GLS'){$data.Version=1;$data.Environment='Sandbox'}
+    foreach($key in $keys){
+        if(-not $Fields.ContainsKey($key) -or $Fields[$key] -isnot [Security.SecureString] -or $Fields[$key].Length -eq 0){throw 'Zugangsdaten unvollstaendig.'}
+        $data[$key]=$Fields[$key]|ConvertFrom-SecureString
+    }
+    $expected=if($Carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
+    if([IO.Path]::GetFileName($Path) -cne $expected){throw 'Unzulaessiger Dateiname.'}
+    $bytes=[Text.Encoding]::UTF8.GetBytes(($data|ConvertTo-Json))
+    $stream=[IO.File]::Open($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+}
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential
