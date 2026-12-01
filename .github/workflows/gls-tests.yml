@@ -30,6 +30,7 @@ jobs:
             }
             if (-not $ready) { throw 'Mock server startup failed.' }
             .\tests\Test-GLS-Mock.ps1
+            .\tests\Test-GLS-MockCsv.ps1
           } finally {
             if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
           }
