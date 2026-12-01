@@ -14,6 +14,8 @@ $repo=Split-Path $PSScriptRoot -Parent
 <Style TargetType="Button"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,7"/><Setter Property="MinHeight" Value="32"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="White"/></Style></ContentPresenter.Resources></ContentPresenter></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".45"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FBBF24"/><Setter TargetName="ButtonBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/><Setter Property="MinHeight" Value="30"/></Style>
 <Style TargetType="PasswordBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/></Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Padding" Value="8,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Canvas}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="MinHeight" Value="32"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Foreground="{TemplateBinding Foreground}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton><ContentPresenter Margin="9,5,28,5" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
 <Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Surface}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="GridLinesVisibility" Value="Horizontal"/></Style>
 <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="8,6"/></Style>
@@ -140,26 +142,35 @@ $printRows=@{}
 $printers=@()
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
 foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)')) {
+    if($product -in @('DHL Paket DE','GLS Paket (gesperrt)')){
+        $heading=[Windows.Controls.Border]::new();$heading.CornerRadius=[Windows.CornerRadius]::new(5);$heading.Padding=[Windows.Thickness]::new(12,6,12,6);$heading.Margin=[Windows.Thickness]::new(0,8,0,8)
+        $brand=[Windows.Controls.TextBlock]::new();$brand.FontSize=20;$brand.FontWeight=[Windows.FontWeights]::Bold
+        $converter=[Windows.Media.BrushConverter]::new()
+        if($product.StartsWith('DHL')){$brand.Text='DHL';$heading.Background=$converter.ConvertFromString('#FFCC00');$brand.Foreground=$converter.ConvertFromString('#BA0C2F')}else{$brand.Text='GLS - gesperrt';$heading.Background=$converter.ConvertFromString('#162A7B');$brand.Foreground=[Windows.Media.Brushes]::White}
+        $heading.Child=$brand;[void]$ui.PrinterRows.Children.Add($heading)
+    }
+    $card=[Windows.Controls.Border]::new();$card.SetResourceReference([Windows.Controls.Border]::BackgroundProperty,'Canvas');$card.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty,'Line');$card.BorderThickness=[Windows.Thickness]::new(1);$card.CornerRadius=[Windows.CornerRadius]::new(6);$card.Padding=[Windows.Thickness]::new(10);$card.Margin=[Windows.Thickness]::new(0,0,0,6)
+    $body=[Windows.Controls.StackPanel]::new();$card.Child=$body
     $label=[Windows.Controls.TextBlock]::new();$label.Text=$product;$label.FontWeight=[Windows.FontWeights]::SemiBold
-    $line=[Windows.Controls.WrapPanel]::new();$line.Margin=[Windows.Thickness]::new(0,4,0,12)
-    $printer=[Windows.Controls.ComboBox]::new();$printer.Width=280;$printer.ItemsSource=$printers;$printer.SelectedIndex=0
-    $format=[Windows.Controls.ComboBox]::new();$format.Width=140;$format.Margin=[Windows.Thickness]::new(8,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
-    $mode=[Windows.Controls.ComboBox]::new();$mode.Width=320;$mode.Margin=[Windows.Thickness]::new(0,4,0,6);$mode.ItemsSource=@('Nur PDF speichern','PDF speichern und automatisch drucken','PDF speichern und manuell drucken');$mode.SelectedIndex=0
-    $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Margin=[Windows.Thickness]::new(8,0,0,0);$test.Padding=[Windows.Thickness]::new(8,3,8,3)
+    $mode=[Windows.Controls.ComboBox]::new();$mode.HorizontalAlignment='Stretch';$mode.Margin=[Windows.Thickness]::new(0,4,0,0);$mode.ItemsSource=@('Nur PDF speichern','PDF speichern und automatisch drucken','PDF speichern und manuell drucken');$mode.SelectedIndex=0
+    $details=[Windows.Controls.StackPanel]::new();$details.Margin=[Windows.Thickness]::new(0,7,0,0);$details.Visibility='Collapsed'
+    $printerLabel=[Windows.Controls.TextBlock]::new();$printerLabel.Text='Drucker'
+    $printer=[Windows.Controls.ComboBox]::new();$printer.HorizontalAlignment='Stretch';$printer.Margin=[Windows.Thickness]::new(0,3,0,3);$printer.ItemsSource=$printers;$printer.SelectedIndex=-1
+    $fullName=[Windows.Controls.TextBlock]::new();$fullName.TextWrapping='Wrap';$fullName.FontSize=12;$fullName.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Muted');$fullName.Text='Bitte Drucker auswählen.'
+    $printer.Tag=$fullName
+    $printer.Add_SelectionChanged({param($sender,$eventArgs) $name=[string]$sender.SelectedItem;$sender.ToolTip=$name;$sender.Tag.Text=if($name){$name}else{'Bitte Drucker auswählen.'}})
+    $line=[Windows.Controls.WrapPanel]::new();$line.Margin=[Windows.Thickness]::new(0,6,0,0)
+    $format=[Windows.Controls.ComboBox]::new();$format.Width=155;$format.Margin=[Windows.Thickness]::new(0,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
+    $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Padding=[Windows.Thickness]::new(10,5,10,5)
     $test.Tag=@{Printer=$printer;Format=$format}
     $test.Add_Click({param($sender,$eventArgs) try{$p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem;if([string]::IsNullOrWhiteSpace($p)){throw 'Drucker auswählen.'};if([Windows.MessageBox]::Show("Testseite an $p ($f) senden?",'Testdruck','YesNo','Question') -eq 'Yes'){Send-GuiPrinterTestPage -PrinterName $p -PaperFormat $f;$ui.Message.Text='Testauftrag übergeben; physischer Ausdruck nicht bestätigt.'}}catch{$ui.Message.Text='Testdruck nicht möglich. Drucker und Papierformat prüfen.'}})
-    $mode.Tag=@{Printer=$printer;Format=$format;Test=$test}
-    $mode.Add_SelectionChanged({
-        param($sender,$eventArgs)
-        $enabled=$sender.SelectedIndex -gt 0
-        $sender.Tag.Printer.IsEnabled=$enabled
-        $sender.Tag.Format.IsEnabled=$enabled
-        $sender.Tag.Test.IsEnabled=$enabled
-    })
-    $printer.IsEnabled=$false;$format.IsEnabled=$false;$test.IsEnabled=$false
-    foreach($control in @($printer,$format,$test)){[void]$line.Children.Add($control)}
-    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test}
-    [void]$ui.PrinterRows.Children.Add($label);[void]$ui.PrinterRows.Children.Add($mode);[void]$ui.PrinterRows.Children.Add($line)
+    $mode.Tag=$details
+    $mode.Add_SelectionChanged({param($sender,$eventArgs) $sender.Tag.Visibility=if($sender.SelectedIndex -gt 0){'Visible'}else{'Collapsed'}})
+    foreach($control in @($format,$test)){[void]$line.Children.Add($control)}
+    foreach($control in @($printerLabel,$printer,$fullName,$line)){[void]$details.Children.Add($control)}
+    foreach($control in @($label,$mode,$details)){[void]$body.Children.Add($control)}
+    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test;Details=$details}
+    [void]$ui.PrinterRows.Children.Add($card)
 }
 function Refresh-Summary {
     foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
@@ -182,7 +193,7 @@ $ui.Load.Add_Click({
             $script:config=$candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             foreach($product in $printRows.Keys){
-                $r=$printRows[$product];$r.Printer.SelectedIndex=0;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
+                $r=$printRows[$product];$r.Printer.SelectedIndex=-1;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
                 if($candidate.PSObject.Properties['GuiPrintPlan']){
                     $plan=@($candidate.GuiPrintPlan|Where-Object {$_.Product -ceq $product})
                     if($plan.Count -eq 1){
@@ -284,6 +295,6 @@ $timer.Add_Tick({if($ui.MainTabs.SelectedIndex -eq 0){Refresh-Summary}})
 $ui.AutoRefresh.Add_Checked({$timer.Start()})
 $ui.AutoRefresh.Add_Unchecked({$timer.Stop()})
 $window.Add_Closed({$timer.Stop()})
-if($SmokeTest){Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
+if($SmokeTest){foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
 Refresh-Summary
 [void]$window.ShowDialog()
