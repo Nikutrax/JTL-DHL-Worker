@@ -40,11 +40,15 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 - Das vorhandene PrintAgent-Zubehör bleibt erhalten. Retourenetiketten werden unter Labels/Retouren abgelegt, damit ein nicht rekursiver PrintAgent nur Hinversandetiketten druckt. Bei PrintAgent-Nutzung AutoPrintPdf deaktivieren.
 - Der Worker hat keine technische Importquittung von JTL. Das Verschwinden einer CSV allein ist kein Erfolgsnachweis; Trackingnummer, Versanddatum und gegebenenfalls Marktplatzstatus kontrollieren.
 
+## v1.17 – unveröffentlichter Entwicklungsstand
+
+GLS bleibt im Hauptworker gesperrt. Die getrennten Mocktests simulieren DHL und GLS ohne Versandkosten. Die echte API, der gemeinsame produktive Buchungskern, NAS-Sperren und JTL-Import sind noch nicht abgenommen. Siehe [GLS-Entwicklungsanleitung](docs/GLS-Setup.md) und [Review/Freigabecheckliste](docs/v1.17-Review.md). Für den produktiven DHL-Betrieb weiterhin das freigegebene Release verwenden.
+
 ## Entwicklungsplanung
 
 | Thema | Status |
 |---|---|
-| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
+| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Experimenteller v1.17-Entwurf: Mocktests, Carrier-Auswahl und DPAPI; echte GLS-Abnahme offen |
 | [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Geplant |
 | [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Geplant, inklusive sicherer Update-Migration |
 | [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
