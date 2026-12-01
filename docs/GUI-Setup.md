@@ -24,3 +24,6 @@ Seitliche Navigation, Statuskacheln, gemeinsames Farbschema und umschaltbare hel
 
 ## Etikettenverarbeitung je Versandprodukt
 Drei Modi: SaveOnly (Nur PDF speichern), SaveAndAutoPrint (PDF speichern und automatisch drucken), SaveAndManualPrint (PDF speichern und manuell drucken). Jeder Modus speichert SavePdf=true; kein Nur-Drucken-Modus. Bei SaveOnly wird kein Drucker gespeichert. Die anderen Modi erfordern eine Druckerauswahl. Neue Zuordnungen beginnen mit SaveOnly. Alte GuiPrintPlan-Einträge werden anhand des Druckernamens und RequestedAutoPrint migriert. Die Einstellung ist weiterhin ein Konfigurationsentwurf; automatischer Versandetikettendruck benötigt noch die PrintAgent-Anbindung. Bestätigter Testdruck bleibt verfügbar. Original-PDFs sollen beim späteren automatischen Druck erhalten bleiben.
+
+## Kompakte Druckeransicht
+DHL und GLS sind farblich getrennt. Nur PDF speichern blendet Drucker, Papierformat und Testdruck aus. In den beiden Druckmodi wird kein neuer Drucker automatisch vorausgewählt. Lange Druckernamen erscheinen vollständig in einer umbrechenden Zusatzzeile und als Tooltip. Auswahlfelder verwenden das aktive Farbschema. Die automatische Druckausgabe bleibt bis zur PrintAgent-Anbindung ein Konfigurationsentwurf. Die Darstellung muss manuell auf Windows geprüft werden.
