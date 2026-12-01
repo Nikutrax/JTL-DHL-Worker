@@ -62,7 +62,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Bestehender Worker bleibt unabhängig. Zugangsdaten-Einrichtung folgt." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
 <TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
-<TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. Testdruck verfügbar. Automatik nur Planung; PrintAgent noch nicht angebunden." TextWrapping="Wrap" Margin="0,10"/>
+<TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Automatik nur Planung; PrintAgent noch nicht angebunden." TextWrapping="Wrap" Margin="0,10"/>
 <StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
@@ -137,20 +137,29 @@ $ui.CheckWrites.Add_Click({
     if([Windows.MessageBox]::Show('In den gewählten Ordnern jeweils eine eigene TMP-Testdatei erstellen, lesen und entfernen? Keine Versanddateien werden angefasst.','Schreibprobe','YesNo','Question') -eq 'Yes'){Invoke-PathDiagnostics -WriteProbe}
 })
 $printRows=@{}
-$printers=@('Nur PDF speichern')
+$printers=@()
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
 foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)')) {
     $label=[Windows.Controls.TextBlock]::new();$label.Text=$product;$label.FontWeight=[Windows.FontWeights]::SemiBold
     $line=[Windows.Controls.WrapPanel]::new();$line.Margin=[Windows.Thickness]::new(0,4,0,12)
     $printer=[Windows.Controls.ComboBox]::new();$printer.Width=280;$printer.ItemsSource=$printers;$printer.SelectedIndex=0
     $format=[Windows.Controls.ComboBox]::new();$format.Width=140;$format.Margin=[Windows.Thickness]::new(8,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
-    $auto=[Windows.Controls.CheckBox]::new();$auto.Content='Automatik geplant';$auto.IsChecked=$false;$auto.VerticalAlignment='Center'
+    $mode=[Windows.Controls.ComboBox]::new();$mode.Width=320;$mode.Margin=[Windows.Thickness]::new(0,4,0,6);$mode.ItemsSource=@('Nur PDF speichern','PDF speichern und automatisch drucken','PDF speichern und manuell drucken');$mode.SelectedIndex=0
     $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Margin=[Windows.Thickness]::new(8,0,0,0);$test.Padding=[Windows.Thickness]::new(8,3,8,3)
     $test.Tag=@{Printer=$printer;Format=$format}
-    $test.Add_Click({param($sender,$eventArgs) try{$p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem;if($p -eq 'Nur PDF speichern'){throw 'Drucker auswählen.'};if([Windows.MessageBox]::Show("Testseite an $p ($f) senden?",'Testdruck','YesNo','Question') -eq 'Yes'){Send-GuiPrinterTestPage -PrinterName $p -PaperFormat $f;$ui.Message.Text='Testauftrag übergeben; physischer Ausdruck nicht bestätigt.'}}catch{$ui.Message.Text='Testdruck nicht möglich. Drucker und Papierformat prüfen.'}})
-    foreach($control in @($printer,$format,$auto,$test)){[void]$line.Children.Add($control)}
-    $printRows[$product]=@{Printer=$printer;Format=$format;Auto=$auto}
-    [void]$ui.PrinterRows.Children.Add($label);[void]$ui.PrinterRows.Children.Add($line)
+    $test.Add_Click({param($sender,$eventArgs) try{$p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem;if([string]::IsNullOrWhiteSpace($p)){throw 'Drucker auswählen.'};if([Windows.MessageBox]::Show("Testseite an $p ($f) senden?",'Testdruck','YesNo','Question') -eq 'Yes'){Send-GuiPrinterTestPage -PrinterName $p -PaperFormat $f;$ui.Message.Text='Testauftrag übergeben; physischer Ausdruck nicht bestätigt.'}}catch{$ui.Message.Text='Testdruck nicht möglich. Drucker und Papierformat prüfen.'}})
+    $mode.Tag=@{Printer=$printer;Format=$format;Test=$test}
+    $mode.Add_SelectionChanged({
+        param($sender,$eventArgs)
+        $enabled=$sender.SelectedIndex -gt 0
+        $sender.Tag.Printer.IsEnabled=$enabled
+        $sender.Tag.Format.IsEnabled=$enabled
+        $sender.Tag.Test.IsEnabled=$enabled
+    })
+    $printer.IsEnabled=$false;$format.IsEnabled=$false;$test.IsEnabled=$false
+    foreach($control in @($printer,$format,$test)){[void]$line.Children.Add($control)}
+    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test}
+    [void]$ui.PrinterRows.Children.Add($label);[void]$ui.PrinterRows.Children.Add($mode);[void]$ui.PrinterRows.Children.Add($line)
 }
 function Refresh-Summary {
     foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
@@ -173,13 +182,13 @@ $ui.Load.Add_Click({
             $script:config=$candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             foreach($product in $printRows.Keys){
-                $r=$printRows[$product];$r.Printer.SelectedIndex=0;$r.Format.SelectedIndex=0;$r.Auto.IsChecked=$false
+                $r=$printRows[$product];$r.Printer.SelectedIndex=0;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
                 if($candidate.PSObject.Properties['GuiPrintPlan']){
                     $plan=@($candidate.GuiPrintPlan|Where-Object {$_.Product -ceq $product})
                     if($plan.Count -eq 1){
-                        if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}
+                        if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}else{$r.Printer.SelectedIndex=-1}
                         if($r.Format.ItemsSource -ccontains [string]$plan[0].PaperFormat){$r.Format.SelectedItem=[string]$plan[0].PaperFormat}
-                        $r.Auto.IsChecked=($plan[0].RequestedAutoPrint -is [bool] -and $plan[0].RequestedAutoPrint)
+                        $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
                     }
                 }
             }
@@ -199,12 +208,12 @@ $ui.Save.Add_Click({
         foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
         $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
             $r=$printRows[$product]
-            [pscustomobject]@{Product=$product;PrinterName=[string]$r.Printer.SelectedItem;PaperFormat=[string]$r.Format.SelectedItem;RequestedAutoPrint=[bool]$r.Auto.IsChecked}
+            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem)
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
         if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf gespeichert. Keine laufende Konfiguration geändert.'}
-    } catch {$ui.Message.Text='Speichern nicht möglich. Pfade und neuen Entwurfsdateinamen prüfen.'}
+    } catch {$ui.Message.Text='Speichern nicht möglich. Pfade, Druckerauswahl und neuen Entwurfsdateinamen prüfen.'}
 })
 
 $script:shipmentRows=@()
