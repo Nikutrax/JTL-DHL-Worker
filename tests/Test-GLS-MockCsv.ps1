@@ -93,6 +93,23 @@ try {
     } finally { $jobs|Remove-Job -Force }
     Assert ((State P9900011).Carrier -ceq 'GLS' -and (State P9900012).Carrier -ceq 'DHL') 'Mixed parallel carrier routing failed'
     Assert ((Test-Path -LiteralPath (Tracking P9900011)) -and (Test-Path -LiteralPath (Tracking P9900012))) 'Mixed parallel tracking missing'
+    # Race two carriers for one package; exactly one may succeed.
+    Fixture 'mock-race-gls.csv' P9900013
+    Fixture 'mock-race-dhl.csv' P9900013 'Versicherter Versand DHL'
+    $jobs=@()
+    try {
+        foreach($f in @('mock-race-gls.csv','mock-race-dhl.csv')) {
+            $jobs+=Start-Job -ScriptBlock { param($w,$r,$f) $ErrorActionPreference='Stop'; try { & $w -Workspace $r -FileName $f; 'SUCCESS' } catch { if ($_.Exception.Message -notmatch 'Cross-carrier|being used|sharing violation|already reserved') { throw }; 'BLOCKED' } } -ArgumentList $worker,$root,$f
+        }
+        $jobs|Wait-Job -Timeout 45|Out-Null
+        $results=@()
+        foreach($job in $jobs) {
+            if ($job.State -ne 'Completed') { Receive-Job $job; throw "Race job failed: $($job.State)" }
+            $results+=@(Receive-Job $job)
+        }
+        Assert (@($results|Where-Object { $_ -ceq 'SUCCESS' }).Count -eq 1 -and @($results|Where-Object { $_ -ceq 'BLOCKED' }).Count -eq 1) 'Race allowed duplicate or blocked both'
+        Assert ((State P9900013).Status -ceq 'CSV_PUBLISHED_UNCONFIRMED') 'Race winner did not publish'
+    } finally { $jobs|Remove-Job -Force }
     Write-Host 'GLS and DHL synthetic CSV mock pipeline tests passed.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
