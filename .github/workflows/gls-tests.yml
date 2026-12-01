@@ -12,6 +12,11 @@ jobs:
       - name: Run GLS fixture tests with Windows PowerShell
         shell: powershell
         run: .\tests\Test-GLS.ps1
+      - name: Test carrier routing and GLS DPAPI credentials
+        shell: powershell
+        run: |
+          .\tests\Test-CarrierRouting.ps1
+          .\tests\Test-GLS-Credentials.ps1
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
