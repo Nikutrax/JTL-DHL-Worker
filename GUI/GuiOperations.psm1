@@ -96,4 +96,11 @@ function Save-GuiCarrierCredential {
     $stream=[IO.File]::Open($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
 }
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential
+
+function Get-GuiReleaseInfo {
+    # Explicit read-only public query; no automatic downloads or installation.
+    $r=Invoke-RestMethod -Uri 'https://api.github.com/repos/Nikutrax/JTL-DHL-Worker/releases/latest' -Headers @{'User-Agent'='JTL-Shipping-Worker-GUI';Accept='application/vnd.github+json'} -TimeoutSec 10 -ErrorAction Stop
+    if([string]$r.tag_name -notmatch '^v[0-9]+\.[0-9]+(?:\.[0-9]+)?$' -or $r.draft -ne $false -or $r.prerelease -ne $false){throw 'Kein eindeutiges stabiles Release.'}
+    [pscustomobject]@{Version=[string]$r.tag_name;Published=[string]$r.published_at}
+}
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo
