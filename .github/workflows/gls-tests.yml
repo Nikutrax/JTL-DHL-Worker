@@ -12,3 +12,24 @@ jobs:
       - name: Run GLS fixture tests with Windows PowerShell
         shell: powershell
         run: .\tests\Test-GLS.ps1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run isolated GLS mock HTTP tests
+        shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList 'tests/gls_mock_server.py','--port','18765' -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 20; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:18765/health' -TimeoutSec 2
+                if ($health.mock -eq $true) { $ready=$true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $ready) { throw 'Mock server startup failed.' }
+            .\tests\Test-GLS-Mock.ps1
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
