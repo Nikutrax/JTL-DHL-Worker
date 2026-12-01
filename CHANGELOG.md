@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## v1.17 – unveröffentlicht, experimentell
+- GLS-Sandbox-Adapter (Authentifizierung, Validierung, PDF-Antwortparser), DPAPI-Zugangseinrichtung und Token-Cache.
+- Carrier-Auswahl vor DHL-Produktwahl; GLS-Buchungen im Hauptworker gesperrt.
+- Isolierter gemeinsamer Mock-Versandkern: dauerhafte Reservierung, Tracking-Backup, Recovery, parallele synthetische Carrier.
+- Review-Härtung: endliche Gewichte, genau ein DHL-Antwortitem, Soft-Warnings nur bei Validierung, PDF-Signatur und Trackingformat prüfen.
+- CI: Module mitprüfen, Leserechte, keine persistenten Checkout-Credentials, Feature-PR statt doppelter Push-Tests.
+- Keine Freigabe der echten GLS-Buchung, kein bestätigter produktiver Mischbetrieb. Siehe docs/v1.17-Review.md.
+
 ## v1.16.1 – veröffentlicht am 30.11.2026
 - Konfigurierbare Freigabeliste `CsvAutomationAllowedShippingMethods` für reguläre Versandarten. Bestehende Konfigurationen ohne Feld behalten die bisherige Inlandssperre.
 - Optional DHL Kleinpaket, DHL Paket EU und Warenpost International Premium (EU) freigeben. Jede Versandart zunächst einzeln validieren; keine pauschale Produktionsfreigabe.
