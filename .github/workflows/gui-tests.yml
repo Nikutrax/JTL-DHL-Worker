@@ -19,6 +19,9 @@ jobs:
       - name: GUI operations tests
         shell: powershell
         run: .\tests\Test-GuiOperations.ps1
+      - name: Print queue offline tests
+        shell: powershell
+        run: .\tests\Test-PrintQueue.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
