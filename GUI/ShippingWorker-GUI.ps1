@@ -6,6 +6,7 @@ Import-Module (Join-Path $PSScriptRoot 'GuiCore.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GuiOperations.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GuiPrinting.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 [xml]$xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Entwurf" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
@@ -68,7 +69,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
 <StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale, personenbezogene PDF-Sicherung. Keine Versandbuchung. Nur der Treiberstandard wird verwendet." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+<TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale, personenbezogene PDF-Sicherung. Keine Versandbuchung. Nur der Treiberstandard wird verwendet." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><WrapPanel><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
 </StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="QueueLabel" Content="PDF in Druckwarteschlange" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
@@ -81,7 +82,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','SaveClient')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -159,18 +160,53 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $printer=[Windows.Controls.ComboBox]::new();$printer.HorizontalAlignment='Stretch';$printer.Margin=[Windows.Thickness]::new(0,3,0,3);$printer.ItemsSource=$printers;$printer.SelectedIndex=-1
     $fullName=[Windows.Controls.TextBlock]::new();$fullName.TextWrapping='Wrap';$fullName.FontSize=12;$fullName.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Muted');$fullName.Text='Bitte Drucker auswählen.'
     $printer.Tag=$fullName
-    $printer.Add_SelectionChanged({param($sender,$eventArgs) $name=[string]$sender.SelectedItem;$sender.ToolTip=$name;$sender.Tag.Text=if($name){$name}else{'Bitte Drucker auswählen.'}})
+    $printer.Add_SelectionChanged({param($sender,$eventArgs) $name=[string]$sender.SelectedItem;$sender.ToolTip=$name;$sender.Tag.Name.Text=if($name){$name}else{'Bitte Drucker auswählen.'}})
     $line=[Windows.Controls.WrapPanel]::new();$line.Margin=[Windows.Thickness]::new(0,6,0,0)
     $format=[Windows.Controls.ComboBox]::new();$format.Width=155;$format.Margin=[Windows.Thickness]::new(0,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
     $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Padding=[Windows.Thickness]::new(10,5,10,5)
-    $test.Tag=@{Printer=$printer;Format=$format}
-    $test.Add_Click({param($sender,$eventArgs) try{$p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem;if([string]::IsNullOrWhiteSpace($p)){throw 'Drucker auswählen.'};if([Windows.MessageBox]::Show("Testseite an $p ($f) senden?",'Testdruck','YesNo','Question') -eq 'Yes'){Send-GuiPrinterTestPage -PrinterName $p -PaperFormat $f;$ui.Message.Text='Testauftrag übergeben; physischer Ausdruck nicht bestätigt.'}}catch{$ui.Message.Text='Testdruck nicht möglich. Drucker und Papierformat prüfen.'}})
+    $source=[Windows.Controls.ComboBox]::new();$source.ItemsSource=@('Default');$source.SelectedIndex=0
+    $scale=[Windows.Controls.ComboBox]::new();$scale.ItemsSource=@('noscale','fit','shrink');$scale.SelectedIndex=0
+    $printer.Tag=@{Name=$fullName;Format=$format;Source=$source}
+    $printer.Add_SelectionChanged({param($sender,$eventArgs)
+        try{
+            $name=[string]$sender.SelectedItem
+            $sender.Tag.Format.ItemsSource=@('Original');$sender.Tag.Format.SelectedIndex=0
+            $sender.Tag.Source.ItemsSource=@('Default');$sender.Tag.Source.SelectedIndex=0
+            if($name){
+                $profile=Get-ClientPrinterProfile $name
+                $sender.Tag.Format.ItemsSource=@('Original')+@($profile.Papers|ForEach-Object Name|Sort-Object -Unique)
+                $sender.Tag.Source.ItemsSource=@('Default')+@($profile.Sources|ForEach-Object Name|Sort-Object -Unique)
+                $sender.Tag.Format.SelectedIndex=0;$sender.Tag.Source.SelectedIndex=0
+            }
+        }catch{$ui.Message.Text='Druckerprofil nicht lesbar.'}
+    })
+    $test.Content='PDF-Testdruck'
+    $test.Tag=@{Printer=$printer;Format=$format;Source=$source;Scale=$scale}
+    $test.Add_Click({param($sender,$eventArgs)
+        try{
+            $p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem
+            $profile=Get-ClientPrinterProfile $p
+            $name=if($f -ceq 'Original'){$profile.DefaultPaper}else{$f}
+            $size=@($profile.Papers|Where-Object Name -CEQ $name)
+            if($size.Count -ne 1){throw 'Paper not unique.'}
+            if([Windows.MessageBox]::Show("PDF-Testseite an $p ($name) senden? Kein Versandlabel.",'Testdruck','YesNo','Question') -eq 'Yes'){
+                $tmp=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')+'.pdf')
+                try{
+                    [void](New-ClientTestPdf -Path $tmp -WidthMm ($size[0].Width*0.254) -HeightMm ($size[0].Height*0.254))
+                    $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PrintTest-'+[guid]::NewGuid().ToString('N'))
+                    [void](New-PrintQueueJob -QueuePath $q -PdfPath $tmp -PrinterName $p -Reference 'TEST' -PaperFormat $f -PaperSource ([string]$sender.Tag.Source.SelectedItem) -Scaling ([string]$sender.Tag.Scale.SelectedItem))
+                    $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
+                    $ui.Message.Text="PDF-Teststatus: $($result[0].Status); physischer Druck nicht bestaetigt."
+                }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
+            }
+        }catch{$ui.Message.Text="PDF-Test fehlgeschlagen: $($_.Exception.Message)"}
+    })
     $mode.Tag=$details
     $mode.Add_SelectionChanged({param($sender,$eventArgs) $sender.Tag.Visibility=if($sender.SelectedIndex -gt 0){'Visible'}else{'Collapsed'}})
     foreach($control in @($format,$test)){[void]$line.Children.Add($control)}
-    foreach($control in @($printerLabel,$printer,$fullName,$line)){[void]$details.Children.Add($control)}
+    foreach($control in @($printerLabel,$printer,$fullName,$line,$source,$scale)){[void]$details.Children.Add($control)}
     foreach($control in @($label,$mode,$details)){[void]$body.Children.Add($control)}
-    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test;Details=$details}
+    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test;Details=$details;Source=$source;Scale=$scale}
     [void]$ui.PrinterRows.Children.Add($card)
 }
 function Refresh-Summary {
@@ -229,6 +265,39 @@ $ui.Save.Add_Click({
 })
 
 $script:queuePath=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\PrintQueue'
+$script:clientSettings=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\client-print.json'
+$ui.PrintRenderer.Text=Find-PrintRenderer
+$ui.BrowseRenderer.Add_Click({
+    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='SumatraPDF|SumatraPDF.exe'
+    if($d.ShowDialog() -eq $true){$ui.PrintRenderer.Text=$d.FileName}
+})
+$ui.SaveClient.Add_Click({
+    try{
+        $profiles=@(foreach($key in $printRows.Keys){$r=$printRows[$key];[pscustomobject]@{Product=$key;Mode=$r.Mode.SelectedIndex;Printer=[string]$r.Printer.SelectedItem;Paper=[string]$r.Format.SelectedItem;Source=[string]$r.Source.SelectedItem;Scaling=[string]$r.Scale.SelectedItem}})
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:clientSettings))
+        $tmp=$script:clientSettings+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+        [IO.File]::WriteAllText($tmp,(@{Renderer=$ui.PrintRenderer.Text;Profiles=$profiles}|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
+        if(Test-Path -LiteralPath $script:clientSettings){[IO.File]::Replace($tmp,$script:clientSettings,$null)}else{[IO.File]::Move($tmp,$script:clientSettings)}
+        $ui.Message.Text='Lokale Client-Druckprofile gespeichert.'
+    }catch{$ui.Message.Text='Client-Druckprofile nicht gespeichert.'}
+})
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:clientSettings)){
+    try{
+        $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
+        if(Test-Path -LiteralPath $saved.Renderer -PathType Leaf){$ui.PrintRenderer.Text=$saved.Renderer}
+        foreach($p in $saved.Profiles){
+            if(-not $printRows.ContainsKey($p.Product)){continue}
+            $r=$printRows[$p.Product]
+            if($printers -ccontains $p.Printer){
+                $r.Printer.SelectedItem=$p.Printer
+                if($r.Format.ItemsSource -ccontains $p.Paper){$r.Format.SelectedItem=$p.Paper}
+                if($r.Source.ItemsSource -ccontains $p.Source){$r.Source.SelectedItem=$p.Source}
+                if($r.Scale.ItemsSource -ccontains $p.Scaling){$r.Scale.SelectedItem=$p.Scaling}
+                if($p.Mode -in @(1,2)){$r.Mode.SelectedIndex=$p.Mode}
+            }
+        }
+    }catch{$ui.Message.Text='Lokales Druckprofil nicht lesbar.'}
+}
 function Refresh-PrintQueue {
     $ui.QueueGrid.ItemsSource=@(Get-PrintQueue -QueuePath $script:queuePath)
     $ui.QueueInfo.Text='submitted = an Renderer uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen. Keine automatische Wiederholung.'
@@ -251,12 +320,12 @@ $ui.QueueLabel.Add_Click({
         if($row.Produkt -cne 'V01PAK'){throw 'Produktzuordnung nicht freigegeben.'}
         $route=$printRows['DHL Paket DE']
         if($route.Mode.SelectedIndex -eq 0){throw 'Nur PDF speichern aktiv.'}
-        if($route.Format.SelectedItem -cne 'Original'){throw 'Nur Originalformat fuer PDF-Uebergabe freigegeben.'}
+
         $printer=[string]$route.Printer.SelectedItem
         if(-not $printer){throw 'Drucker auswaehlen.'}
         $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
         if($answer -eq 'Yes'){
-            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Reprint
+            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling ([string]$route.Scale.SelectedItem)
             Refresh-PrintQueue
             $ui.Message.Text="Druckauftrag gespeichert: $id"
         }
