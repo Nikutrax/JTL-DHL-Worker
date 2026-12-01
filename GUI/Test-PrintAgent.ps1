@@ -21,5 +21,20 @@ try{
     $rejected=$false
     try{New-PrintQueueJob -QueuePath $queue -PdfPath $bad -PrinterName 'Test only' -Reference 'bad'|Out-Null}catch{$rejected=$true}
     if(-not $rejected){throw 'Invalid PDF accepted.'}
+    $shared=Join-Path $root 'shared'
+    $id=New-PrintQueueJob -QueuePath $shared -PdfPath $pdf -PrinterName 'Test only' -Reference 'SHARED-TEST' -Client 'CLIENT-A' -PaperFormat 'A5' -PaperSource 'Zufuhr 1'
+    $job=@(Get-PrintQueue -QueuePath $shared)
+    if($job.Count -ne 1 -or $job[0].Client -cne 'CLIENT-A'){throw 'Client assignment missing.'}
+    $dir=Join-Path $shared $id
+    $pending=Join-Path $dir 'pending';$inflight=Join-Path $dir 'inflight'
+    [IO.File]::Move($pending,$inflight)
+    $blocked=$false
+    try{[IO.File]::Move($pending,$inflight)}catch{$blocked=$true}
+    if(-not $blocked){throw 'Duplicate claim accepted.'}
+    $again=New-PrintQueueJob -QueuePath $shared -PdfPath $pdf -PrinterName 'Test only' -Reference 'SHARED-TEST' -Client 'CLIENT-A'
+    if($again -cne $id -or @(Get-PrintQueue -QueuePath $shared).Count -ne 1){throw 'Shared duplicate not suppressed.'}
+    $blocked=$false
+    try{New-PrintQueueJob -QueuePath '\\invalid\share\queue' -PdfPath $pdf -PrinterName 'Test only' -Reference 'NOCLIENT'|Out-Null}catch{$blocked=$true}
+    if(-not $blocked){throw 'Unassigned UNC job accepted.'}
     Write-Host 'Print queue offline checks passed.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
