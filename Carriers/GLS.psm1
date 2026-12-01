@@ -60,8 +60,10 @@ function ConvertFrom-GlsCreatedShipment {
     $parcel = $parcels[0]
     $doc = $documents[0]
     if ([string]$parcel.ParcelNumber -notmatch '^[A-Za-z0-9-]+$' -or [string]::IsNullOrWhiteSpace([string]$parcel.TrackID)) { throw 'GLS: Paketnummer oder TrackID fehlt.' }
-    if ($doc.LabelFormat -cne 'PDF' -or @($doc.Data).Count -ne 1) { throw 'GLS: genau ein PDF-Datenblock erwartet.' }
-    $bytes = [Convert]::FromBase64String([string]@($doc.Data)[0])
+    if ($doc.LabelFormat -cne 'PDF') { throw 'GLS: PDF erwartet.' }
+    $blocks = @($doc.Data)
+    if ($blocks.Count -ne 1 -or $blocks[0] -isnot [string]) { throw 'GLS: genau ein Base64-PDF-Datenblock erwartet.' }
+    $bytes = [Convert]::FromBase64String($blocks[0])
     if ($bytes.Length -lt 5 -or [Text.Encoding]::ASCII.GetString($bytes,0,5) -cne '%PDF-') { throw 'GLS: ungueltiges PDF.' }
     return [pscustomobject]@{ParcelNumber=[string]$parcel.ParcelNumber;TrackID=[string]$parcel.TrackID;LabelBytes=$bytes}
 }
