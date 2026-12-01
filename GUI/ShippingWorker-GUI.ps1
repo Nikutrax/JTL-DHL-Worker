@@ -45,6 +45,7 @@ foreach($name in (Get-GuiPathFields)) {
     $box=[Windows.Controls.TextBox]::new();$box.Margin=[Windows.Thickness]::new(0,4,0,10);$box.Text=[string]$script:config.$name
     [void]$ui.Paths.Children.Add($label);[void]$ui.Paths.Children.Add($box);$boxes[$name]=$box
 }
+$printRows=@{}
 $printers=@('Nur PDF speichern')
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
 foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)')) {
@@ -54,6 +55,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $format=[Windows.Controls.ComboBox]::new();$format.Width=140;$format.Margin=[Windows.Thickness]::new(8,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
     $auto=[Windows.Controls.CheckBox]::new();$auto.Content='Automatik geplant';$auto.IsChecked=$false;$auto.VerticalAlignment='Center'
     foreach($control in @($printer,$format,$auto)){[void]$line.Children.Add($control)}
+    $printRows[$product]=@{Printer=$printer;Format=$format;Auto=$auto}
     [void]$ui.PrinterRows.Children.Add($label);[void]$ui.PrinterRows.Children.Add($line)
 }
 function Refresh-Summary {
@@ -72,6 +74,17 @@ $ui.Load.Add_Click({
             foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Missing $key"}}
             $script:config=$candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
+            foreach($product in $printRows.Keys){
+                $r=$printRows[$product];$r.Printer.SelectedIndex=0;$r.Format.SelectedIndex=0;$r.Auto.IsChecked=$false
+                if($candidate.PSObject.Properties['GuiPrintPlan']){
+                    $plan=@($candidate.GuiPrintPlan|Where-Object {$_.Product -ceq $product})
+                    if($plan.Count -eq 1){
+                        if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}
+                        if($r.Format.ItemsSource -ccontains [string]$plan[0].PaperFormat){$r.Format.SelectedItem=[string]$plan[0].PaperFormat}
+                        $r.Auto.IsChecked=($plan[0].RequestedAutoPrint -is [bool] -and $plan[0].RequestedAutoPrint)
+                    }
+                }
+            }
             $ui.Message.Text='Konfiguration geladen, Original unveraendert.';Refresh-Summary
         }
     } catch {$ui.Message.Text='Konfiguration konnte nicht geladen werden.'}
@@ -80,6 +93,11 @@ $ui.Save.Add_Click({
     try {
         $candidate=$script:config|ConvertTo-Json -Depth 50|ConvertFrom-Json
         foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
+        $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
+            $r=$printRows[$product]
+            [pscustomobject]@{Product=$product;PrinterName=[string]$r.Printer.SelectedItem;PaperFormat=[string]$r.Format.SelectedItem;RequestedAutoPrint=[bool]$r.Auto.IsChecked}
+        })
+        $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
         if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf gespeichert. Keine laufende Konfiguration geaendert.'}
     } catch {$ui.Message.Text='Speichern nicht moeglich. Pfade und neuen Entwurfsdateinamen pruefen.'}
