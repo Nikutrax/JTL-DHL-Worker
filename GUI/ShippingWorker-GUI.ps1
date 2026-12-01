@@ -23,6 +23,14 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
 <WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
+<TextBlock Text="Ordnerstruktur" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,5"/>
+<ComboBox x:Name="LayoutMode" SelectedIndex="0" Margin="0,0,0,8"><ComboBoxItem Content="Standard - gemeinsamer Hauptordner"/><ComboBoxItem Content="Expertenmodus - individuelle Pfade"/></ComboBox>
+<StackPanel x:Name="StandardPanel">
+<TextBlock Text="Hauptordner (lokal oder UNC)"/>
+<TextBox x:Name="ShippingRoot" Text="C:\JTL-Shipping" Margin="0,4,0,6"/>
+<WrapPanel><Button x:Name="ApplyLayout" Content="Pfade uebernehmen" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="CreateLayout" Content="Ordner anlegen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="LayoutPreview" TextWrapping="Wrap" Margin="0,8,0,12" Foreground="#526579"/>
+</StackPanel>
 <StackPanel x:Name="Paths"/>
 <TextBlock Text="Nur neue Sandbox-Entwuerfe. Keine vorhandene Konfiguration wird ueberschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
@@ -37,7 +45,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -45,6 +53,31 @@ foreach($name in (Get-GuiPathFields)) {
     $box=[Windows.Controls.TextBox]::new();$box.Margin=[Windows.Thickness]::new(0,4,0,10);$box.Text=[string]$script:config.$name
     [void]$ui.Paths.Children.Add($label);[void]$ui.Paths.Children.Add($box);$boxes[$name]=$box
 }
+function Apply-StandardLayout {
+    $plan=New-GuiShippingLayout -Root $ui.ShippingRoot.Text
+    foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$plan.WorkerPaths.$key}
+    $ui.LayoutPreview.Text="Gemeinsam: Export, Import/backup, Status und Konfiguration. Je DHL und GLS: Labels/Retouren, Verarbeitet, Fehler, Logs."
+    return $plan
+}
+$ui.LayoutMode.Add_SelectionChanged({
+    $standard=$ui.LayoutMode.SelectedIndex -eq 0
+    $ui.StandardPanel.Visibility=if($standard){'Visible'}else{'Collapsed'}
+    foreach($key in (Get-GuiPathFields)){$boxes[$key].IsReadOnly=$standard}
+    if($standard){try{[void](Apply-StandardLayout)}catch{$ui.Message.Text='Hauptordner pruefen.'}}
+})
+$ui.ApplyLayout.Add_Click({
+    try{[void](Apply-StandardLayout);$ui.Message.Text='Standardpfade uebernommen. Keine Ordner erstellt.';Refresh-Summary}
+    catch{$ui.Message.Text='Hauptordner ungueltig.'}
+})
+$ui.CreateLayout.Add_Click({
+    try{
+        $plan=Apply-StandardLayout
+        $answer=[Windows.MessageBox]::Show("Ordner unter $($plan.Root) anlegen? Keine Dateien werden verschoben oder geloescht.",'Ordnerstruktur','YesNo','Question')
+        if($answer -eq 'Yes'){[void](New-GuiLayoutDirectories -Root $plan.Root);$ui.Message.Text='Ordner angelegt bzw. bereits vorhanden. Keine Migration ausgefuehrt.'}
+    }catch{$ui.Message.Text='Ordneranlage fehlgeschlagen. Berechtigungen und Pfade pruefen; Teilordner koennen bereits existieren.'}
+})
+[void](Apply-StandardLayout)
+foreach($key in (Get-GuiPathFields)){$boxes[$key].IsReadOnly=$true}
 $printRows=@{}
 $printers=@('Nur PDF speichern')
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
@@ -72,6 +105,7 @@ $ui.Load.Add_Click({
         if($d.ShowDialog() -eq $true){
             $candidate=Read-GuiConfig $d.FileName
             foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Missing $key"}}
+            $ui.LayoutMode.SelectedIndex=1
             $script:config=$candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             foreach($product in $printRows.Keys){
@@ -92,6 +126,12 @@ $ui.Load.Add_Click({
 $ui.Save.Add_Click({
     try {
         $candidate=$script:config|ConvertTo-Json -Depth 50|ConvertFrom-Json
+        if($ui.LayoutMode.SelectedIndex -eq 0){
+            $plan=Apply-StandardLayout
+            $candidate|Add-Member -NotePropertyName GuiShippingLayout -NotePropertyValue $plan -Force
+        }else{
+            $candidate|Add-Member -NotePropertyName GuiShippingLayout -NotePropertyValue ([pscustomobject]@{Version=1;Mode='Expert'}) -Force
+        }
         foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
         $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
             $r=$printRows[$product]
