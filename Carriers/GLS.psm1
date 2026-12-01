@@ -33,11 +33,38 @@ function New-GlsShipmentRequest {
     }
 }
 
+# Cache is scoped to an explicit session, never shared across credentials or persisted.
+function New-GlsSandboxSession {
+    param([Parameter(Mandatory)][System.Management.Automation.PSCredential]$Credential)
+    return [pscustomobject]@{Credential=$Credential;AccessToken='';RefreshAt=[datetime]::MinValue}
+}
+function Request-GlsSandboxToken {
+    param([Parameter(Mandatory)][System.Management.Automation.PSCredential]$Credential)
+    Invoke-RestMethod -Method Post -Uri 'https://api-sandbox.gls-group.net/oauth2/v2/token' -ContentType 'application/x-www-form-urlencoded' -Body @{grant_type='client_credentials';client_id=$Credential.UserName;client_secret=$Credential.GetNetworkCredential().Password} -TimeoutSec 30 -ErrorAction Stop
+}
+function Get-GlsSessionToken {
+    param([Parameter(Mandatory)]$Session,[switch]$ForceRefresh)
+    if (-not $ForceRefresh -and $Session.AccessToken -and [datetime]::UtcNow -lt $Session.RefreshAt) { return [string]$Session.AccessToken }
+    $Session.AccessToken=''
+    $Session.RefreshAt=[datetime]::MinValue
+    $started=[datetime]::UtcNow
+    try {
+        $response=Request-GlsSandboxToken -Credential $Session.Credential
+        if (-not $response.PSObject.Properties['access_token'] -or [string]::IsNullOrWhiteSpace([string]$response.access_token) -or [string]$response.access_token -match '\s') { throw 'Invalid access token' }
+        if (-not $response.PSObject.Properties['token_type'] -or $response.token_type -ine 'Bearer') { throw 'Invalid token type' }
+        if (-not $response.PSObject.Properties['expires_in']) { throw 'Missing expiry' }
+        $seconds=0
+        if (-not [int]::TryParse([string]$response.expires_in,[ref]$seconds) -or $seconds -le 0) { throw 'Invalid expiry' }
+        $refresh=$started.AddSeconds([Math]::Max(0,[Math]::Min($seconds,14400)-60))
+        if ([datetime]::UtcNow -ge $started.AddSeconds($seconds)) { throw 'Expired token' }
+        $Session.AccessToken=[string]$response.access_token
+        $Session.RefreshAt=$refresh
+        return [string]$Session.AccessToken
+    } catch { throw 'GLS OAuth2 fehlgeschlagen; Zugang und Berechtigungen pruefen.' }
+}
 function Get-GlsSandboxToken {
     param([Parameter(Mandatory)][System.Management.Automation.PSCredential]$Credential)
-    $response = Invoke-RestMethod -Method Post -Uri 'https://api-sandbox.gls-group.net/oauth2/v2/token' -ContentType 'application/x-www-form-urlencoded' -Body @{grant_type='client_credentials';client_id=$Credential.UserName;client_secret=$Credential.GetNetworkCredential().Password} -TimeoutSec 30 -ErrorAction Stop
-    if (-not $response.PSObject.Properties['access_token'] -or [string]::IsNullOrWhiteSpace([string]$response.access_token)) { throw 'GLS: kein Access-Token erhalten.' }
-    return [string]$response.access_token
+    Get-GlsSessionToken -Session (New-GlsSandboxSession -Credential $Credential)
 }
 
 function Invoke-GlsSandboxValidation {
@@ -68,4 +95,4 @@ function ConvertFrom-GlsCreatedShipment {
     return [pscustomobject]@{ParcelNumber=[string]$parcel.ParcelNumber;TrackID=[string]$parcel.TrackID;LabelBytes=$bytes}
 }
 
-Export-ModuleMember -Function New-GlsShipmentRequest,Get-GlsSandboxToken,Invoke-GlsSandboxValidation,ConvertFrom-GlsCreatedShipment
+Export-ModuleMember -Function New-GlsShipmentRequest,Get-GlsSandboxToken,New-GlsSandboxSession,Get-GlsSessionToken,Invoke-GlsSandboxValidation,ConvertFrom-GlsCreatedShipment
