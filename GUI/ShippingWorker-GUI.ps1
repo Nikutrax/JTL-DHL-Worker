@@ -278,7 +278,16 @@ function Get-QueueSelection {
     if($ui.SharedQueue.IsChecked){
         $path=$ui.SharedPath.Text.Trim();$client=$ui.PrintClientId.Text.Trim()
         if($path -notmatch '^\\\\[^\\]+\\[^\\]+\\[^\\]+' -or $path -match '(^|\\)\.\.?($|\\)' -or $path.StartsWith('\\?\') -or $path.StartsWith('\\.\')){throw 'Dedizierten UNC-Unterordner angeben.'}
-        if($client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}
+        if($client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungueltige Client-ID.'}
+        if(-not (Test-Path -LiteralPath $path -PathType Container)){throw 'NAS-Druckordner nicht erreichbar.'}
+        return @{Path=$path;Client=$client}
+    }
+    return @{Path=$script:localQueuePath;Client=''}
+}
+function Set-QueueSelection {
+    $q=Get-QueueSelection
+    $script:queuePath=$q.Path;$script:printClient=$q.Client
+}
 $script:clientSettings=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\client-print.json'
 $ui.PrintRenderer.Text=Find-PrintRenderer
 $ui.BrowseRenderer.Add_Click({
@@ -345,153 +354,6 @@ $ui.QueueLabel.Add_Click({
         $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
         if($answer -eq 'Yes'){
             $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Client $script:printClient -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling ([string]$route.Scale.SelectedItem)
-            Refresh-PrintQueue
-            $ui.Message.Text="Druckauftrag gespeichert: $id"
-        }
-    }catch{$ui.Message.Text="Druckauftrag nicht erstellt: $($_.Exception.Message)"}
-})
-$script:shipmentRows=@()
-function Show-Shipments([switch]$Review){
-    try{
-        $script:shipmentRows=@(Get-GuiShipments -StatePath $boxes.StatePath.Text -Environment $script:config.Environment)
-        $stats=Get-GuiStatistics -Rows $script:shipmentRows
-        $ui.Statistics.Text="Heute: $($stats.Today) | Woche: $($stats.Week) | Monat: $($stats.Month) (CSV bereitgestellt, Buchungsdatum) | Unbestätigt: $($stats.Unconfirmed) | Prüfen: $($stats.Review)"
-        $rows=$script:shipmentRows
-        if($Review){$rows=@($rows|Where-Object Status -CNE 'CSV_PUBLISHED_UNCONFIRMED')}
-        $query=$ui.SearchShipments.Text.Trim()
-        if($query){$rows=@($rows|Where-Object {$_.Paket.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 -or $_.Tracking.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0})}
-        $ui.ShipmentGrid.ItemsSource=@($rows)
-    }catch{$ui.ShipmentGrid.ItemsSource=@();$ui.Statistics.Text='Statusdaten nicht lesbar.'}
-}
-$ui.ReadShipments.Add_Click({Show-Shipments})
-$ui.SearchButton.Add_Click({Show-Shipments})
-$ui.ReviewOnly.Add_Click({Show-Shipments -Review})
-$ui.ShipmentGrid.Add_SelectionChanged({
-    $row=$ui.ShipmentGrid.SelectedItem
-    $ui.RecoveryHint.Text=if($row){Get-GuiRecoveryHint $row.Status}else{''}
-})
-$ui.CopyTracking.Add_Click({if($ui.ShipmentGrid.SelectedItem -and $ui.ShipmentGrid.SelectedItem.Tracking){[Windows.Clipboard]::SetText($ui.ShipmentGrid.SelectedItem.Tracking)}})
-$ui.OpenLabel.Add_Click({
-    try{
-        $row=$ui.ShipmentGrid.SelectedItem
-        if(-not $row){throw 'Sendung auswählen.'}
-        $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
-        if([Windows.MessageBox]::Show('Gespeichertes PDF im Standardprogramm öffnen? Manuell drucken; kein neuer Versandauftrag.','Etikett','YesNo','Question') -eq 'Yes'){Start-Process -FilePath $file}
-    }catch{$ui.Message.Text='Kein eindeutig zugeordnetes vorhandenes DHL-PDF gefunden.'}
-})
-$ui.ReviewExport.Add_Click({
-    try{
-        $row=$ui.ShipmentGrid.SelectedItem
-        if(-not $row){throw 'Sendung auswählen.'}
-        $path=Export-GuiTrackingReview -Row $row -DestinationDirectory ([IO.Path]::GetTempPath())
-        $ui.Message.Text="Prüfdatei (kein Import): $path"
-    }catch{$ui.Message.Text='Kein eindeutiger Trackingnachweis fuer den Export.'}
-})
-$ui.ReadTasks.Add_Click({
-    try{$ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)}catch{$ui.TaskGrid.ItemsSource=@();$ui.Message.Text='Aufgabenstatus nicht lesbar.'}
-    try{$p=@(Get-GuiWorkerProcesses);$ui.ProcessSummary.Text=if($p.Count){'Worker-Prozesskandidaten: '+(($p|ForEach-Object {$_.PID}) -join ', ')}else{'Keine sichtbaren Worker-Prozesskandidaten.'}}catch{$ui.ProcessSummary.Text='Prozessstatus nicht lesbar.'}
-})
-$ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
-$ui.CheckRelease.Add_Click({
-    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI ist Entwicklungsstand v1.18. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
-})
-$ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
-$ui.SaveCredential.Add_Click({
-    try{
-        $carrier=if($ui.CredentialCarrier.SelectedIndex -eq 0){'DHL'}else{'GLS'}
-        $fields=if($carrier -ceq 'DHL'){@{ApiKey=$ui.CredId.SecurePassword;ApiSecret=$ui.CredSecret.SecurePassword;Username=$ui.CredUser.SecurePassword;Password=$ui.CredPassword.SecurePassword}}else{@{ClientId=$ui.CredId.SecurePassword;ClientSecret=$ui.CredSecret.SecurePassword}}
-        $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName=if($carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
-        if($d.ShowDialog() -eq $true){Save-GuiCarrierCredential -Carrier $carrier -Fields $fields -Path $d.FileName;$ui.Message.Text='Neue DPAPI-Datei gespeichert. Keine API-Freigabe.'}
-    }catch{$ui.Message.Text='Zugangsdaten konnten nicht gespeichert werden. Bestehende Dateien werden nicht ersetzt.'}
-    finally{foreach($key in @('CredId','CredSecret','CredUser','CredPassword')){$ui[$key].Clear()}}
-})
-function Set-GuiTheme([bool]$Dark){
-    $colors=if($Dark){@{Canvas='#182536';Surface='#223248';Ink='#F1F5F9';Muted='#B6C5D8';Line='#42536A';Accent='#356DA5'}}else{@{Canvas='#F3F6FA';Surface='#FFFFFF';Ink='#17263D';Muted='#526579';Line='#D6DEE8';Accent='#215B97'}}
-    $converter=[Windows.Media.BrushConverter]::new()
-    foreach($key in $colors.Keys){$window.Resources[$key]=$converter.ConvertFromString($colors[$key])}
-}
-$ui.DarkMode.Add_Checked({Set-GuiTheme $true})
-$ui.DarkMode.Add_Unchecked({Set-GuiTheme $false})
-$timer=[Windows.Threading.DispatcherTimer]::new()
-$timer.Interval=[timespan]::FromSeconds(30)
-$timer.Add_Tick({if($ui.MainTabs.SelectedIndex -eq 0){Refresh-Summary}})
-$ui.AutoRefresh.Add_Checked({$timer.Start()})
-$ui.AutoRefresh.Add_Unchecked({$timer.Stop()})
-$window.Add_Closed({$timer.Stop()})
-if($SmokeTest){foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
-Refresh-Summary
-[void]$window.ShowDialog()
-){throw 'Ungueltige Client-ID.'}
-        if(-not (Test-Path -LiteralPath $path -PathType Container)){throw 'NAS-Druckordner nicht erreichbar.'}
-        return @{Path=$path;Client=$client}
-    }
-    return @{Path=$script:localQueuePath;Client=''}
-}
-function Set-QueueSelection {
-    $q=Get-QueueSelection
-    $script:queuePath=$q.Path;$script:printClient=$q.Client
-}
-$script:clientSettings=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\client-print.json'
-$ui.PrintRenderer.Text=Find-PrintRenderer
-$ui.BrowseRenderer.Add_Click({
-    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='SumatraPDF|SumatraPDF.exe'
-    if($d.ShowDialog() -eq $true){$ui.PrintRenderer.Text=$d.FileName}
-})
-$ui.SaveClient.Add_Click({
-    try{
-        $profiles=@(foreach($key in $printRows.Keys){$r=$printRows[$key];[pscustomobject]@{Product=$key;Mode=$r.Mode.SelectedIndex;Printer=[string]$r.Printer.SelectedItem;Paper=[string]$r.Format.SelectedItem;Source=[string]$r.Source.SelectedItem;Scaling=[string]$r.Scale.SelectedItem}})
-        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:clientSettings))
-        $tmp=$script:clientSettings+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
-        [IO.File]::WriteAllText($tmp,(@{Renderer=$ui.PrintRenderer.Text;Profiles=$profiles}|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
-        if(Test-Path -LiteralPath $script:clientSettings){[IO.File]::Replace($tmp,$script:clientSettings,$null)}else{[IO.File]::Move($tmp,$script:clientSettings)}
-        $ui.Message.Text='Lokale Client-Druckprofile gespeichert.'
-    }catch{$ui.Message.Text='Client-Druckprofile nicht gespeichert.'}
-})
-if(-not $SmokeTest -and (Test-Path -LiteralPath $script:clientSettings)){
-    try{
-        $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
-        if(Test-Path -LiteralPath $saved.Renderer -PathType Leaf){$ui.PrintRenderer.Text=$saved.Renderer}
-        foreach($p in $saved.Profiles){
-            if(-not $printRows.ContainsKey($p.Product)){continue}
-            $r=$printRows[$p.Product]
-            if($printers -ccontains $p.Printer){
-                $r.Printer.SelectedItem=$p.Printer
-                if($r.Format.ItemsSource -ccontains $p.Paper){$r.Format.SelectedItem=$p.Paper}
-                if($r.Source.ItemsSource -ccontains $p.Source){$r.Source.SelectedItem=$p.Source}
-                if($r.Scale.ItemsSource -ccontains $p.Scaling){$r.Scale.SelectedItem=$p.Scaling}
-                if($p.Mode -in @(1,2)){$r.Mode.SelectedIndex=$p.Mode}
-            }
-        }
-    }catch{$ui.Message.Text='Lokales Druckprofil nicht lesbar.'}
-}
-function Refresh-PrintQueue {
-    $ui.QueueGrid.ItemsSource=@(Get-PrintQueue -QueuePath $script:queuePath)
-    $ui.QueueInfo.Text='submitted = an Renderer uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen. Keine automatische Wiederholung.'
-}
-$ui.QueueRefresh.Add_Click({try{Refresh-PrintQueue}catch{$ui.Message.Text='Druckwarteschlange nicht lesbar.'}})
-$ui.QueueSubmit.Add_Click({
-    try{
-        if([Windows.MessageBox]::Show('Alle wartenden PDF-Auftraege an die zugeordneten Drucker senden? Keine Versandbuchung.','Druckwarteschlange','YesNo','Question') -eq 'Yes'){
-            $ui.QueueGrid.ItemsSource=@(Invoke-PrintQueue -QueuePath $script:queuePath -SumatraPath $ui.PrintRenderer.Text -Submit)
-            Refresh-PrintQueue
-        }
-    }catch{$ui.Message.Text='Druckuebergabe nicht moeglich. Renderer und Warteschlange pruefen.'}
-})
-$ui.QueueLabel.Add_Click({
-    try{
-        $row=$ui.ShipmentGrid.SelectedItem
-        if(-not $row){throw 'Sendung auswaehlen.'}
-        $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
-        # Initially only the verified domestic product code is mapped.
-        if($row.Produkt -cne 'V01PAK'){throw 'Produktzuordnung nicht freigegeben.'}
-        $route=$printRows['DHL Paket DE']
-        if($route.Mode.SelectedIndex -eq 0){throw 'Nur PDF speichern aktiv.'}
-
-        $printer=[string]$route.Printer.SelectedItem
-        if(-not $printer){throw 'Drucker auswaehlen.'}
-        $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
-        if($answer -eq 'Yes'){
-            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling ([string]$route.Scale.SelectedItem)
             Refresh-PrintQueue
             $ui.Message.Text="Druckauftrag gespeichert: $id"
         }
