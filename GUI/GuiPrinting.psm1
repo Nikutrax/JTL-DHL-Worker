@@ -51,4 +51,33 @@ function Get-GuiReprintFile {
     try{$magic=New-Object byte[] 5;if($stream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-'){throw 'PDF-Signatur fehlt.'}}finally{$stream.Dispose()}
     return $file
 }
-Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile
+
+function Get-GuiPrintModeIndex {
+    param([Parameter(Mandatory)]$Plan)
+    if($Plan.PSObject.Properties['OutputMode']){
+        switch -CaseSensitive ([string]$Plan.OutputMode){
+            'SaveOnly' {return 0}
+            'SaveAndAutoPrint' {return 1}
+            'SaveAndManualPrint' {return 2}
+            default {return 0}
+        }
+    }
+    # Import old plans without enabling a new automatic print mode inadvertently.
+    if(-not $Plan.PSObject.Properties['PrinterName'] -or [string]::IsNullOrWhiteSpace([string]$Plan.PrinterName) -or $Plan.PrinterName -ceq 'Nur PDF speichern'){return 0}
+    if($Plan.PSObject.Properties['RequestedAutoPrint'] -and $Plan.RequestedAutoPrint -is [bool] -and $Plan.RequestedAutoPrint){return 1}
+    return 2
+}
+function New-GuiPrintRoute {
+    param([Parameter(Mandatory)][string]$Product,[ValidateRange(0,2)][int]$ModeIndex,[AllowEmptyString()][string]$PrinterName,[ValidateSet('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm')][string]$PaperFormat)
+    if($ModeIndex -gt 0 -and ([string]::IsNullOrWhiteSpace($PrinterName) -or $PrinterName -ceq 'Nur PDF speichern')){throw 'Drucker auswaehlen.'}
+    [pscustomobject]@{
+        Product=$Product
+        SavePdf=$true
+        OutputMode=@('SaveOnly','SaveAndAutoPrint','SaveAndManualPrint')[$ModeIndex]
+        PrinterName=if($ModeIndex -eq 0){''}else{$PrinterName}
+        PaperFormat=$PaperFormat
+        RequestedAutoPrint=($ModeIndex -eq 1)
+    }
+}
+
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute
