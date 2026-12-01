@@ -39,8 +39,11 @@ $label=Join-Path (Join-Path $root 'Labels') "$ref-MOCK.pdf"
 $csv=Join-Path (Join-Path $root 'Import') "tracking_CSV_$ref.csv"
 function Save-State($state) {
     $tmp="$statePath.$([guid]::NewGuid().ToString('N')).tmp"
-    [IO.File]::WriteAllText($tmp,($state | ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($false))
-    [IO.File]::Replace($tmp,$statePath,$null)
+    $bytes=[Text.Encoding]::UTF8.GetBytes(($state | ConvertTo-Json -Depth 10))
+    $stream=[IO.File]::Open($tmp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try { $stream.Write($bytes,0,$bytes.Length); $stream.Flush($true) } finally { $stream.Dispose() }
+    $backup="$statePath.$([guid]::NewGuid().ToString('N')).bak"
+    [IO.File]::Replace($tmp,$statePath,$backup)
 }
 function Publish-Tracking($state) {
     if ($state.Carrier -cne $carrier -or $state.PaketRef -cne $ref -or $state.Tracking -cnotmatch '^MOCK[A-Z0-9]+$') { throw 'Invalid recovery state.' }
