@@ -11,6 +11,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Import-Module (Join-Path $PSScriptRoot 'Carriers/CarrierRouting.psm1') -Force
 
 function Write-Log {
     param([string]$Message, [string]$Level = 'INFO')
@@ -992,6 +993,8 @@ function Process-Row {
     if ([string]::IsNullOrWhiteSpace($ls)) { throw 'Lieferschein fehlt.' }
     if ([string]::IsNullOrWhiteSpace($versandart)) { throw 'Versandart fehlt.' }
 
+    $carrier = Get-ShippingCarrier -ShippingMethod $versandart -Config $script:Config
+    Assert-CarrierDispatchAllowed -Carrier $carrier
     $weight = Convert-WeightKg ([string]$Row.Gewicht)
     $productInfo = Get-ProductInfo $versandart $weight ([string]$Row.LandISO)
 
