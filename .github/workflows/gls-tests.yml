@@ -8,11 +8,11 @@ jobs:
   gls-offline:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run GLS fixture tests with Windows PowerShell
         shell: powershell
         run: .\tests\Test-GLS.ps1
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Run isolated GLS mock HTTP tests
