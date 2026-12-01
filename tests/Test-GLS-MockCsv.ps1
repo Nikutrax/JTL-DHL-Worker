@@ -17,8 +17,9 @@ function Fixture([string]$name,[string]$ref,[string]$method='GLS Test',[string]$
 }
 function State([string]$ref) { Get-Content -LiteralPath (Join-Path (Join-Path $root 'State') "$ref.json") -Raw | ConvertFrom-Json }
 function Tracking([string]$ref) { Join-Path (Join-Path $root 'Import') "tracking_CSV_$ref.csv" }
+function Backup([string]$ref) { Join-Path (Join-Path $root 'Import/backup') "tracking_MOCK_$ref.csv" }
 try {
-    foreach($d in @('Export','Import','Labels','State','Archive')) { New-Item -ItemType Directory -Path (Join-Path $root $d) -Force | Out-Null }
+    foreach($d in @('Export','Import','Labels','State','Archive','Import/backup')) { New-Item -ItemType Directory -Path (Join-Path $root $d) -Force | Out-Null }
     Fixture 'mock-normal.csv' P9900001
     & $worker -Workspace $root -FileName 'mock-normal.csv'
     $state=State P9900001
@@ -26,13 +27,17 @@ try {
     $tracking=@(Import-Csv -LiteralPath (Tracking P9900001) -Delimiter ';')
     Assert ($tracking.Count -eq 1 -and $tracking[0].PaketRef -ceq 'P9900001' -and $tracking[0].Tracking -ceq $state.Tracking) 'Wrong JTL-format tracking'
     Reject { & $worker -Workspace $root -FileName 'mock-normal.csv' } 'Already reserved'
+    Assert ([IO.File]::ReadAllText((Backup P9900001)) -ceq [IO.File]::ReadAllText((Tracking P9900001))) 'Backup differs'
     Remove-Item -LiteralPath (Tracking P9900001)
     Reject { & $worker -Workspace $root -FileName 'mock-normal.csv' } 'Already reserved'
     Assert (-not (Test-Path -LiteralPath (Tracking P9900001))) 'Published CSV unexpectedly recreated'
     Fixture 'mock-dhl.csv' P9900001 'DHL Test'
     Reject { & $worker -Workspace $root -FileName 'mock-dhl.csv' } 'Cross-carrier'
     Fixture 'mock-dhl-new.csv' P9900002 'DHL Test'
-    Reject { & $worker -Workspace $root -FileName 'mock-dhl-new.csv' } 'DHL mock route'
+    & $worker -Workspace $root -FileName 'mock-dhl-new.csv'
+    Assert ((State P9900002).Tracking -ceq 'MOCKDHL9900002') 'DHL mock booking failed'
+    Fixture 'mock-gls-conflict.csv' P9900002
+    Reject { & $worker -Workspace $root -FileName 'mock-gls-conflict.csv' } 'Cross-carrier'
     Fixture 'mock-restart.csv' P9900003
     & $worker -Workspace $root -FileName 'mock-restart.csv' -StopAfterCreated
     Assert ((State P9900003).Status -ceq 'CREATED_PENDING_CSV') 'Wrong restart state'
@@ -56,7 +61,39 @@ try {
     Reject { & $worker -Workspace $root -FileName 'mock-weight.csv' } 'Paketgewicht'
     Fixture 'mock-unknown.csv' P9900007 'Other'
     Reject { & $worker -Workspace $root -FileName 'mock-unknown.csv' } 'Unknown mock'
-    Write-Host 'GLS CSV mock pipeline tests passed.'
+    Fixture 'mock-backup.csv' P9900008
+    & $worker -Workspace $root -FileName 'mock-backup.csv' -StopBeforePublish
+    Assert ((Test-Path -LiteralPath (Backup P9900008)) -and -not (Test-Path -LiteralPath (Tracking P9900008))) 'Backup-first ordering failed'
+    & $worker -Workspace $root -FileName 'mock-backup.csv'
+    Assert ((State P9900008).Status -ceq 'CSV_PUBLISHED_UNCONFIRMED') 'Backup recovery failed'
+    Fixture 'mock-corrupt.csv' P9900009
+    & $worker -Workspace $root -FileName 'mock-corrupt.csv' -StopBeforePublish
+    [IO.File]::WriteAllText((Backup P9900009),'conflicting backup')
+    Reject { & $worker -Workspace $root -FileName 'mock-corrupt.csv' } 'Existing tracking CSV differs'
+    Assert (-not (Test-Path -LiteralPath (Tracking P9900009))) 'Conflicting backup published'
+    Fixture 'mock-pending.csv' P9900010
+    & $worker -Workspace $root -FileName 'mock-pending.csv' -StopBeforePublish
+    $pending=State P9900010
+    $pending.Status='CSV_PUBLISH_PENDING'
+    $pending|ConvertTo-Json|Set-Content -LiteralPath (Join-Path (Join-Path $root 'State') 'P9900010.json')
+    Reject { & $worker -Workspace $root -FileName 'mock-pending.csv' } 'Already reserved'
+    Assert (-not (Test-Path -LiteralPath (Tracking P9900010))) 'Ambiguous publication retried'
+    Fixture 'mock-parallel-gls.csv' P9900011
+    Fixture 'mock-parallel-dhl.csv' P9900012 'Versicherter Versand DHL'
+    $jobs=@()
+    try {
+        foreach($f in @('mock-parallel-gls.csv','mock-parallel-dhl.csv')) {
+            $jobs+=Start-Job -ScriptBlock { param($w,$r,$f) $ErrorActionPreference='Stop'; & $w -Workspace $r -FileName $f } -ArgumentList $worker,$root,$f
+        }
+        $jobs|Wait-Job -Timeout 45|Out-Null
+        foreach($job in $jobs) {
+            if ($job.State -ne 'Completed') { Receive-Job $job; throw "Parallel mock job failed: $($job.State)" }
+            Receive-Job $job
+        }
+    } finally { $jobs|Remove-Job -Force }
+    Assert ((State P9900011).Carrier -ceq 'GLS' -and (State P9900012).Carrier -ceq 'DHL') 'Mixed parallel carrier routing failed'
+    Assert ((Test-Path -LiteralPath (Tracking P9900011)) -and (Test-Path -LiteralPath (Tracking P9900012))) 'Mixed parallel tracking missing'
+    Write-Host 'GLS and DHL synthetic CSV mock pipeline tests passed.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 }
