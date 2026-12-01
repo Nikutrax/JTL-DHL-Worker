@@ -3,16 +3,17 @@ param([switch]$SmokeTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 Import-Module (Join-Path $PSScriptRoot 'GuiCore.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GuiOperations.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 [xml]$xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Entwurf" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="#F3F6FA" FontFamily="Segoe UI" FontSize="14">
 <DockPanel Margin="18">
 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
-<TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="#17263D"/>
+<CheckBox x:Name="DarkMode" Content="Dark Mode" HorizontalAlignment="Right"/><TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="#17263D"/>
 <TextBlock Text="Community Edition | Entwicklungsstand | Keine Buchung oder Druckausgabe" Foreground="#526579"/>
 </StackPanel>
 <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#334155"/>
-<TabControl>
+<TabControl x:Name="MainTabs">
 <TabItem Header="Uebersicht"><StackPanel Margin="20">
 <TextBlock Text="Versandstatus" FontSize="24" FontWeight="SemiBold"/>
 <TextBlock x:Name="EnvironmentLabel" Margin="0,12,0,8"/>
@@ -43,12 +44,20 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. Nur Planung; PrintAgent noch nicht angebunden." TextWrapping="Wrap" Margin="0,10"/>
 <StackPanel x:Name="PrinterRows"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="System"><StackPanel Margin="20"><TextBlock Text="System" FontSize="24"/><TextBlock Text="Start/Stopp, Aufgabenplanung und Diagnose folgen. Diese GUI steuert noch keinen Worker." TextWrapping="Wrap"/></StackPanel></TabItem>
+<TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+<WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prueffaelle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
+</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Pruefdatei exportieren" Padding="10,5" Margin="6,0"/></WrapPanel></StackPanel>
+<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
+</DockPanel></TabItem>
+<TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
+<TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschluesselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
+<TabItem Header="System"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/><Button x:Name="ReadTasks" Content="Status aktualisieren" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/><TextBlock Text="Nur beobachtete Kandidaten. Keine automatische Start-/Stopp-Freigabe." TextWrapping="Wrap" Margin="0,8"/></StackPanel><StackPanel DockPanel.Dock="Bottom"><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung oeffnen" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><Button x:Name="OpenReleases" Content="GitHub Releases oeffnen" HorizontalAlignment="Left" Padding="10,5"/></StackPanel><DataGrid x:Name="TaskGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem>
 </TabControl></DockPanel></Window>
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','TaskGrid')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -169,6 +178,61 @@ $ui.Save.Add_Click({
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
         if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf gespeichert. Keine laufende Konfiguration geaendert.'}
     } catch {$ui.Message.Text='Speichern nicht moeglich. Pfade und neuen Entwurfsdateinamen pruefen.'}
+})
+
+$script:shipmentRows=@()
+function Show-Shipments([switch]$Review){
+    try{
+        $script:shipmentRows=@(Get-GuiShipments -StatePath $boxes.StatePath.Text -Environment $script:config.Environment)
+        $stats=Get-GuiStatistics -Rows $script:shipmentRows
+        $ui.Statistics.Text="Heute: $($stats.Today) | Woche: $($stats.Week) | Monat: $($stats.Month) (CSV bereitgestellt, Buchungsdatum) | Unbestaetigt: $($stats.Unconfirmed) | Pruefen: $($stats.Review)"
+        $rows=$script:shipmentRows
+        if($Review){$rows=@($rows|Where-Object Status -CNE 'CSV_PUBLISHED_UNCONFIRMED')}
+        $query=$ui.SearchShipments.Text.Trim()
+        if($query){$rows=@($rows|Where-Object {$_.Paket.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 -or $_.Tracking.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0})}
+        $ui.ShipmentGrid.ItemsSource=@($rows)
+    }catch{$ui.ShipmentGrid.ItemsSource=@();$ui.Statistics.Text='Statusdaten nicht lesbar.'}
+}
+$ui.ReadShipments.Add_Click({Show-Shipments})
+$ui.SearchButton.Add_Click({Show-Shipments})
+$ui.ReviewOnly.Add_Click({Show-Shipments -Review})
+$ui.ShipmentGrid.Add_SelectionChanged({
+    $row=$ui.ShipmentGrid.SelectedItem
+    $ui.RecoveryHint.Text=if($row){Get-GuiRecoveryHint $row.Status}else{''}
+})
+$ui.CopyTracking.Add_Click({if($ui.ShipmentGrid.SelectedItem -and $ui.ShipmentGrid.SelectedItem.Tracking){[Windows.Clipboard]::SetText($ui.ShipmentGrid.SelectedItem.Tracking)}})
+$ui.ReviewExport.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row){throw 'Sendung auswaehlen.'}
+        $path=Export-GuiTrackingReview -Row $row -DestinationDirectory ([IO.Path]::GetTempPath())
+        $ui.Message.Text="Pruefdatei (kein Import): $path"
+    }catch{$ui.Message.Text='Kein eindeutiger Trackingnachweis fuer den Export.'}
+})
+$ui.ReadTasks.Add_Click({
+    try{$ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)}catch{$ui.TaskGrid.ItemsSource=@();$ui.Message.Text='Aufgabenstatus nicht lesbar.'}
+    try{$p=@(Get-GuiWorkerProcesses);$ui.ProcessSummary.Text=if($p.Count){'Worker-Prozesskandidaten: '+(($p|ForEach-Object {$_.PID}) -join ', ')}else{'Keine sichtbaren Worker-Prozesskandidaten.'}}catch{$ui.ProcessSummary.Text='Prozessstatus nicht lesbar.'}
+})
+$ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
+$ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
+$ui.SaveCredential.Add_Click({
+    try{
+        $carrier=if($ui.CredentialCarrier.SelectedIndex -eq 0){'DHL'}else{'GLS'}
+        $fields=if($carrier -ceq 'DHL'){@{ApiKey=$ui.CredId.SecurePassword;ApiSecret=$ui.CredSecret.SecurePassword;Username=$ui.CredUser.SecurePassword;Password=$ui.CredPassword.SecurePassword}}else{@{ClientId=$ui.CredId.SecurePassword;ClientSecret=$ui.CredSecret.SecurePassword}}
+        $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName=if($carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
+        if($d.ShowDialog() -eq $true){Save-GuiCarrierCredential -Carrier $carrier -Fields $fields -Path $d.FileName;$ui.Message.Text='Neue DPAPI-Datei gespeichert. Keine API-Freigabe.'}
+    }catch{$ui.Message.Text='Zugangsdaten konnten nicht gespeichert werden. Bestehende Dateien werden nicht ersetzt.'}
+    finally{foreach($key in @('CredId','CredSecret','CredUser','CredPassword')){$ui[$key].Clear()}}
+})
+$ui.DarkMode.Add_Checked({
+    $window.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#202B3C')
+    $window.Foreground=[Windows.Media.Brushes]::White
+    $ui.MainTabs.Background=[Windows.Media.Brushes]::White
+    $ui.MainTabs.Foreground=[Windows.Media.Brushes]::Black
+})
+$ui.DarkMode.Add_Unchecked({
+    $window.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#F3F6FA')
+    $window.Foreground=[Windows.Media.Brushes]::Black
 })
 if($SmokeTest){$window.Close();Write-Host 'WPF construction passed.';return}
 Refresh-Summary
