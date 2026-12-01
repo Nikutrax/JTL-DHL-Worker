@@ -26,5 +26,30 @@ try {
     @{status='DHL_BOOKING_RESERVED'}|ConvertTo-Json|Set-Content (Join-Path $state 'P1002.json')
     $summary=Get-GuiShipmentSummary -StatePath $root
     Assert ($summary.Available -and $summary.Today -eq 1 -and $summary.Unconfirmed -eq 1 -and $summary.Review -eq 1) 'Status summary failed'
+
+    $layoutRoot=Join-Path $root 'JTL-Shipping'
+    $plan=New-GuiShippingLayout -Root $layoutRoot
+    Assert ($plan.WorkerPaths.LabelPath -ceq (Join-Path $layoutRoot 'DHL\Labels')) 'DHL path wrong'
+    Assert ($plan.Carriers.GLS.LabelPath -ceq (Join-Path $layoutRoot 'GLS\Labels')) 'GLS path wrong'
+    Assert (-not (Test-Path -LiteralPath $layoutRoot)) 'Planning unexpectedly created folders'
+    [void](New-GuiLayoutDirectories -Root $layoutRoot)
+    Assert (Test-Path -LiteralPath $plan.Carriers.DHL.ReturnLabelPath -PathType Container) 'Return folder missing'
+    Assert (Test-Path -LiteralPath $plan.Shared.TrackingBackupPath -PathType Container) 'Backup folder missing'
+    $network=New-GuiShippingLayout -Root '\\NAS\Shipping\JTL-Shipping'
+    Assert ($network.Shared.StatePath -ceq '\\NAS\Shipping\JTL-Shipping\Status') 'UNC plan wrong'
+    Reject { New-GuiShippingLayout -Root 'C:\' }
+    Reject { New-GuiShippingLayout -Root '\\NAS\Shipping\' }
+    Reject { New-GuiShippingLayout -Root 'relative' }
+    $marker=Join-Path $plan.Shared.ExportPath 'untouched.csv'
+    [IO.File]::WriteAllText($marker,'fixture')
+    $read=Test-GuiDirectoryAccess -Path $plan.Shared.ExportPath
+    Assert ($read.Reachable -and $read.ListAccess -and $read.WriteAccess -ceq 'Nicht getestet') 'Read-only diagnostic failed'
+    $write=Test-GuiDirectoryAccess -Path $plan.Shared.ExportPath -WriteProbe
+    Assert ($write.Reachable -and $write.ListAccess -and $write.WriteAccess -ceq 'OK') 'Write diagnostic failed'
+    Assert (@(Get-ChildItem -LiteralPath $plan.Shared.ExportPath -Force).Count -eq 1 -and [IO.File]::ReadAllText($marker) -ceq 'fixture') 'Probe changed existing file or left residue'
+    $missing=Join-Path $root 'missing'
+    $bad=Test-GuiDirectoryAccess -Path $missing -WriteProbe
+    Assert (-not $bad.Reachable -and $bad.WriteAccess -ceq 'Fehlgeschlagen' -and -not (Test-Path -LiteralPath $missing)) 'Missing path unexpectedly created'
+
     Write-Host 'GUI core tests passed.'
 } finally {Remove-Item -LiteralPath $root -Recurse -Force}
