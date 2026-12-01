@@ -1,14 +1,18 @@
 name: GLS offline tests
 on:
   push:
+    branches: [main, develop]
   pull_request:
 permissions:
   contents: read
 jobs:
   gls-offline:
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Run GLS fixture tests with Windows PowerShell
         shell: powershell
         run: .\tests\Test-GLS.ps1
