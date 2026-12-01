@@ -2,7 +2,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 function New-PrintQueueJob {
-    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$PdfPath,[Parameter(Mandatory)][string]$PrinterName,[Parameter(Mandatory)][string]$Reference,[switch]$Reprint)
+    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$PdfPath,[Parameter(Mandatory)][string]$PrinterName,[Parameter(Mandatory)][string]$Reference,[switch]$Reprint,[string]$PaperFormat="Original",[string]$PaperSource="Default",[ValidateSet("noscale","fit","shrink")][string]$Scaling="noscale",[string]$Client="")
     if([string]::IsNullOrWhiteSpace($PrinterName)){throw 'Printer required.'}
     if($Reference -notmatch '^[A-Za-z0-9_-]{1,100}$'){throw 'Invalid reference.'}
     $file=Get-Item -LiteralPath $PdfPath
@@ -19,7 +19,7 @@ function New-PrintQueueJob {
     [void][IO.Directory]::CreateDirectory($stage)
     try{
         [IO.File]::WriteAllBytes((Join-Path $stage 'label.pdf'),$bytes)
-        $job=[ordered]@{Id=$id;Reference=$Reference;Printer=$PrinterName;Hash=$hash;CreatedUtc=[datetime]::UtcNow.ToString('o')}
+        $job=[ordered]@{Id=$id;Reference=$Reference;Printer=$PrinterName;Hash=$hash;PaperFormat=$PaperFormat;PaperSource=$PaperSource;Scaling=$Scaling;Client=$Client;CreatedUtc=[datetime]::UtcNow.ToString('o')}
         [IO.File]::WriteAllText((Join-Path $stage 'job.json'),($job|ConvertTo-Json),[Text.Encoding]::UTF8)
         [IO.File]::WriteAllText((Join-Path $stage 'pending'),'')
         try{[IO.Directory]::Move($stage,$target)}catch{if(-not (Test-Path -LiteralPath $target)){throw}}
@@ -40,7 +40,7 @@ function Get-PrintQueue {
     }
 }
 function Invoke-PrintQueue {
-    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$SumatraPath,[switch]$Submit)
+    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$SumatraPath,[switch]$Submit,[string]$Client="")
     if(-not $Submit){return Get-PrintQueue -QueuePath $QueuePath}
     if($env:OS -ne 'Windows_NT'){throw 'Windows required.'}
     $exe=Get-Item -LiteralPath $SumatraPath
@@ -48,6 +48,9 @@ function Invoke-PrintQueue {
     Add-Type -AssemblyName System.Drawing
     foreach($job in @(Get-PrintQueue -QueuePath $QueuePath|Where-Object Status -eq 'pending')){
         $dir=Join-Path $QueuePath $job.Id
+        $meta=Get-Content -LiteralPath (Join-Path $dir 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+        $assigned=if($meta.PSObject.Properties['Client']){[string]$meta.Client}else{''}
+        if($assigned -cne $Client){continue}
         $pending=Join-Path $dir 'pending';$inflight=Join-Path $dir 'inflight'
         try{[IO.File]::Move($pending,$inflight)}catch{continue}
         try{
@@ -57,7 +60,24 @@ function Invoke-PrintQueue {
             $settings=[Drawing.Printing.PrinterSettings]::new();$settings.PrinterName=$j.Printer
             if(-not $settings.IsValid){throw 'Printer unavailable.'}
             if($j.Printer -match '["\r\n]' -or $pdf -match '["\r\n]'){throw 'Invalid argument.'}
-            $argsLine='-print-to "'+$j.Printer+'" -print-settings "noscale" -silent "'+$pdf+'"'
+            $scale=if($j.PSObject.Properties['Scaling']){[string]$j.Scaling}else{'noscale'}
+            if($scale -cnotin @('noscale','fit','shrink')){throw 'Invalid scaling.'}
+            $paper=if($j.PSObject.Properties['PaperFormat']){[string]$j.PaperFormat}else{'Original'}
+            $source=if($j.PSObject.Properties['PaperSource']){[string]$j.PaperSource}else{'Default'}
+            $options=@($scale)
+            if($paper -cne 'Original'){
+                if($paper -match '[,"\r\n]'){throw 'Invalid paper name.'}
+                $standard=@{'A4'=9;'A5'=11;'A6'=70;'A3'=8;'Letter'=1;'Legal'=5}
+                $matches=@($settings.PaperSizes|Where-Object {$_.PaperName -ceq $paper -or ($standard.ContainsKey($paper) -and $_.RawKind -eq $standard[$paper])})
+                if($matches.Count -ne 1){throw 'Paper not uniquely supported by driver.'}
+                $options+=('paper='+$paper)
+            }
+            if($source -cne 'Default'){
+                $bins=@($settings.PaperSources|Where-Object {$_.SourceName -ceq $source})
+                if($bins.Count -ne 1){throw 'Paper source unavailable.'}
+                $options+=('bin='+$bins[0].RawKind)
+            }
+            $argsLine='-print-to "'+$j.Printer+'" -print-settings "'+($options -join ',')+'" -silent "'+$pdf+'"'
             $p=Start-Process -FilePath $exe.FullName -ArgumentList $argsLine -PassThru
             try{
                 if(-not $p.WaitForExit(60000)){throw 'Timeout; print outcome unknown.'}
