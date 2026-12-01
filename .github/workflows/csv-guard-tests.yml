@@ -1,5 +1,8 @@
 name: CSV booking guard tests
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -8,6 +11,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Test local booking guards without DHL
         shell: powershell
         run: .\tests\Test-CsvBookingGuards.ps1
