@@ -16,6 +16,9 @@ jobs:
       - name: GUI core tests
         shell: powershell
         run: .\tests\Test-GuiCore.ps1
+      - name: GUI operations tests
+        shell: powershell
+        run: .\tests\Test-GuiOperations.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
