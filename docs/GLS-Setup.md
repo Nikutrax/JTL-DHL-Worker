@@ -42,3 +42,16 @@ Der Server bindet ausschliesslich an 127.0.0.1 und leitet keine Requests weiter.
 
 ## Isolierter CSV-End-to-End-Prototyp
 Bei laufendem frischem Mockserver kann `powershell.exe -NoProfile -File .\tests\Test-GLS-MockCsv.ps1` ausgeführt werden. Der Test legt einen eigenen temporären JTL-GLS-MOCK-Ordner an, verarbeitet synthetische CSVs im vorhandenen JTL-Format und räumt danach auf. Das Skript Invoke-GLS-MockCsv.ps1 reserviert PaketRefs carrierübergreifend vor der simulierten Buchung, speichert PDF, ParcelNumber, TrackID und Status und erzeugt eine synthetische JTL-Tracking-CSV. Wiederanlauf nach CREATED_PENDING_CSV publiziert ausschließlich die vorhandene Sendungsnummer. Unklare Buchungsergebnisse bleiben gesperrt, auch wenn der Import verschwindet. DHL Test ist nur eine Erkennungs- und Sperrprobe: der DHL-Produktionscode wird nicht ausgeführt. Kein echter Wawi-Import, kein Druck, keine Produktionsanbindung. Zustände, Nummernwahl und Storage-Verhalten müssen vor Freigabe mit GLS, JTL und NAS geprüft werden. Der Test simuliert Wiederanlauf durch getrennte Skriptaufrufe, keinen physischen Stromausfall.
+
+## Gemeinsame Carrier-Auswahl und Windows-Zugangsdaten (Entwicklungsstand)
+Der Worker erkennt die sechs vorhandenen DHL-Versandarten unverändert und optional konfigurierte GLS-Namen aus GlsShippingMethods (Array; Standard: GLS Paket). Namenskollisionen, unbekannte Versandarten und GLS-Dispatch werden vor Produktwahl oder Carrier-Aufruf abgelehnt. GLS bleibt bewusst hart gesperrt; die Sandbox-Validierung erfolgt weiterhin separat. Eine GLS-Buchungsfunktion ist noch nicht angebunden. Bestehende Statusdateien bleiben unverändert.
+Mit GLS-Sandbox-Zugang-Einrichten.ps1 können Sandbox-Zugangsdaten getrennt von DHL verschlüsselt im lokalen Windows-Benutzerprofil gespeichert werden. Die Einrichtung erzeugt keine API-Anfrage und überschreibt keine vorhandene Datei. DPAPI ist an Benutzerkonto und Rechner gebunden; Einrichtung unter dem später vorgesehenen Konto. Zum separaten OAuth-Test:
+```powershell
+Import-Module .\Carriers\GLS-Credentials.psm1 -Force
+Import-Module .\Carriers\GLS.psm1 -Force
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$credential = Read-GlsSandboxCredential -Path (Join-Path $env:LOCALAPPDATA 'NikuTRAX-DHL-Worker\gls-sandbox-credentials.json')
+$token = Get-GlsSandboxToken -Credential $credential
+[bool]$token
+```
+Keine Tokens oder entschlüsselten Zugangsdaten veröffentlichen. Die Tests verwenden ausschließlich fiktive Zugangsdaten. Automatische Token-Erneuerung, gemeinsame produktive Buchungssperre für beide Carrier und GLS-Tracking-Backup folgen erst mit der Buchungsintegration.
