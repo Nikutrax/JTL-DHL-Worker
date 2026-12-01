@@ -65,9 +65,7 @@ function New-GuiShippingLayout {
     param([Parameter(Mandatory)][string]$Root)
     if ($Root -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Root -match '[*?]' -or $Root -match '^\\\\[?.]\\') { throw 'Absoluter Windows- oder UNC-Hauptordner erforderlich.' }
     $base=[IO.Path]::GetFullPath($Root).TrimEnd('\')
-    if ($base -match '^[A-Za-z]: Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories
- -or $base -match '^\\\\[^\\]+\\[^\\]+ Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary
-) { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel waehlen.' }
+    if ($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel waehlen.' }
     $paths=[ordered]@{
         ExportPath=(Join-Path $base 'Export')
         ImportPath=(Join-Path $base 'Import')
@@ -113,4 +111,43 @@ function New-GuiLayoutDirectories {
     return $plan
 }
 
-Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary
+
+function Test-GuiDirectoryAccess {
+    param([Parameter(Mandatory)][string]$Path,[switch]$WriteProbe)
+    $result=[pscustomobject]@{Path=$Path;Reachable=$false;ListAccess=$false;WriteAccess='Nicht getestet';Detail=''}
+    $probe=$null
+    try {
+        if ($Path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Path -match '[*?]' -or $Path -match '^\\\\[?.]\\') {throw 'Ungueltiger Pfad.'}
+        $full=[IO.Path]::GetFullPath($Path)
+        if (-not (Test-Path -LiteralPath $full -PathType Container -ErrorAction Stop)){throw 'Ordner fehlt oder ist nicht erreichbar.'}
+        $result.Reachable=$true
+        Get-ChildItem -LiteralPath $full -Force -ErrorAction Stop | Select-Object -First 1 | Out-Null
+        $result.ListAccess=$true
+        if($WriteProbe){
+            $p=$full.TrimEnd('\')
+            while($p){
+                $item=Get-Item -LiteralPath $p -Force -ErrorAction Stop
+                if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknuepfung: Schreibprobe verweigert.'}
+                $p=[IO.Path]::GetDirectoryName($p)
+            }
+            $name=Join-Path $full ('.jtl-gui-probe-'+[guid]::NewGuid().ToString('N')+'.tmp')
+            $stream=[IO.File]::Open($name,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            $probe=$name
+            try{$stream.WriteByte(42);$stream.Flush($true)}finally{$stream.Dispose()}
+            $bytes=[IO.File]::ReadAllBytes($probe)
+            if($bytes.Length -ne 1 -or $bytes[0] -ne 42){throw 'Ruecklesen fehlgeschlagen.'}
+            [IO.File]::Delete($probe);$probe=$null
+            $result.WriteAccess='OK'
+        }
+        $result.Detail='OK'
+    }catch{
+        $result.Detail=$_.Exception.Message
+        if($WriteProbe){$result.WriteAccess='Fehlgeschlagen'}
+    }finally{
+        if($probe){
+            try{[IO.File]::Delete($probe)}catch{$result.Detail+=' | Eigene Testdatei konnte nicht entfernt werden: '+$probe}
+        }
+    }
+    return $result
+}
+Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess
