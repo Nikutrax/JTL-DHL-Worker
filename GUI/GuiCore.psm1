@@ -60,4 +60,57 @@ function Get-GuiShipmentSummary {
     }
     [pscustomobject]@{Available=$true;Today=$today;Unconfirmed=$unconfirmed;Review=$review;Unreadable=$unreadable}
 }
+
+function New-GuiShippingLayout {
+    param([Parameter(Mandatory)][string]$Root)
+    if ($Root -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Root -match '[*?]' -or $Root -match '^\\\\[?.]\\') { throw 'Absoluter Windows- oder UNC-Hauptordner erforderlich.' }
+    $base=[IO.Path]::GetFullPath($Root).TrimEnd('\')
+    if ($base -match '^[A-Za-z]: Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories
+ -or $base -match '^\\\\[^\\]+\\[^\\]+ Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary
+) { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel waehlen.' }
+    $paths=[ordered]@{
+        ExportPath=(Join-Path $base 'Export')
+        ImportPath=(Join-Path $base 'Import')
+        StatePath=(Join-Path $base 'Status')
+        LabelPath=(Join-Path $base 'DHL\Labels')
+        ProcessedPath=(Join-Path $base 'DHL\Verarbeitet')
+        ErrorPath=(Join-Path $base 'DHL\Fehler')
+        LogPath=(Join-Path $base 'DHL\Logs')
+    }
+    Test-GuiPaths ([pscustomobject]$paths)
+    $carriers=[ordered]@{}
+    foreach($carrier in @('DHL','GLS')){
+        $dir=Join-Path $base $carrier
+        $carriers[$carrier]=[pscustomobject]@{
+            LabelPath=(Join-Path $dir 'Labels')
+            ReturnLabelPath=(Join-Path $dir 'Labels\Retouren')
+            ProcessedPath=(Join-Path $dir 'Verarbeitet')
+            ErrorPath=(Join-Path $dir 'Fehler')
+            LogPath=(Join-Path $dir 'Logs')
+        }
+    }
+    [pscustomobject]@{Version=1;Mode='Standard';Root=$base;Shared=[pscustomobject]@{ExportPath=$paths.ExportPath;ImportPath=$paths.ImportPath;StatePath=$paths.StatePath;TrackingBackupPath=(Join-Path $paths.ImportPath 'backup');ConfigPath=(Join-Path $base 'Konfiguration')};Carriers=[pscustomobject]$carriers;WorkerPaths=[pscustomobject]$paths}
+}
+function New-GuiLayoutDirectories {
+    param([Parameter(Mandatory)][string]$Root)
+    $plan=New-GuiShippingLayout $Root
+    $dirs=@($plan.Root)
+    $dirs+=@($plan.Shared.PSObject.Properties|ForEach-Object {$_.Value})
+    foreach($carrier in @('DHL','GLS')){$dirs+=@($plan.Carriers.$carrier.PSObject.Properties|ForEach-Object {$_.Value})}
+    $dirs+=@(Join-Path $plan.Shared.StatePath 'Sandbox')
+    # Preflight existing ancestors: never follow junctions/symlinks.
+    foreach($dir in $dirs){
+        $p=$dir
+        while($p){
+            if(Test-Path -LiteralPath $p){
+                $item=Get-Item -LiteralPath $p -Force
+                if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Pfad ist keine normale Verzeichnisstruktur.'}
+            }
+            $p=[IO.Path]::GetDirectoryName($p)
+        }
+    }
+    foreach($dir in $dirs){[void][IO.Directory]::CreateDirectory($dir)}
+    return $plan
+}
+
 Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary
