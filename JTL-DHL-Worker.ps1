@@ -272,7 +272,7 @@ function Convert-WeightKg {
     if (-not [double]::TryParse($normalized, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$value)) {
         throw "Gewicht '$Text' ist ungültig."
     }
-    if ($value -le 0) { throw 'Gewicht muss größer als 0 kg sein.' }
+    if ($value -le 0 -or [double]::IsNaN($value) -or [double]::IsInfinity($value)) { throw 'Gewicht muss eine endliche Zahl größer als 0 kg sein.' }
     return $value
 }
 
@@ -671,7 +671,7 @@ function Invoke-DhlOrder {
             $warningResponse = $null
         }
 
-        if ($warningResponse) {
+        if ($Validate -and $warningResponse) {
             Write-Log "DHL meldet HTTP 400, aber ausschliesslich Soft-Warnings. Verarbeitung wird fortgesetzt. $detail" 'WARN'
             return $warningResponse
         }
@@ -689,9 +689,9 @@ function Assert-DhlResponseOK {
     if (-not $Response) { throw "DHL ${Phase}: leere Antwort." }
     $items = @()
     if ($Response.PSObject.Properties['items']) { $items = @($Response.items) }
-    if ($items.Count -lt 1) {
+    if ($items.Count -ne 1) {
         if ($Response.PSObject.Properties['status'] -and $Response.status) { throw "DHL ${Phase}: $($Response.status | ConvertTo-Json -Compress)" }
-        throw "DHL ${Phase}: keine items in Antwort."
+        throw "DHL ${Phase}: genau ein item in Antwort erwartet."
     }
     $item = $items[0]
     $status = $null
@@ -708,7 +708,7 @@ function Assert-DhlResponseOK {
             $onlyWarnings = ($nonWarnings.Count -eq 0)
         }
 
-        if ($onlyWarnings) {
+        if ($onlyWarnings -and $Phase -ceq 'Validierung') {
             $msgs = ($messages | ConvertTo-Json -Compress)
             Write-Log "DHL ${Phase}: nur Soft-Warnings trotz Status $status. $msgs" 'WARN'
             return $item
@@ -740,7 +740,11 @@ function Save-Label {
     } else {
         throw 'Label enthält weder b64 noch URL.'
     }
-    if ((Get-Item -LiteralPath $tempLabel).Length -lt 5) { throw "Leeres Label; Reservierung bleibt erhalten." }
+    $pdfStream = [IO.File]::OpenRead($tempLabel)
+    try {
+        $magic = New-Object byte[] 5
+        if ($pdfStream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-') { throw 'Ungueltiges PDF-Label; Reservierung bleibt erhalten.' }
+    } finally { $pdfStream.Dispose() }
     [IO.File]::Move($tempLabel,$labelPath)
     if (-not $ReturnLabel -and [bool]$script:Config.AutoPrintPdf) {
         try { Start-Process -FilePath $labelPath -Verb Print | Out-Null } catch { Write-Log "Automatischer PDF-Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
@@ -1072,7 +1076,173 @@ function Process-Row {
     if ($isOtto) { Write-CsvPilotState ($stateFile + '.dhl-response') $created -Create }
     $item = Assert-DhlResponseOK $created 'Erstellung'
     $tracking = [string]$item.shipmentNo
-    if ([string]::IsNullOrWhiteSpace($tracking)) { throw 'DHL hat keine Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
+    if ($tracking -cnotmatch '^[A-Za-z0-9-]+
+    $pendingState.tracking = $tracking
+    if ($isOtto) {
+        $pendingState.returnTracking = [string]$item.returnShipmentNo
+        if ($tracking -notmatch '^\d{20}$' -or $pendingState.returnTracking -notmatch '^\d{20}$' -or $tracking -eq $pendingState.returnTracking) { throw 'OTTO Tracking ungueltig. DHL Antwort gesichert; keine Neubuchung.' }
+    }
+    $pendingState.status = 'DHL_CREATED_PENDING_CSV'
+    Write-CsvPilotState $stateFile $pendingState
+
+    if ($isOtto) {
+        # Save both documents without printing first. Only outbound label is printed later.
+        $printSetting = $script:Config.AutoPrintPdf
+        $script:Config.AutoPrintPdf = $false
+        try {
+            $pendingState.labelPath = Save-Label $item $paketRef $ls
+            if (-not $item.PSObject.Properties['returnLabel'] -or -not $item.returnLabel) { throw 'OTTO Retourenlabel fehlt. Keine CSV-Freigabe; keine Neubuchung.' }
+            $pendingState['returnLabelPath'] = Save-Label ([pscustomobject]@{label=$item.returnLabel}) ($paketRef + '_Retoure') $ls -ReturnLabel
+        } finally { $script:Config.AutoPrintPdf = $printSetting }
+    } else {
+        $pendingState.labelPath = Save-Label $item $paketRef $ls
+    }
+    $pendingState.trackingBackup = Write-TrackingBackup $paketRef $ls $tracking
+    if ($isOtto) {
+        $pendingState.status = 'OTTO_RETURN_PENDING'
+        Write-CsvPilotState $stateFile $pendingState
+        Invoke-OttoReturnStep $paketRef $ls $pendingState.returnTracking
+        $pendingState.status = 'OTTO_RETURN_SAVED'
+        Write-CsvPilotState $stateFile $pendingState
+        Write-Log "${paketRef}: OTTO Retoureneintrag gespeichert. Hinversand=$tracking; Retoure=$($pendingState.returnTracking)"
+    }
+    $pendingState.status = 'CSV_PUBLISH_PENDING'
+    Write-CsvPilotState $stateFile $pendingState
+    $pendingState.importFile = Publish-JtlTrackingCsv $paketRef $tracking
+    $pendingState.status = 'CSV_PUBLISHED_UNCONFIRMED'
+    Write-CsvPilotState $stateFile $pendingState
+    if ($isOtto -and [bool]$script:Config.AutoPrintPdf) {
+        try { Start-Process -FilePath $pendingState.labelPath -Verb Print | Out-Null } catch { Write-Log "OTTO Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
+    }
+    Write-Log "${paketRef}: CSV bereitgestellt. Tracking=$tracking. JTL-Import und Versanddatum manuell kontrollieren."
+}
+
+function Process-File {
+    param([string]$Path)
+    $name = [IO.Path]::GetFileName($Path)
+    if (-not (Wait-FileStable $Path)) { Write-Log "$name ist noch nicht stabil; später erneut." 'WARN'; return }
+    Write-Log "Verarbeite $name"
+    try {
+        $rows = @(Read-SemicolonCsv $Path)
+        if ($rows.Count -ne 1) { throw 'CSV-Betrieb erlaubt genau ein Paket pro Exportdatei; Mehrpaketsendungen manuell pruefen.' }
+        foreach ($row in $rows) { Process-Row $row $name }
+        if ($ValidateOnly) {
+            Write-Log "$name -> Nur validiert, Datei bleibt unverändert."
+        } else {
+            $dest = Join-Path $script:Config.ProcessedPath $name
+            if (Test-Path $dest) { $dest = Join-Path $script:Config.ProcessedPath (([IO.Path]::GetFileNameWithoutExtension($name)) + '_' + (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '.csv') }
+            Move-Item -LiteralPath $Path -Destination $dest
+            Write-Log "$name -> Verarbeitet"
+        }
+    } catch {
+        $msg = $_.Exception.Message
+        Write-Log "$name FEHLER: $msg" 'ERROR'
+        $errTxt = Join-Path $script:Config.ErrorPath (([IO.Path]::GetFileNameWithoutExtension($name)) + '.error.txt')
+        [IO.File]::WriteAllText($errTxt, $msg, [Text.Encoding]::UTF8)
+        if ((-not $ValidateOnly) -and (Test-Path $Path)) {
+            $dest = Join-Path $script:Config.ErrorPath $name
+            if (Test-Path $dest) { $dest = Join-Path $script:Config.ErrorPath (([IO.Path]::GetFileNameWithoutExtension($name)) + '_' + (Get-Date -Format 'yyyyMMdd_HHmmssfff') + '.csv') }
+            Move-Item -LiteralPath $Path -Destination $dest
+        }
+        throw
+    }
+}
+
+
+function Acquire-AutoProductionLock {
+    # Also lock the manual pilot against a running automatic worker.
+
+    $lockDir = Join-Path $env:LOCALAPPDATA 'NikuTRAX-DHL-Worker'
+    if (-not (Test-Path $lockDir)) {
+        New-Item -ItemType Directory -Path $lockDir -Force | Out-Null
+    }
+
+    $lockPath = Join-Path $lockDir 'production-worker.lock'
+    try {
+        $script:ProductionLockStream = [IO.File]::Open(
+            $lockPath,
+            [IO.FileMode]::OpenOrCreate,
+            [IO.FileAccess]::ReadWrite,
+            [IO.FileShare]::None
+        )
+        $script:ProductionLockStream.SetLength(0)
+        $bytes = [Text.Encoding]::UTF8.GetBytes(("PID={0}`r`nStarted={1}`r`n" -f $PID,(Get-Date).ToString('o')))
+        $script:ProductionLockStream.Write($bytes,0,$bytes.Length)
+        $script:ProductionLockStream.Flush()
+    } catch {
+        throw "Ein Production-Worker läuft bereits. Doppelstart wurde verhindert."
+    }
+}
+
+# Separate opt-in: the existing AutoProductionEnabled alone is insufficient.
+$script:Config = Read-Config
+if ($CheckDuplicateOnly) {
+    if ($AutoProduction -or $ApproveProductionShipment -or $ValidateOnly -or $Once -or $SpecificFile -cnotmatch '^P[1-9][0-9]*$') {
+        throw 'Nur -CheckDuplicateOnly -SpecificFile P1234 (PaketRef), ohne weitere Modi.'
+    }
+    # No API call, no import, no booking, no export processing.
+    $ref = $SpecificFile
+    $stateFile = Join-Path (Join-Path $script:Config.StatePath $script:Config.Environment) ($ref + '.json')
+    try { Assert-NoBookingEvidence $ref '' $stateFile; Write-Host 'KEIN LOKALER BUCHUNGSNACHWEIS. Keine Buchung ausgefuehrt.' }
+    catch { Write-Host ('BUCHUNG GESPERRT: ' + $_.Exception.Message); if (-not (Test-Path -LiteralPath $stateFile)) { throw } }
+    exit 0
+}
+if ($AutoProduction) {
+    if ($SpecificFile -or $ApproveProductionShipment -or $ValidateOnly) { throw 'Automatikmodus darf nicht mit Einzeldatei, Freigabe oder Validierung kombiniert werden.' }
+    if ($script:Config.Environment -ne 'Production') { throw 'CSV-Automatik nur fuer Production.' }
+    if (-not $script:Config.PSObject.Properties['CsvAutomationEnabled'] -or ($script:Config.CsvAutomationEnabled -isnot [bool] -or -not $script:Config.CsvAutomationEnabled)) {
+        throw 'CSV-Automatik gesperrt: CsvAutomationEnabled muss true sein.'
+    }
+    if (-not $script:Config.PSObject.Properties['CsvAutomationNotBefore']) { throw 'CsvAutomationNotBefore fehlt. Altdateien vor Freigabe pruefen.' }
+    [void]@(Get-CsvAutomationShippingMethods $script:Config)
+    $script:Cutoff = [DateTimeOffset]::ParseExact([string]$script:Config.CsvAutomationNotBefore,'o',[Globalization.CultureInfo]::InvariantCulture)
+    if ($script:Cutoff -gt [DateTimeOffset]::Now) { throw 'CsvAutomationNotBefore liegt in der Zukunft.' }
+} elseif ([string]::IsNullOrWhiteSpace($SpecificFile)) {
+    throw 'Einzeldatei mit -ValidateOnly oder -ApproveProductionShipment angeben.'
+}
+Ensure-Directories
+Assert-Config
+Acquire-AutoProductionLock
+$script:NasLock = $null
+try {
+    # Cross-user / cross-host lock for this version; old worker must remain stopped.
+    $nasLockPath = Join-Path $script:Config.StatePath 'csv-production-worker.lock'
+    $script:NasLock = [IO.File]::Open($nasLockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    Write-Log "NikuTRAX DHL Worker v1.16.1 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
+    Write-Log "Export: $($script:Config.ExportPath)"
+    if (-not $AutoProduction) {
+        $resolved = $SpecificFile
+        if (-not [IO.Path]::IsPathRooted($resolved)) { $resolved = Join-Path $script:Config.ExportPath $resolved }
+        if (-not (Test-Path -LiteralPath $resolved)) { throw "SpecificFile nicht gefunden: $resolved" }
+        $full = [IO.Path]::GetFullPath($resolved)
+        $parent = [IO.Path]::GetFullPath($script:Config.ExportPath).TrimEnd('\')
+        if ([IO.Path]::GetDirectoryName($full).TrimEnd('\') -ine $parent -or [IO.Path]::GetExtension($full) -ine '.csv') { throw 'Nur CSV-Dateien direkt im Exportordner.' }
+        Process-File $resolved
+    } else {
+        $poll = [Math]::Max(3,[int]$script:Config.PollSeconds)
+        $oldReported = @{}
+        do {
+            Watch-JtlImportQueue
+            foreach ($file in @(Get-ChildItem -LiteralPath $script:Config.ExportPath -Filter '*.csv' -File -ErrorAction Stop | Sort-Object LastWriteTime,Name)) {
+                if ([DateTimeOffset]$file.LastWriteTime -lt $script:Cutoff) {
+                    if (-not $oldReported.ContainsKey($file.Name)) { Write-Log "Altdatei gesperrt, manuell pruefen: $($file.Name)" 'WARN'; $oldReported[$file.Name] = $true }
+                    continue
+                }
+                try { Process-File $file.FullName }
+                catch {
+                    # Process-File quarantines failed files. If that failed, stop rather than retry.
+                    if (Test-Path -LiteralPath $file.FullName) { throw "Fehlerdatei konnte nicht archiviert werden. Automatik gestoppt: $($file.Name)" }
+                    Write-Log "Auftrag in Fehlerordner; keine automatische Neubuchung: $($file.Name)" 'WARN'
+                }
+            }
+            if (-not $Once) { Start-Sleep -Seconds $poll }
+        } while (-not $Once)
+    }
+} finally {
+    if ($null -ne $script:NasLock) { $script:NasLock.Dispose() }
+    $script:ProductionLockStream.Dispose()
+}
+) { throw 'DHL hat keine gueltige Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
     $pendingState.tracking = $tracking
     if ($isOtto) {
         $pendingState.returnTracking = [string]$item.returnShipmentNo
