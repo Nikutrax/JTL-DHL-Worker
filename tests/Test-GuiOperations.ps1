@@ -38,5 +38,15 @@ try{
         Save-GuiCarrierCredential -Carrier GLS -Fields @{ClientId=$secret;ClientSecret=$secret} -Path $gls
         Assert ((Get-Content -LiteralPath $gls -Raw|ConvertFrom-Json).Environment -ceq 'Sandbox') 'GLS scope'
     }finally{$secret.Dispose()}
+    for($i=0;$i -lt 3;$i++){
+        $route=New-GuiPrintRoute -Product 'DHL Paket DE' -ModeIndex $i -PrinterName 'Synthetic printer' -PaperFormat A5
+        Assert ($route.SavePdf -and $route.PaperFormat -ceq 'A5' -and (Get-GuiPrintModeIndex $route) -eq $i) 'Print mode roundtrip'
+        Assert ($route.RequestedAutoPrint -eq ($i -eq 1)) 'Automatic print flag'
+        if($i -eq 0){Assert ($route.PrinterName -ceq '') 'Save-only route must not select printer'}
+    }
+    Reject {New-GuiPrintRoute -Product 'GLS' -ModeIndex 1 -PrinterName '' -PaperFormat A5}
+    Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Nur PDF speichern';RequestedAutoPrint=$true})) -eq 0) 'Legacy save-only mode'
+    Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$false})) -eq 2) 'Legacy manual mode'
+    Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$true})) -eq 1) 'Legacy auto mode'
     Write-Host 'GUI operations tests passed; no API, task mutation or physical printing.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
