@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+Set-StrictMode -Version 2.0
+$ErrorActionPreference='Stop'
+function Get-GuiPrinterCapabilities {
+    param([Parameter(Mandatory)][string]$PrinterName)
+    Add-Type -AssemblyName System.Drawing
+    $settings=[Drawing.Printing.PrinterSettings]::new()
+    $settings.PrinterName=$PrinterName
+    if(-not $settings.IsValid){throw 'Drucker nicht verfuegbar.'}
+    foreach($paper in $settings.PaperSizes){
+        [pscustomobject]@{Name=$paper.PaperName;WidthMm=[math]::Round($paper.Width*0.254,1);HeightMm=[math]::Round($paper.Height*0.254,1)}
+    }
+}
+function Send-GuiPrinterTestPage {
+    param([Parameter(Mandatory)][string]$PrinterName,[ValidateSet('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm')][string]$PaperFormat)
+    Add-Type -AssemblyName System.Drawing
+    $doc=[Drawing.Printing.PrintDocument]::new()
+    try {
+        $doc.PrinterSettings.PrinterName=$PrinterName
+        if(-not $doc.PrinterSettings.IsValid){throw 'Drucker nicht verfuegbar.'}
+        $dims=@{'A4'=@(210,297);'A5'=@(148,210);'A6'=@(105,148);'100 x 150 mm'=@(100,150);'102 x 152 mm'=@(102,152)}
+        if($PaperFormat -ne 'Original'){
+            $target=$dims[$PaperFormat]
+            $paper=@($doc.PrinterSettings.PaperSizes|Where-Object {[math]::Abs($_.Width*0.254-$target[0]) -le 2 -and [math]::Abs($_.Height*0.254-$target[1]) -le 2}|Select-Object -First 1)
+            if($paper.Count -ne 1){throw 'Papierformat vom Treiber nicht angeboten.'}
+            $doc.DefaultPageSettings.PaperSize=$paper[0]
+        }
+        $doc.DocumentName='JTL Shipping Worker - TEST - kein Versandlabel'
+        $doc.PrintController=[Drawing.Printing.StandardPrintController]::new()
+        $font=[Drawing.Font]::new('Arial',10)
+        try{
+            $doc.add_PrintPage({param($sender,$e) $e.Graphics.DrawString('JTL SHIPPING WORKER - TEST', $font,[Drawing.Brushes]::Black,[single]10,[single]10);$e.Graphics.DrawString('KEIN VERSANDLABEL', $font,[Drawing.Brushes]::Black,[single]10,[single]35);$e.HasMorePages=$false})
+            $doc.Print()
+        }finally{$font.Dispose()}
+    }finally{$doc.Dispose()}
+}
+function Get-GuiReprintFile {
+    param($Row,[string]$LabelRoot)
+    if($Row.Umgebung -cne 'Production' -or $Row.Carrier -cne 'DHL' -or $Row.Status -cnotin @('CSV_PUBLISHED_UNCONFIRMED','CSV_PUBLISH_PENDING','DHL_CREATED_PENDING_CSV') -or $Row.Paket -cnotmatch '^P[1-9][0-9]*$' -or $Row.Tracking -cnotmatch '^[A-Za-z0-9-]+$'){throw 'Kein eindeutiger DHL-Labelnachweis.'}
+    $root=[IO.Path]::GetFullPath($LabelRoot).TrimEnd('\')+'\'
+    $file=[IO.Path]::GetFullPath($Row.Label)
+    if(-not $file.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($file) -cnotmatch ('_'+[regex]::Escape($Row.Paket)+'\.pdf$')){throw 'Label nicht eindeutig zugeordnet.'}
+    $item=Get-Item -LiteralPath $file -ErrorAction Stop
+    if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Keine normale PDF-Datei.'}
+    $p=[IO.Path]::GetDirectoryName($file)
+    while($p){
+        if((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknuepfung im Labelpfad.'}
+        $p=[IO.Path]::GetDirectoryName($p)
+    }
+    $stream=[IO.File]::OpenRead($file)
+    try{$magic=New-Object byte[] 5;if($stream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-'){throw 'PDF-Signatur fehlt.'}}finally{$stream.Dispose()}
+    return $file
+}
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile
