@@ -4,13 +4,14 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 Import-Module (Join-Path $PSScriptRoot 'GuiCore.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GuiOperations.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GuiPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 [xml]$xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Entwurf" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="#F3F6FA" FontFamily="Segoe UI" FontSize="14">
 <DockPanel Margin="18">
 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
 <CheckBox x:Name="DarkMode" Content="Dark Mode" HorizontalAlignment="Right"/><TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="#17263D"/>
-<TextBlock Text="Community Edition | Entwicklungsstand | Keine Buchung oder Druckausgabe" Foreground="#526579"/>
+<TextBlock Text="Community Edition | Entwicklungsstand | Keine Buchung | Testdruck nur nach Freigabe" Foreground="#526579"/>
 </StackPanel>
 <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#334155"/>
 <TabControl x:Name="MainTabs">
@@ -41,13 +42,13 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TabItem Header="Versanddienstleister"><StackPanel Margin="20"><TextBlock Text="DHL" FontSize="24" FontWeight="Bold"/><TextBlock Text="Bestehender Worker bleibt unabhaengig. Zugangsdaten-Einrichtung folgt." TextWrapping="Wrap"/><TextBlock Text="GLS" FontSize="24" FontWeight="Bold" Margin="0,20,0,0"/><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
 <TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
-<TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. Nur Planung; PrintAgent noch nicht angebunden." TextWrapping="Wrap" Margin="0,10"/>
-<StackPanel x:Name="PrinterRows"/>
+<TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. Testdruck verfuegbar. Automatik nur Planung; PrintAgent noch nicht angebunden." TextWrapping="Wrap" Margin="0,10"/>
+<StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prueffaelle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
-</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Pruefdatei exportieren" Padding="10,5" Margin="6,0"/></WrapPanel></StackPanel>
+</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Pruefdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
 <DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
 </DockPanel></TabItem>
 <TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
@@ -57,7 +58,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','TaskGrid')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','TaskGrid')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -124,7 +125,10 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $printer=[Windows.Controls.ComboBox]::new();$printer.Width=280;$printer.ItemsSource=$printers;$printer.SelectedIndex=0
     $format=[Windows.Controls.ComboBox]::new();$format.Width=140;$format.Margin=[Windows.Thickness]::new(8,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
     $auto=[Windows.Controls.CheckBox]::new();$auto.Content='Automatik geplant';$auto.IsChecked=$false;$auto.VerticalAlignment='Center'
-    foreach($control in @($printer,$format,$auto)){[void]$line.Children.Add($control)}
+    $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Margin=[Windows.Thickness]::new(8,0,0,0);$test.Padding=[Windows.Thickness]::new(8,3,8,3)
+    $test.Tag=@{Printer=$printer;Format=$format}
+    $test.Add_Click({param($sender,$eventArgs) try{$p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem;if($p -eq 'Nur PDF speichern'){throw 'Drucker auswaehlen.'};if([Windows.MessageBox]::Show("Testseite an $p ($f) senden?",'Testdruck','YesNo','Question') -eq 'Yes'){Send-GuiPrinterTestPage -PrinterName $p -PaperFormat $f;$ui.Message.Text='Testauftrag uebergeben; physischer Ausdruck nicht bestaetigt.'}}catch{$ui.Message.Text='Testdruck nicht moeglich. Drucker und Papierformat pruefen.'}})
+    foreach($control in @($printer,$format,$auto,$test)){[void]$line.Children.Add($control)}
     $printRows[$product]=@{Printer=$printer;Format=$format;Auto=$auto}
     [void]$ui.PrinterRows.Children.Add($label);[void]$ui.PrinterRows.Children.Add($line)
 }
@@ -201,6 +205,14 @@ $ui.ShipmentGrid.Add_SelectionChanged({
     $ui.RecoveryHint.Text=if($row){Get-GuiRecoveryHint $row.Status}else{''}
 })
 $ui.CopyTracking.Add_Click({if($ui.ShipmentGrid.SelectedItem -and $ui.ShipmentGrid.SelectedItem.Tracking){[Windows.Clipboard]::SetText($ui.ShipmentGrid.SelectedItem.Tracking)}})
+$ui.OpenLabel.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row){throw 'Sendung auswaehlen.'}
+        $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
+        if([Windows.MessageBox]::Show('Gespeichertes PDF im Standardprogramm oeffnen? Manuell drucken; kein neuer Versandauftrag.','Etikett','YesNo','Question') -eq 'Yes'){Start-Process -FilePath $file}
+    }catch{$ui.Message.Text='Kein eindeutig zugeordnetes vorhandenes DHL-PDF gefunden.'}
+})
 $ui.ReviewExport.Add_Click({
     try{
         $row=$ui.ShipmentGrid.SelectedItem
