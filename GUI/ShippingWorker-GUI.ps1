@@ -32,6 +32,9 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock x:Name="LayoutPreview" TextWrapping="Wrap" Margin="0,8,0,12" Foreground="#526579"/>
 </StackPanel>
 <StackPanel x:Name="Paths"/>
+<WrapPanel Margin="0,10,0,6"><Button x:Name="CheckPaths" Content="Erreichbarkeit pruefen" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="CheckWrites" Content="Schreibrechte pruefen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="PathIdentity" TextWrapping="Wrap" Foreground="#526579"/>
+<TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
 <TextBlock Text="Nur neue Sandbox-Entwuerfe. Keine vorhandene Konfiguration wird ueberschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Versanddienstleister"><StackPanel Margin="20"><TextBlock Text="DHL" FontSize="24" FontWeight="Bold"/><TextBlock Text="Bestehender Worker bleibt unabhaengig. Zugangsdaten-Einrichtung folgt." TextWrapping="Wrap"/><TextBlock Text="GLS" FontSize="24" FontWeight="Bold" Margin="0,20,0,0"/><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
@@ -45,7 +48,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -78,6 +81,31 @@ $ui.CreateLayout.Add_Click({
 })
 [void](Apply-StandardLayout)
 foreach($key in (Get-GuiPathFields)){$boxes[$key].IsReadOnly=$true}
+$ui.PathIdentity.Text="Pruefung im aktuellen Windows-Konto: $([Security.Principal.WindowsIdentity]::GetCurrent().Name). Nicht automatisch das Worker-Konto."
+function Invoke-PathDiagnostics {
+    param([switch]$WriteProbe)
+    try{
+        $targets=[ordered]@{}
+        if($ui.LayoutMode.SelectedIndex -eq 0){
+            $plan=Apply-StandardLayout
+            foreach($prop in $plan.Shared.PSObject.Properties){$targets["Gemeinsam / $($prop.Name)"]=[string]$prop.Value}
+            foreach($carrier in @('DHL','GLS')){foreach($prop in $plan.Carriers.$carrier.PSObject.Properties){$targets["$carrier / $($prop.Name)"]=[string]$prop.Value}}
+        }else{
+            $config=[ordered]@{}
+            foreach($key in (Get-GuiPathFields)){$config[$key]=$boxes[$key].Text;$targets[$key]=$boxes[$key].Text}
+            Test-GuiPaths ([pscustomobject]$config)
+        }
+        $lines=@(foreach($key in $targets.Keys){
+            $r=Test-GuiDirectoryAccess -Path $targets[$key] -WriteProbe:$WriteProbe
+            "$key : Erreichbar=$($r.Reachable); Auflisten=$($r.ListAccess); Schreiben=$($r.WriteAccess) | $($r.Path) | $($r.Detail)"
+        })
+        $ui.PathResults.Text=$lines -join [Environment]::NewLine
+    }catch{$ui.PathResults.Text="Pruefung nicht moeglich: $($_.Exception.Message)"}
+}
+$ui.CheckPaths.Add_Click({Invoke-PathDiagnostics})
+$ui.CheckWrites.Add_Click({
+    if([Windows.MessageBox]::Show('In den gewaehlten Ordnern jeweils eine eigene TMP-Testdatei erstellen, lesen und entfernen? Keine Versanddateien werden angefasst.','Schreibprobe','YesNo','Question') -eq 'Yes'){Invoke-PathDiagnostics -WriteProbe}
+})
 $printRows=@{}
 $printers=@('Nur PDF speichern')
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
