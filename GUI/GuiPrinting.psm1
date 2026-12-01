@@ -68,7 +68,7 @@ function Get-GuiPrintModeIndex {
     return 2
 }
 function New-GuiPrintRoute {
-    param([Parameter(Mandatory)][string]$Product,[ValidateRange(0,2)][int]$ModeIndex,[AllowEmptyString()][string]$PrinterName,[ValidateSet('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm')][string]$PaperFormat)
+    param([Parameter(Mandatory)][string]$Product,[ValidateRange(0,2)][int]$ModeIndex,[AllowEmptyString()][string]$PrinterName,[string]$PaperFormat,[string]$PaperSource='Default',[ValidateSet('noscale','fit','shrink')][string]$Scaling='noscale')
     if($ModeIndex -gt 0 -and ([string]::IsNullOrWhiteSpace($PrinterName) -or $PrinterName -ceq 'Nur PDF speichern')){throw 'Drucker auswaehlen.'}
     [pscustomobject]@{
         Product=$Product
@@ -76,6 +76,8 @@ function New-GuiPrintRoute {
         OutputMode=@('SaveOnly','SaveAndAutoPrint','SaveAndManualPrint')[$ModeIndex]
         PrinterName=if($ModeIndex -eq 0){''}else{$PrinterName}
         PaperFormat=$PaperFormat
+        PaperSource=$PaperSource
+        Scaling=$Scaling
         RequestedAutoPrint=($ModeIndex -eq 1)
     }
 }
