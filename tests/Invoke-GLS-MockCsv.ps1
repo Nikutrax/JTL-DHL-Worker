@@ -4,16 +4,19 @@ param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$FileName,
     [ValidateSet('','disconnect-after-booking','500','429','scalar-pdf')][string]$Scenario='',
-    [switch]$StopAfterCreated
+    [switch]$StopAfterCreated,
+    [switch]$StopBeforePublish
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version 2.0
 Import-Module (Join-Path $PSScriptRoot '../Carriers/GLS.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Carriers/MockShippingCore.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierRouting.psm1') -Force
 $root=[IO.Path]::GetFullPath($Workspace)
 $temp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
-if (-not $root.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -or (Split-Path $root -Leaf) -notmatch '^JTL-GLS-MOCK-[a-f0-9]{32}$') { throw 'Only dedicated temporary mock workspace allowed.' }
+if (-not (([IO.Path]::GetDirectoryName($root).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar) -ieq $temp) -or (Split-Path $root -Leaf) -notmatch '^JTL-GLS-MOCK-[a-f0-9]{32}$') { throw 'Only dedicated temporary mock workspace allowed.' }
 if ($FileName -notmatch '^mock-[a-zA-Z0-9-]+\.csv$') { throw 'Invalid mock filename.' }
-foreach($dir in @('Export','Import','Labels','State','Archive')) {
+foreach($dir in @('Export','Import','Labels','State','Archive','Import/backup')) {
     $p=Join-Path $root $dir
     if (-not (Test-Path -LiteralPath $p -PathType Container)) { throw 'Mock workspace incomplete.' }
     if ((Get-Item -LiteralPath $p).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse points forbidden.' }
@@ -26,7 +29,8 @@ if ($rows.Count -ne 1) { throw 'Exactly one mock parcel required.' }
 $row=$rows[0]
 if ($row.PaketRef -cnotmatch '^P99[0-9]{5}$' -or $row.Lieferschein -cnotmatch '^MOCK-[0-9]+$' -or $row.Vorname -cne 'Mock' -or $row.Nachname -cne 'Test' -or $row.Strasse -cne 'Teststrasse' -or $row.Firma -or $row.Adresszusatz -or $row.Email -or $row.Telefon -or $row.Mobil -or $row.Ort -cne 'Berlin' -or $row.PLZ -cne '10115' -or $row.Hausnummer -cne '1') { throw 'Synthetic fixture only.' }
 $carrier=switch -CaseSensitive ($row.Versandart) {
-    'GLS Test' {'GLS'}
+    'GLS Test' { Get-ShippingCarrier -ShippingMethod $row.Versandart -Config ([pscustomobject]@{GlsShippingMethods=@('GLS Test')}) }
+    'Versicherter Versand DHL' { Get-ShippingCarrier -ShippingMethod $row.Versandart }
     'DHL Test' {'DHL'}
     default {throw 'Unknown mock shipping method.'}
 }
@@ -37,28 +41,10 @@ $ref=$row.PaketRef
 $statePath=Join-Path (Join-Path $root 'State') "$ref.json"
 $label=Join-Path (Join-Path $root 'Labels') "$ref-MOCK.pdf"
 $csv=Join-Path (Join-Path $root 'Import') "tracking_CSV_$ref.csv"
-function Save-State($state) {
-    $tmp="$statePath.$([guid]::NewGuid().ToString('N')).tmp"
-    $bytes=[Text.Encoding]::UTF8.GetBytes(($state | ConvertTo-Json -Depth 10))
-    $stream=[IO.File]::Open($tmp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-    try { $stream.Write($bytes,0,$bytes.Length); $stream.Flush($true) } finally { $stream.Dispose() }
-    $backup="$statePath.$([guid]::NewGuid().ToString('N')).bak"
-    [IO.File]::Replace($tmp,$statePath,$backup)
-}
+$trackingBackup=Join-Path (Join-Path $root 'Import/backup') "tracking_MOCK_$ref.csv"
+function Save-State($state) { Save-MockShippingState $statePath $state }
 function Publish-Tracking($state) {
-    if ($state.Carrier -cne $carrier -or $state.PaketRef -cne $ref -or $state.Tracking -cnotmatch '^MOCK[A-Z0-9]+$') { throw 'Invalid recovery state.' }
-    if (-not (Test-Path -LiteralPath $label -PathType Leaf)) { throw 'Missing label; manual recovery.' }
-    if ((Get-FileHash -LiteralPath $label -Algorithm SHA256).Hash -cne $state.LabelHash) { throw 'Label hash mismatch.' }
-    $expected="PaketRef;Tracking`r`n$ref;$($state.Tracking)`r`n"
-    if (Test-Path -LiteralPath $csv) {
-        if ([IO.File]::ReadAllText($csv) -cne $expected) { throw 'Existing tracking CSV differs.' }
-    } else {
-        $tmp="$csv.$([guid]::NewGuid().ToString('N')).tmp"
-        [IO.File]::WriteAllText($tmp,$expected,[Text.UTF8Encoding]::new($false))
-        [IO.File]::Move($tmp,$csv)
-    }
-    $state.Status='CSV_PUBLISHED_UNCONFIRMED'
-    Save-State $state
+    Complete-MockTracking -State $state -Carrier $carrier -PaketRef $ref -StatePath $statePath -LabelPath $label -ImportPath $csv -BackupPath $trackingBackup -StopBeforePublish:$StopBeforePublish
 }
 # Per-package exclusive lock; shared namespace for both carriers; no automatic deletion.
 $lock=[IO.File]::Open("$statePath.lock",[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
@@ -69,8 +55,9 @@ try {
         if ($state.Status -ceq 'CREATED_PENDING_CSV') { Publish-Tracking $state; return }
         throw 'Already reserved or published; no new booking.'
     }
-    if ((Test-Path -LiteralPath $label) -or (Test-Path -LiteralPath $csv)) { throw 'Existing evidence; no booking.' }
-    if ($carrier -ceq 'DHL') { throw 'DHL mock route recognized; existing DHL engine deliberately not invoked.' }
+    if ((Test-Path -LiteralPath $label) -or (Test-Path -LiteralPath $csv) -or (Test-Path -LiteralPath $trackingBackup) -or @(Get-ChildItem -LiteralPath (Join-Path $root 'State') -Filter "$ref.json.*" -File | Where-Object { $_.Name -ne "$ref.json.lock" }).Count -gt 0) { throw 'Existing evidence; no booking.' }
+    if ($carrier -ceq 'DHL' -and $Scenario) { throw 'GLS HTTP scenarios not supported on DHL mock.' }
+    if ($carrier -ceq 'GLS') {
     $base='http://127.0.0.1:18765'
     if ((Invoke-RestMethod -Uri "$base/health" -TimeoutSec 5).mock -ne $true) { throw 'Mock missing.' }
     $auth=Invoke-RestMethod -Uri "$base/oauth2/v2/token" -Method Post -ContentType 'application/x-www-form-urlencoded' -Body @{grant_type='client_credentials';client_id='mock-client';client_secret='mock-secret'} -TimeoutSec 5
@@ -79,6 +66,7 @@ try {
     $api="$base/shipit-farm/v1/backend/rs/shipments"
     $valid=Invoke-RestMethod -Uri "$api/validate" -Method Post -Headers $headers -ContentType 'application/glsVersion1+json' -Body (@{Shipment=$request.Shipment}|ConvertTo-Json -Depth 15 -Compress) -TimeoutSec 5
     if ($valid.Success -ne $true -or @($valid.ValidationResult.Issues).Count -ne 0) { throw 'Validation failed.' }
+    }
     $state=[pscustomobject]@{PaketRef=$ref;Carrier=$carrier;Status='BOOKING_RESERVED';Tracking='';TrackID='';LabelHash=''}
     $stream=[IO.File]::Open($statePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try {
@@ -86,10 +74,16 @@ try {
         $stream.Write($bytes,0,$bytes.Length)
         $stream.Flush($true)
     } finally { $stream.Dispose() }
+    if ($carrier -ceq 'GLS') {
     $headers['X-Mock-Scenario']=$Scenario
     $response=Invoke-RestMethod -Uri $api -Method Post -Headers $headers -ContentType 'application/glsVersion1+json' -Body ($request|ConvertTo-Json -Depth 15 -Compress) -TimeoutSec 5
     $result=ConvertFrom-GlsCreatedShipment -Response $response
     if ($result.ParcelNumber -cnotmatch '^MOCKPARCEL[0-9]+$' -or $result.TrackID -cnotmatch '^MOCKTRACK[0-9]+$') { throw 'Not mock response.' }
+    } else {
+        # Synthetic DHL adapter, no API or live DHL worker. Minimal non-shipping fixture.
+        $number="MOCKDHL$($ref.Substring(1))"
+        $result=[pscustomobject]@{ParcelNumber=$number;TrackID=$number;LabelBytes=[Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n% MOCK DHL - NICHT VERSENDEN`n%%EOF")}
+    }
     $out=[IO.File]::Open($label,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try { $out.Write($result.LabelBytes,0,$result.LabelBytes.Length);$out.Flush($true) } finally { $out.Dispose() }
     $state.Tracking=$result.ParcelNumber
