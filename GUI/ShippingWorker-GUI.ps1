@@ -5,6 +5,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 Import-Module (Join-Path $PSScriptRoot 'GuiCore.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GuiOperations.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GuiPrinting.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
@@ -283,9 +284,7 @@ $ui.Save.Add_Click({
         $candidate|Add-Member -NotePropertyName ReturnPrintFormat -NotePropertyValue ([string]$ui.DhlReturnFormat.SelectedValue) -Force
         if($ui.SharedQueue.IsChecked){
             $q=Get-QueueSelection
-            $domestic=@($routes|Where-Object Product -CEQ 'DHL Paket DE')
-            if($domestic.Count -ne 1){throw 'DHL Paket DE Druckprofil fehlt.'}
-            $serverPlan=New-GuiServerPrintPlan -Route $domestic[0] -QueuePath $q.Path -Client $q.Client
+            $serverPlan=New-GuiServerPrintPlan -Route $routes -QueuePath $q.Path -Client $q.Client
             foreach($property in $serverPlan.PSObject.Properties){$candidate|Add-Member -NotePropertyName $property.Name -NotePropertyValue $property.Value -Force}
         }else{
             $candidate|Add-Member -NotePropertyName SharedPrintEnabled -NotePropertyValue $false -Force
@@ -384,7 +383,7 @@ $ui.QueueSubmit.Add_Click({
 $ui.RecoverPrint.Add_Click({
     try{
         $row=$ui.ShipmentGrid.SelectedItem
-        if(-not $row -or $row.Umgebung -cne 'Production' -or $row.Carrier -cne 'DHL' -or $row.Produkt -cne 'V01PAK' -or $row.Status -cne 'CSV_PUBLISHED_UNCONFIRMED' -or $row.Paket -cnotmatch '^P[1-9][0-9]*$'){throw 'Keine geeignete abgeschlossene DHL-Buchung ausgewaehlt.'}
+        if(-not $row -or $row.Umgebung -cne 'Production' -or $row.Carrier -cne 'DHL' -or $row.Produkt -cnotin @(Get-DhlPrintProducts|ForEach-Object Product) -or $row.Status -cne 'CSV_PUBLISHED_UNCONFIRMED' -or $row.Paket -cnotmatch '^P[1-9][0-9]*$'){throw 'Keine geeignete abgeschlossene DHL-Buchung ausgewaehlt.'}
         $q=Get-QueueSelection
         if(-not $ui.SharedQueue.IsChecked){throw 'Zentrale Warteschlange erforderlich.'}
         $cfg=$script:config
@@ -409,8 +408,9 @@ $ui.QueueLabel.Add_Click({
         if(-not $row){throw 'Sendung auswaehlen.'}
         $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
         # Initially only the verified domestic product code is mapped.
-        if($row.Produkt -cne 'V01PAK'){throw 'Produktzuordnung nicht freigegeben.'}
-        $route=$printRows['DHL Paket DE']
+        $mapping=@(Get-DhlPrintProducts|Where-Object {$_.Product -ceq $row.Produkt -and $_.ShippingMethod -ceq $row.Versandart})
+        if($mapping.Count -ne 1){throw 'Produktzuordnung nicht freigegeben.'}
+        $route=$printRows[$mapping[0].GuiProduct]
         if($route.Mode.SelectedIndex -eq 0){throw 'Nur PDF speichern aktiv.'}
 
         $printer=[string]$route.Printer.SelectedItem
