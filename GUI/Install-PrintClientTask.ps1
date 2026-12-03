@@ -15,8 +15,11 @@ foreach($arg in @($script,$cfg.QueuePath,$cfg.Renderer)){if($arg -match '["\r\n]
 $argsLine='-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$script+'" -Watch -Submit -QueuePath "'+$cfg.QueuePath+'" -Client "'+$cfg.Client+'" -SumatraPath "'+$cfg.Renderer+'"'
 $user=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action=New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsLine -WorkingDirectory $PSScriptRoot
-$trigger=New-ScheduledTaskTrigger -AtLogOn -User $user
+$logonTrigger=New-ScheduledTaskTrigger -AtLogOn -User $user
+# Indefinite repeating watchdog: IgnoreNew prevents another task instance while running.
+$watchdogTrigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
+$trigger=@($logonTrigger,$watchdogTrigger)
 $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-$settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([timespan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([timespan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Explicitly assigned shared PDF jobs; no shipping bookings.' -Force
-Write-Host 'Task installed. Start manually with Start-ScheduledTask -TaskName JTL-Shipping-PrintClient. Runs at next user logon.'
+Write-Host 'Task installed. Start manually with Start-ScheduledTask -TaskName JTL-Shipping-PrintClient. Runs at user logon and checks every minute while the user is logged on.'
