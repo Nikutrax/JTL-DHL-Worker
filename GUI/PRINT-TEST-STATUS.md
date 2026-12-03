@@ -73,6 +73,13 @@ Stand: 03.12.2026
 - Separate NAS-Prüfaufgabe mit Password-Logon und Limited: nichtinteraktive Ausführung, Auflisten des NAS-Testhauptordners sowie Anlegen, Lesen und Entfernen einer Prüfdatei erfolgreich, Rückgabecode 0. Keine Prüfung sämtlicher Unterordner unter diesem Ausführungskonto und kein tatsächlicher Neustart ohne Anmeldung.
 - NAS-Prüfaufgabe entfernt; drei verbleibende Testaufgaben deaktiviert. Kein DHL-Worker gestartet, keine Versandbuchung. Produktivserver unverändert.
 
+## Grafische Server-Diagnose – Windows-Abnahme 03.12.2026
+
+- Beta3: Vorschau, Sicherheitsabfrage, Windows-Kennwortdialog und deaktivierte Registrierung erfolgreich. Aktivierung und Startanforderung über GUI erfolgreich; Running und Heartbeat PID 1320 mit zwei Einträgen im Abstand von 30 Sekunden, alle Worker-Pfade lesbar im benannten Konto.
+- Stoppen + deaktivieren über GUI erfolgreich; alle vier Testaufgaben Disabled. Keine API-Aufrufe oder Versandbuchungen.
+- Überarbeitung danach: beschriftete Felder, begrenzte scrollbare Vorschau, größere Aufgabenliste, deutsche Status-/Datums-/Rückgabecode-Anzeige, statusabhängige Schaltflächen, lokales Diagnoseprotokoll, deutscher Kennwortdialog, keine irrelevanten Zugangsdatenwarnungen. Diese neue Oberfläche muss erneut unter Windows getestet werden.
+- Bisherige Screenshots enthalten interne Konten/Pfade oder zeigen überholte Systemansicht; öffentliche neutrale Aufnahmen nach Abnahme ergänzen.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
