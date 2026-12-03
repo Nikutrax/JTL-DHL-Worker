@@ -2,6 +2,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
 
 function Publish-WorkerPrintJob {
     param([Parameter(Mandatory)]$Config,[Parameter(Mandatory)]$State)
@@ -9,8 +10,10 @@ function Publish-WorkerPrintJob {
     if(-not $Config.PSObject.Properties['SharedPrintEnabled'] -or $Config.SharedPrintEnabled -isnot [bool] -or -not $Config.SharedPrintEnabled){return}
     if($Config.AutoPrintPdf){throw 'Disable legacy AutoPrintPdf before using shared printing.'}
     if($Config.Environment -cne 'Production' -or $State.environment -cne 'Production' -or $State.status -cne 'CSV_PUBLISHED_UNCONFIRMED'){return}
-    # First pilot: ordinary domestic DHL only. No OTTO or returns.
-    if($State.product -cne 'V01PAK' -or $State.versandart -cne 'Versicherter Versand DHL' -or $State.country -cne 'DEU' -or $State.returnTracking){return}
+    # Ordinary outbound products only; separate return documents need their own routing.
+    $mapping=@(Get-DhlPrintProducts|Where-Object {$_.Product -ceq $State.product -and $_.ShippingMethod -ceq $State.versandart})
+    if($mapping.Count -ne 1 -or $State.returnTracking){return}
+    if($State.country -cnotmatch '^[A-Z]{3}$' -or ($mapping[0].Domestic -ne ($State.country -ceq 'DEU'))){return}
     if($State.paketRef -cnotmatch '^P[1-9][0-9]*$' -or $State.tracking -cnotmatch '^[A-Za-z0-9-]{1,60}$'){throw 'Invalid shipment evidence.'}
     $routes=@($Config.SharedPrintRoutes|Where-Object {$_.Product -ceq $State.product -and $_.ShippingMethod -ceq $State.versandart})
     if($routes.Count -eq 0){return}
