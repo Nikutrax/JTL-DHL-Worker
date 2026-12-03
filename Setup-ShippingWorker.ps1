@@ -23,7 +23,7 @@ if(-not $Role){
         '3' {$Role='Client'}
         default {throw 'Ungueltige Auswahl.'}
     }
-    if($Role -ne 'Client'){$ShippingRoot=Read-Host 'Dedizierter Versand-Hauptordner (neuer Testordner empfohlen)'}
+    if($Role -ne 'Client'){$ShippingRoot=Read-Host 'Dedizierter Versand-Hauptordner (eigener Versandordner empfohlen)'}
     if($Role -ne 'Server'){
         if((Read-Host 'PDF-Druck einrichten? (j/N)') -eq 'j'){
             $PrintMode='Print'
