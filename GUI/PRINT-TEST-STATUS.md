@@ -41,7 +41,18 @@ Stand: 03.12.2026
 - Wartung: Integritätsprüfung ohne fehlende oder veränderte Dateien, paralleles Update in neuen Beta-Ordner mit 27 Quelldateien erfolgreich.
 - Anwender bestätigte fensterlosen GUI-Start, deutsche Skalierungsbezeichnungen, gespeicherten Dark Mode sowie erhaltene Muster- und Druckerprofile.
 - Aktivierung beider Verknüpfungen erfolgreich: Integritätsprüfung beider Installationen, Sicherung der alten Links, neue Desktop-/Startmenü-Verknüpfungen ohne Test-Zusatz. Desktop-Symbol und fensterloser Doppelklick-Start mit gespeichertem Dark Mode vom Anwender bestätigt. Keine automatische Worker-Aufgaben-Umschaltung.
-- Fenster-Icon und fensterloser Setup-Launcher ergänzt; Windows-Test dieser Änderungen sowie reversible Stilllegung noch offen.
+- Reversible Stilllegung der alten Client-Testinstallation nach sauberer Integritätsprüfung erfolgreich; Verzeichnis archiviert, keine Daten oder Zugangsdaten gelöscht.
+- Fensterloser Setup-Launcher und eigenes WPF-Fenstersymbol getestet; Taskleiste zeigt weiterhin PowerShell-Symbol.
+
+## Isolierte Server-Installation auf Windows-Client – 03.12.2026
+
+- Server-Rolle mit separatem Programm- und Datenordner installiert (28 Quelldateien); keine Verknüpfungen, Aufgaben oder Worker gestartet.
+- 18 erwartete Unterverzeichnisse erstellt, DHL/GLS getrennt, Status/Sandbox vorhanden.
+- Gesperrter Konfigurationsentwurf: Environment=Sandbox; ProductionEnabled, AutoProductionEnabled, CsvAutomationEnabled, ProductionValidationEnabled, OttoHybridEnabled, AutoPrintPdf und SharedPrintEnabled jeweils False. Alle Versandpfade innerhalb des Testdatenordners, SharedPrintQueuePath leer.
+- Installierte GUI gestartet, Konfiguration geladen, Statusablage erkannt, alle vier Kennzahlen 0; Original unverändert.
+- Systemübersicht erkennt deaktivierte Client-Druckaufgabe, keine sichtbaren Worker-Kandidaten.
+- SHA256-Integritätsprüfung der Server-Installation: keine fehlenden, zusätzlichen oder veränderten Dateien.
+- Offen: Erkennung der Standardordnerstruktur (GUI zeigt Expertenmodus), Taskleistensymbol, Server-Aufgabeninstallation und Start-/Wiederanlauftest, Einzelplatzinstallation. Kein Produktionsserver-Test.
 
 ## Offen
 
