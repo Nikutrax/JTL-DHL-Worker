@@ -33,6 +33,15 @@ Stand: 03.12.2026
 - Originale Muster bleiben lokal bis schriftliche DHL-Freigabe vorliegt.
 - Offen: fehlende Einzelformate im Auswahlmenü, maschinelle Barcode-Lesbarkeit, umfassende Drucker-/Produktmatrix.
 
+## Client-Installation und paralleles Update – Windows-Test 03.12.2026
+
+- Grafische Client-Installation mit 23 Quelldateien, bestehendem SumatraPDF und Desktop-Verknüpfung bestätigt.
+- Installierte GUI: Sandbox-Farbanzeige in Light/Dark Mode, 44 lokale Musterdateien und bestehende Druckerprofile bestätigt.
+- Aktualisierter Assistent erkennt bestehende Installation und SumatraPDF; Überschreiben gesperrt.
+- Wartung: Integritätsprüfung ohne fehlende oder veränderte Dateien, paralleles Update in neuen Beta-Ordner mit 27 Quelldateien erfolgreich.
+- Anwender bestätigte fensterlosen GUI-Start, deutsche Skalierungsbezeichnungen, gespeicherten Dark Mode sowie erhaltene Muster- und Druckerprofile.
+- Neue Aktivierungsfunktion für Desktop-/Startmenü-Verknüpfungen implementiert, Windows-Test und Symbolprüfung noch offen. Keine automatische Worker-Aufgaben-Umschaltung.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
