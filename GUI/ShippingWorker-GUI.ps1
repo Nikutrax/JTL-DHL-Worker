@@ -69,7 +69,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
 <StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+<TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
 </StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="QueueLabel" Content="PDF in Druckwarteschlange" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
@@ -82,7 +82,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
@@ -290,6 +290,22 @@ function Set-QueueSelection {
 }
 $script:clientSettings=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\client-print.json'
 $ui.PrintRenderer.Text=Find-PrintRenderer
+$ui.InstallRenderer.Add_Click({
+    try{
+        $existing=Find-PrintRenderer
+        $selected=$ui.PrintRenderer.Text.Trim()
+        if($selected -and (Test-Path -LiteralPath $selected -PathType Leaf)){$existing=$selected}
+        if(-not $existing){
+            $answer=[Windows.MessageBox]::Show('SumatraPDF fehlt. Jetzt ueber Microsoft WinGet installieren und die Paket-/Quellbedingungen akzeptieren?','PDF-Druck einrichten','YesNo','Question')
+            if($answer -ne 'Yes'){return}
+        }
+        $setup=Join-Path $PSScriptRoot 'Setup-PrintClient.ps1'
+        if($existing){& $setup -Mode Print -Renderer $existing}else{& $setup -Mode Print -InstallMissing}
+        $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
+        $ui.PrintRenderer.Text=$saved.Renderer
+        $ui.Message.Text='SumatraPDF bereit. PDF-Testdruck im Druckerbereich ausfuehren.'
+    }catch{$ui.Message.Text="PDF-Einrichtung fehlgeschlagen: $($_.Exception.Message)"}
+})
 $ui.BrowseRenderer.Add_Click({
     $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='SumatraPDF|SumatraPDF.exe'
     if($d.ShowDialog() -eq $true){$ui.PrintRenderer.Text=$d.FileName}
