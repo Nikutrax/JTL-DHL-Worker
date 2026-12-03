@@ -87,6 +87,13 @@ Stand: 03.12.2026
 - Statusabhängige Freigabe der Registrierung und Aktivierung bestätigt. Watchdog startete die Diagnose um 13:24:49 mit neuer PID; drei Heartbeats im 30-Sekunden-Abstand bestätigten lesbare Worker-Pfade. Stoppen und Deaktivieren erfolgreich, alle vier Testaufgaben deaktiviert.
 - Kennwortdialog zeigte einen UTF-8-Darstellungsfehler. Beta5 ergänzt BOM für Windows PowerShell 5.1, deutsche Meldungen, optimierte Tabellenspalten, optionale automatische Statusaktualisierung und deutsche neue Diagnoseprotokolle. Beta5 noch nicht unter Windows getestet.
 
+## Beta5 – Windows-Abnahme 03.12.2026
+
+- Light/Dark Mode, deutsche Kollisionsmeldung, vollständige Rückgabecodes und automatische Aktualisierung nach Entfernung der Heartbeat-Aufgabe bestätigt.
+- UTF-8-Kennwortdialog korrigiert, deaktivierte Registrierung, Watchdog-Start, deutsche Heartbeats und lesbare NAS-Worker-Pfade bestätigt. Stoppen und Deaktivieren erfolgreich; drei verbleibende Aufgaben deaktiviert.
+- Release-Buttonhöhe im Quellcode vereinheitlicht, erneuter visueller Test offen. Kurzzeitige Abweichung zwischen Aufgabenliste und Schaltflächen beobachtet.
+- Einzelplatzrolle implementiert; auf ausdrücklichen Anwenderwunsch ohne zusätzlichen Praxistest abgeschlossen. Keine Aussage über getesteten Einzelplatzbetrieb. Neutrale Installationsstandardpfade statt Testpfade; Sicherheitsfreigaben bleiben gesperrt.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
