@@ -82,4 +82,28 @@ function New-GuiPrintRoute {
     }
 }
 
-Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute
+function New-GuiServerPrintPlan {
+    param([Parameter(Mandatory)]$Route,[Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$Client)
+    if($QueuePath -notmatch '^\\\\[^\\]+\\[^\\]+\\[^\\]+' -or $QueuePath -match '(^|\\)\.\.?($|\\)' -or $QueuePath.StartsWith('\\?\') -or $QueuePath.StartsWith('\\.\')){throw 'Dedizierten UNC-Druckordner angeben.'}
+    if($Client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungueltige Client-ID.'}
+    if($Route.Product -cne 'DHL Paket DE'){throw 'Nur DHL Paket DE ist fuer den Pilot freigegeben.'}
+    if($Route.OutputMode -cnotin @('SaveOnly','SaveAndAutoPrint','SaveAndManualPrint')){throw 'Ungueltiger Ausgabemodus.'}
+    if($Route.OutputMode -ne 'SaveOnly' -and [string]::IsNullOrWhiteSpace($Route.PrinterName)){throw 'Drucker fehlt.'}
+    [pscustomobject]@{
+        SharedPrintEnabled=$false
+        SharedPrintQueuePath=$QueuePath
+        SharedPrintRoutes=@([pscustomobject]@{
+            Product='V01PAK'
+            ShippingMethod='Versicherter Versand DHL'
+            Client=$Client
+            OutputMode=$Route.OutputMode
+            PrinterName=$Route.PrinterName
+            PaperFormat=$Route.PaperFormat
+            PaperSource=$Route.PaperSource
+            Scaling=$Route.Scaling
+        })
+        AutoPrintPdf=$false
+    }
+}
+
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan
