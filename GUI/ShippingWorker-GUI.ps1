@@ -99,7 +99,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
 <TabItem Header="System"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="15">
 <TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/>
-<Button x:Name="ReadTasks" Content="Status aktualisieren" HorizontalAlignment="Left" Margin="0,8"/>
+<WrapPanel Margin="0,8"><Button x:Name="ReadTasks" Content="Status aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="ServerAutoRefresh" Content="Alle 10 Sekunden aktualisieren" VerticalAlignment="Center" IsChecked="True"/></WrapPanel>
 <TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/>
 <TextBlock Text="Server-Diagnose (Sandbox, keine Versandbuchung)" FontWeight="SemiBold" Margin="0,8,0,4"/>
 <TextBlock Text="Windows-Ausführungskonto"/><TextBox x:Name="ServerAccount" Margin="0,2,0,5"/>
@@ -108,7 +108,14 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock x:Name="ServerStatus" TextWrapping="Wrap" Margin="0,2,0,6"/>
 <TextBox x:Name="ServerPreview" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="110" Visibility="Collapsed"/>
 <TextBlock Text="Windows-Aufgaben" FontWeight="SemiBold" Margin="0,8,0,4"/>
-<DataGrid x:Name="TaskGrid" Height="190" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False" SelectionMode="Single"/>
+<DataGrid x:Name="TaskGrid" Height="190" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" HorizontalScrollBarVisibility="Auto"><DataGrid.Columns>
+<DataGridTextColumn Header="Aufgabe" Binding="{Binding Name}" Width="SizeToCells" MinWidth="250"/>
+<DataGridTextColumn Header="Pfad" Binding="{Binding Pfad}" Width="Auto"/>
+<DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+<DataGridTextColumn Header="Konto" Binding="{Binding Konto}" Width="Auto"/>
+<DataGridTextColumn Header="Letzter Start" Binding="{Binding LetzterStart}" Width="145"/>
+<DataGridTextColumn Header="Letztes Ergebnis" Binding="{Binding LetzterCode}" Width="SizeToCells" MinWidth="220"/>
+</DataGrid.Columns></DataGrid>
 <WrapPanel Margin="0,8"><Button x:Name="ServerLogRead" Content="Diagnoseprotokoll lesen" Margin="0,0,5,4"/><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" Margin="0,0,5,4"/></WrapPanel>
 <TextBox x:Name="ServerLog" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto"/>
 <WrapPanel Margin="0,8"><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" Margin="0,0,5,4"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen"/></WrapPanel><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/>
@@ -142,7 +149,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -813,7 +820,7 @@ $ui.ServerStart.Add_Click({
     try{
         Assert-ServerAdmin
         $task=Get-OwnedDiagnosticTask
-        if($task.State -eq 'Disabled'){throw 'Diagnose zuerst aktivieren.'}
+        if($task.State -ne 'Ready'){throw 'Diagnose ist nicht im Status Bereit. Bitte Status aktualisieren.'}
         Start-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
         $ui.ServerStatus.Text='Diagnosestart angefordert.'
         $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
@@ -830,10 +837,29 @@ $ui.ServerStop.Add_Click({
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 
-$ui.ReadTasks.Add_Click({
-    try{$ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons}catch{$ui.TaskGrid.ItemsSource=@();$ui.Message.Text='Aufgabenstatus nicht lesbar.'}
+function Refresh-ServerStatus {
+    try{
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
+        Update-ServerButtons
+    }catch{
+        $ui.TaskGrid.ItemsSource=@()
+        $ui.Message.Text='Aufgabenstatus nicht lesbar.'
+        foreach($key in @('ServerRegister','ServerEnable','ServerStart','ServerStop')){$ui[$key].IsEnabled=$false}
+    }
     try{$p=@(Get-GuiWorkerProcesses);$ui.ProcessSummary.Text=if($p.Count){'Worker-Prozesskandidaten: '+(($p|ForEach-Object {$_.PID}) -join ', ')}else{'Keine sichtbaren Worker-Prozesskandidaten.'}}catch{$ui.ProcessSummary.Text='Prozessstatus nicht lesbar.'}
+}
+$ui.ReadTasks.Add_Click({Refresh-ServerStatus})
+$serverTimer=[Windows.Threading.DispatcherTimer]::new()
+$serverTimer.Interval=[timespan]::FromSeconds(10)
+$serverTimer.Add_Tick({
+    if($ui.ServerAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'System'){Refresh-ServerStatus}
 })
+$ui.MainTabs.Add_SelectionChanged({
+    if(-not $SmokeTest -and $ui.MainTabs.SelectedItem.Header -eq 'System' -and $ui.ServerAutoRefresh.IsChecked){Refresh-ServerStatus}
+})
+$window.Add_Closed({$serverTimer.Stop()})
+if(-not $SmokeTest){$serverTimer.Start()}
+
 $ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
 $ui.CheckRelease.Add_Click({
     try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI: v1.18 Beta. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
