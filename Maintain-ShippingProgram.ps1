@@ -5,9 +5,9 @@ $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath($Installation).TrimEnd('\')
 if($root -notmatch '^[A-Za-z]:\\[^\\]+' -or $root -match '[*?]'){throw 'Dedicated local installation required.'}
 $marker=Join-Path $root 'installation.manifest.json'
-if(-not (Test-Path -LiteralPath $marker -PathType Leaf)){throw 'Managed test installation manifest missing. No changes allowed.'}
+if(-not (Test-Path -LiteralPath $marker -PathType Leaf)){throw 'Managed installation manifest missing. No changes allowed.'}
 $m=Get-Content -LiteralPath $marker -Raw -Encoding UTF8|ConvertFrom-Json
-if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Channel -cne 'v1.18-Test' -or $m.Root -ine $root){throw 'Installation identity mismatch.'}
+if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Channel -cnotin @('v1.18-Test','v1.18-Beta') -or $m.Root -ine $root){throw 'Installation identity mismatch.'}
 # Inspect only the declared installation; refuse junctions and unexpected content.
 foreach($p in @($root,$marker)){
     if((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Reparse point refused.'}
