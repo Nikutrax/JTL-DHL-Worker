@@ -67,7 +67,9 @@ function Export-GuiTrackingReview {
     return $path
 }
 function Get-GuiWorkerTasks {
-    foreach($t in @(Get-ScheduledTask -ErrorAction Stop|Where-Object {$_.TaskName -match '^(NikuTRAX-DHL-|JTL-Shipping-)' })){
+    param([AllowEmptyCollection()][object[]]$Tasks)
+    if(-not $PSBoundParameters.ContainsKey('Tasks')){$Tasks=@(Get-ScheduledTask -ErrorAction Stop)}
+    foreach($t in @($Tasks|Where-Object {$_.TaskName -match '^(NikuTRAX-DHL-|JTL-Shipping-)' })){
         $info=Get-ScheduledTaskInfo -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue
         $status=switch([string]$t.State){'Disabled'{'Deaktiviert'} 'Ready'{'Bereit'} 'Running'{'Läuft'} 'Queued'{'Wartend'} default{[string]$t.State}}
         $date='Unbekannt';$result='Unbekannt'
