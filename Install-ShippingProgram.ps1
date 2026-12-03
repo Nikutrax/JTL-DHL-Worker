@@ -8,7 +8,7 @@ if($target -notmatch '^[A-Za-z]:\\[^\\]+' -or $target -match '[*?]'){throw 'Choo
 if(Test-Path -LiteralPath $target){throw 'Destination already exists. No overwrite or automatic migration.'}
 if($target.StartsWith($source.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Destination must be outside source tree.'}
 # Explicit allowlist: never copy credentials, config.json, shipment data or logs.
-$files=@('JTL-DHL-Worker.ps1','config.example.json','Setup-ShippingWorker.ps1','Install-ShippingProgram.ps1','Setup-ShippingWorker-GUI.ps1','LICENSE','README.md',
+$files=@('JTL-DHL-Worker.ps1','config.example.json','Setup-ShippingWorker.ps1','Install-ShippingProgram.ps1','Setup-ShippingWorker-GUI.ps1','Maintain-ShippingProgram.ps1','LICENSE','README.md',
 'GUI\GuiCore.psm1','GUI\GuiOperations.psm1','GUI\GuiPrinting.psm1','GUI\PrintAgent.psm1','GUI\ClientPrinting.psm1','GUI\WorkerPrintBridge.psm1','GUI\ShippingWorker-GUI.ps1','GUI\Setup-PrintClient.ps1','GUI\Install-PrintClientTask.ps1','GUI\Start-PrintClientHidden.vbs','GUI\Invoke-PrintAgent.ps1','GUI\Recover-WorkerPrintJob.ps1','GUI\Test-WorkerPrintBridge.ps1','GUI\Test-PrintAgent.ps1')
 foreach($rel in $files){
     $item=Get-Item -LiteralPath (Join-Path $source $rel)
@@ -32,6 +32,14 @@ try{
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
         [IO.File]::Copy((Join-Path $source $rel),$dest,$false)
     }
+    $manifest=[ordered]@{
+        Product='JTL-Shipping-Worker';Channel='v1.18-Test';Root=$target
+        InstalledUtc=[datetime]::UtcNow.ToString('o')
+        Files=@(foreach($rel in $files){
+            [pscustomobject]@{Path=$rel;Hash=(Get-FileHash -LiteralPath (Join-Path $stage $rel) -Algorithm SHA256).Hash}
+        })
+    }
+    [IO.File]::WriteAllText((Join-Path $stage 'installation.manifest.json'),($manifest|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
     [IO.Directory]::Move($stage,$target)
 }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}
 if($Shortcuts){
