@@ -39,6 +39,31 @@ try{
     if(-not $a -or $a -cne $b -or @(Get-ChildItem -LiteralPath $queue -Directory).Count -ne 1){throw 'Duplicate or missing print job.'}
     $job=Get-Content -LiteralPath (Join-Path (Join-Path $queue $a) 'job.json') -Raw|ConvertFrom-Json
     if($job.Client -cne 'TEST-CLIENT' -or $job.Printer -cne 'Test only' -or $job.PaperFormat -cne 'A5'){throw 'Invalid print route.'}
+    $cases=@(
+        @{Product='V62KP';Method='DHL Kleinpaket';Country='DEU'},
+        @{Product='V53WPAK';Method='Versicherter Versand DHL EU';Country='AUT'},
+        @{Product='V66WPI';Method='DHL Warenpost International';Country='FRA'},
+        @{Product='V66WPI';Method='Warenpost International';Country='NLD'}
+    )
+    $n=123
+    foreach($case in $cases){
+        $n++
+        $state.product=$case.Product
+        $state.versandart=$case.Method
+        $state.country=$case.Country
+        $state.paketRef="P$n"
+        $state.tracking="TEST$n"
+        $state.labelPath=Join-Path $labels "TEST_P$n.pdf"
+        [IO.File]::WriteAllText($state.labelPath,'%PDF-1.4 fixture only; never print')
+        $route.Product=$case.Product
+        $route.ShippingMethod=$case.Method
+        $id=Publish-WorkerPrintJob -Config $cfg -State $state
+        if(-not $id -or $id -cne (Publish-WorkerPrintJob -Config $cfg -State $state)){throw "Route failed: $($case.Method)"}
+    }
+    if(@(Get-ChildItem -LiteralPath $queue -Directory).Count -ne 5){throw 'Unexpected outbound job count.'}
+    $state.country='DEU'
+    if(Publish-WorkerPrintJob -Config $cfg -State $state){throw 'International product accepted domestic destination.'}
+    $state.country='NLD'
     $cfg.SharedPrintQueuePath=Join-Path $root 'missing'
     $rejected=$false
     try{Publish-WorkerPrintJob -Config $cfg -State $state|Out-Null}catch{$rejected=$true}
