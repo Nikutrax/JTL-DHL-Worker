@@ -3,12 +3,12 @@
 param(
     [Parameter(Mandatory=$true)][string]$ConfigPath,
     [Parameter(Mandatory=$true)][string]$RunAsUser,
-    [ValidatePattern('^JTL-Shipping-Server-Sandbox-[A-Za-z0-9_-]+$')][string]$TaskName='JTL-Shipping-Server-Sandbox-Beta',
+    [ValidatePattern('^JTL-Shipping-Server-Sandbox-[A-Za-z0-9_-]+$')][string]$TaskName='JTL-Shipping-Server-Sandbox-Diagnostic',
     [switch]$Apply
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-$worker=Join-Path $root 'JTL-DHL-Worker.ps1'
+$worker=Join-Path $PSScriptRoot 'Invoke-ServerDiagnostic.ps1'
 $config=(Get-Item -LiteralPath $ConfigPath).FullName
 if($config -notmatch '^[A-Za-z]:\\' -or $config.Contains('"') -or $root.Contains('"')){throw 'Local configuration and program paths required.'}
 $c=Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -24,7 +24,7 @@ if(-not (Test-Path -LiteralPath $worker -PathType Leaf)){throw 'Worker not found
 $sid=([Security.Principal.NTAccount]::new($RunAsUser)).Translate([Security.Principal.SecurityIdentifier]).Value
 if($sid -in @('S-1-5-18','S-1-5-19','S-1-5-20')){throw 'Use a dedicated named Windows account, not a built-in service account.'}
 if(Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue){throw 'Task already exists. No overwrite.'}
-[pscustomobject]@{TaskName=$TaskName;Account=$RunAsUser;ConfigPath=$config;Worker=$worker;Startup=$true;WatchdogMinutes=1;MultipleInstances='IgnoreNew';InitiallyDisabled=$true;Apply=[bool]$Apply}
+[pscustomobject]@{TaskName=$TaskName;Account=$RunAsUser;ConfigPath=$config;Diagnostic=$worker;Startup=$true;WatchdogMinutes=1;MultipleInstances='IgnoreNew';InitiallyDisabled=$true;Apply=[bool]$Apply}
 if(-not $Apply){return}
 if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator required.'}
 if(-not $PSCmdlet.ShouldProcess($TaskName,'Register disabled sandbox task')){return}
@@ -37,4 +37,4 @@ $settings=New-ScheduledTaskSettingsSet -Disable -RestartCount 999 -RestartInterv
 try{
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -User $cred.UserName -Password ($cred.GetNetworkCredential().Password) -RunLevel Limited -ErrorAction Stop
 }finally{$cred=$null}
-Write-Host 'Task registered disabled. No worker started. Review account permissions and sandbox configuration before enabling.'
+Write-Host 'Task registered disabled. No worker started. Diagnostic only; no shipping or API calls.'
