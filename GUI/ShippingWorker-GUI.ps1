@@ -97,7 +97,22 @@ $repo=Split-Path $PSScriptRoot -Parent
 </DockPanel></TabItem>
 <TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
 <TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
-<TabItem Header="System"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/><Button x:Name="ReadTasks" Content="Status aktualisieren" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/><TextBlock Text="Server-Diagnose (Sandbox, keine Versandbuchung)" FontWeight="SemiBold" Margin="0,8,0,4"/><TextBox x:Name="ServerAccount" ToolTip="Windows-Ausführungskonto" Margin="0,2"/><DockPanel Margin="0,2"><Button x:Name="ServerBrowse" DockPanel.Dock="Right" Content="JSON wählen"/><TextBox x:Name="ServerConfig" IsReadOnly="True"/></DockPanel><WrapPanel Margin="0,4"><Button x:Name="ServerPlan" Content="Vorschau" Margin="0,0,5,4"/><Button x:Name="ServerRegister" Content="Registrieren (deaktiviert)" Margin="0,0,5,4"/><Button x:Name="ServerEnable" Content="Aktivieren" Margin="0,0,5,4"/><Button x:Name="ServerStart" Content="Starten" Margin="0,0,5,4"/><Button x:Name="ServerStop" Content="Stoppen + deaktivieren" Margin="0,0,5,4"/></WrapPanel><TextBlock x:Name="ServerStatus" TextWrapping="Wrap" Margin="0,2,0,6"/></StackPanel><StackPanel DockPanel.Dock="Bottom"><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" HorizontalAlignment="Left" Padding="10,5" Margin="0,6"/><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen" HorizontalAlignment="Left" Padding="10,5"/></StackPanel><DataGrid x:Name="TaskGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem>
+<TabItem Header="System"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="15">
+<TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/>
+<Button x:Name="ReadTasks" Content="Status aktualisieren" HorizontalAlignment="Left" Margin="0,8"/>
+<TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/>
+<TextBlock Text="Server-Diagnose (Sandbox, keine Versandbuchung)" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<TextBlock Text="Windows-Ausführungskonto"/><TextBox x:Name="ServerAccount" Margin="0,2,0,5"/>
+<TextBlock Text="Lokale Sandbox-Konfigurationsdatei"/><DockPanel Margin="0,2"><Button x:Name="ServerBrowse" DockPanel.Dock="Right" Content="JSON wählen"/><TextBox x:Name="ServerConfig" IsReadOnly="True"/></DockPanel>
+<WrapPanel Margin="0,4"><Button x:Name="ServerPlan" Content="Vorschau" Margin="0,0,5,4"/><Button x:Name="ServerRegister" Content="Registrieren (deaktiviert)" Margin="0,0,5,4"/><Button x:Name="ServerEnable" Content="Aktivieren" Margin="0,0,5,4"/><Button x:Name="ServerStart" Content="Starten" Margin="0,0,5,4"/><Button x:Name="ServerStop" Content="Stoppen + deaktivieren" Margin="0,0,5,4"/></WrapPanel>
+<TextBlock x:Name="ServerStatus" TextWrapping="Wrap" Margin="0,2,0,6"/>
+<TextBox x:Name="ServerPreview" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="110" Visibility="Collapsed"/>
+<TextBlock Text="Windows-Aufgaben" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<DataGrid x:Name="TaskGrid" Height="190" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False" SelectionMode="Single"/>
+<WrapPanel Margin="0,8"><Button x:Name="ServerLogRead" Content="Diagnoseprotokoll lesen" Margin="0,0,5,4"/><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" Margin="0,0,5,4"/></WrapPanel>
+<TextBox x:Name="ServerLog" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto"/>
+<WrapPanel Margin="0,8"><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" Margin="0,0,5,4"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen"/></WrapPanel><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/>
+</StackPanel></ScrollViewer></TabItem>
 </TabControl></DockPanel></Window>
 '@
 # Give the GUI its own Windows shell identity instead of the PowerShell host identity.
@@ -127,7 +142,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -728,6 +743,42 @@ function Get-OwnedDiagnosticTask {
 function Assert-ServerAdmin {
     if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'GUI als Administrator starten.'}
 }
+
+function Update-ServerButtons {
+    $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $hasConfig= -not [string]::IsNullOrWhiteSpace($ui.ServerConfig.Text)
+    $hasAccount= -not [string]::IsNullOrWhiteSpace($ui.ServerAccount.Text)
+    $ui.ServerPlan.IsEnabled=$hasConfig -and $hasAccount
+    $ui.ServerRegister.IsEnabled=$false
+    $ui.ServerEnable.IsEnabled=$false
+    $ui.ServerStart.IsEnabled=$false
+    $ui.ServerStop.IsEnabled=$false
+    if(-not $admin -or -not $hasConfig -or -not $hasAccount){return}
+    try{
+        $all=@(Get-ScheduledTask -ErrorAction Stop | Where-Object {$_.TaskName -eq $script:serverTaskName})
+        if($all.Count -eq 0){$ui.ServerRegister.IsEnabled=$true;return}
+        if($all.Count -ne 1){return}
+        $task=Get-OwnedDiagnosticTask
+        $expectedSid=([Security.Principal.NTAccount]::new($ui.ServerAccount.Text)).Translate([Security.Principal.SecurityIdentifier]).Value
+        $actualSid=([Security.Principal.NTAccount]::new([string]$task.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
+        if($expectedSid -ne $actualSid){return}
+        $ui.ServerEnable.IsEnabled=($task.State -eq 'Disabled')
+        $ui.ServerStart.IsEnabled=($task.State -eq 'Ready')
+        $ui.ServerStop.IsEnabled=($task.State -ne 'Disabled')
+    }catch{}
+}
+$ui.ServerAccount.Add_TextChanged({Update-ServerButtons})
+$ui.ServerConfig.Add_TextChanged({Update-ServerButtons})
+$ui.ServerLogRead.Add_Click({
+    try{
+        $log=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\server-diagnostic.log'
+        $ui.ServerLog.Text="Protokoll des aktuellen Windows-Kontos: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"+[Environment]::NewLine
+        if(Test-Path -LiteralPath $log){$ui.ServerLog.Text+=((Get-Content -LiteralPath $log -Tail 30 -ErrorAction Stop) -join [Environment]::NewLine)}
+        else{$ui.ServerLog.Text+='Kein lokales Diagnoseprotokoll vorhanden.'}
+    }catch{$ui.ServerLog.Text=$_.Exception.Message}
+})
+Update-ServerButtons
+
 $ui.ServerBrowse.Add_Click({
     $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
     if($d.ShowDialog() -eq $true){$ui.ServerConfig.Text=$d.FileName}
@@ -735,7 +786,7 @@ $ui.ServerBrowse.Add_Click({
 $ui.ServerPlan.Add_Click({
     try{
         $result=& $script:serverInstaller -ConfigPath $ui.ServerConfig.Text -RunAsUser $ui.ServerAccount.Text -TaskName $script:serverTaskName 3>&1
-        $ui.ServerStatus.Text=($result|Out-String).Trim()
+        $ui.ServerPreview.Text=($result|Out-String).Trim();$ui.ServerPreview.Visibility='Visible';$ui.ServerStatus.Text='Vorschau: keine Änderung vorgenommen.'
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerRegister.Add_Click({
@@ -744,8 +795,8 @@ $ui.ServerRegister.Add_Click({
         if([Windows.MessageBox]::Show('Separate Sandbox-Diagnoseaufgabe deaktiviert registrieren? Keine Versandbuchung.','Server-Diagnose','YesNo','Question') -ne 'Yes'){return}
         & $script:serverInstaller -ConfigPath $ui.ServerConfig.Text -RunAsUser $ui.ServerAccount.Text -TaskName $script:serverTaskName -Apply | Out-Null
         $task=Get-OwnedDiagnosticTask
-        $ui.ServerStatus.Text='Registriert: '+$task.State
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
+        $ui.ServerStatus.Text='Registriert: deaktiviert.';$ui.ServerPreview.Visibility='Collapsed'
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerEnable.Add_Click({
@@ -755,7 +806,7 @@ $ui.ServerEnable.Add_Click({
         if([Windows.MessageBox]::Show('Diagnose aktivieren? Der Watchdog kann sie automatisch starten. Keine Versandbuchung.','Server-Diagnose','YesNo','Question') -ne 'Yes'){return}
         Enable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
         $ui.ServerStatus.Text='Diagnose aktiviert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerStart.Add_Click({
@@ -765,7 +816,7 @@ $ui.ServerStart.Add_Click({
         if($task.State -eq 'Disabled'){throw 'Diagnose zuerst aktivieren.'}
         Start-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
         $ui.ServerStatus.Text='Diagnosestart angefordert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerStop.Add_Click({
@@ -775,12 +826,12 @@ $ui.ServerStop.Add_Click({
         Disable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
         Stop-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
         $ui.ServerStatus.Text='Diagnose deaktiviert; Stopp angefordert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 
 $ui.ReadTasks.Add_Click({
-    try{$ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)}catch{$ui.TaskGrid.ItemsSource=@();$ui.Message.Text='Aufgabenstatus nicht lesbar.'}
+    try{$ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons}catch{$ui.TaskGrid.ItemsSource=@();$ui.Message.Text='Aufgabenstatus nicht lesbar.'}
     try{$p=@(Get-GuiWorkerProcesses);$ui.ProcessSummary.Text=if($p.Count){'Worker-Prozesskandidaten: '+(($p|ForEach-Object {$_.PID}) -join ', ')}else{'Keine sichtbaren Worker-Prozesskandidaten.'}}catch{$ui.ProcessSummary.Text='Prozessstatus nicht lesbar.'}
 })
 $ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
