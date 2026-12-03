@@ -2,7 +2,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 function New-PrintQueueJob {
-    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$PdfPath,[Parameter(Mandatory)][string]$PrinterName,[Parameter(Mandatory)][string]$Reference,[switch]$Reprint,[string]$PaperFormat="Original",[string]$PaperSource="Default",[ValidateSet("noscale","fit","shrink")][string]$Scaling="noscale",[string]$Client="")
+    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$PdfPath,[Parameter(Mandatory)][string]$PrinterName,[Parameter(Mandatory)][string]$Reference,[switch]$Reprint,[switch]$StableReference,[string]$PaperFormat="Original",[string]$PaperSource="Default",[ValidateSet("noscale","fit","shrink")][string]$Scaling="noscale",[string]$Client="")
     if($QueuePath.StartsWith('\\') -and $Client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Shared queue requires explicit client ID.'}
     if([string]::IsNullOrWhiteSpace($PrinterName)){throw 'Printer required.'}
     if($Reference -notmatch '^[A-Za-z0-9_-]{1,100}$'){throw 'Invalid reference.'}
@@ -12,10 +12,17 @@ function New-PrintQueueJob {
     if($bytes.Length -lt 5 -or [Text.Encoding]::ASCII.GetString($bytes,0,5) -cne '%PDF-'){throw 'Invalid PDF header.'}
     $sha=[Security.Cryptography.SHA256]::Create()
     try{$hash=[BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
-    $id=if($Reprint){$Reference+'-'+[guid]::NewGuid().ToString('N')}else{$Reference+'-'+$hash}
+    $id=if($Reprint){$Reference+'-'+[guid]::NewGuid().ToString('N')}elseif($StableReference){$Reference+'-auto'}else{$Reference+'-'+$hash}
     [void][IO.Directory]::CreateDirectory($QueuePath)
     $target=Join-Path $QueuePath $id
-    if(Test-Path -LiteralPath $target){return $id}
+    if($StableReference -and $Reprint){throw 'StableReference cannot be combined with Reprint.'}
+    if(Test-Path -LiteralPath $target){
+        if($StableReference){
+            $existing=Get-Content -LiteralPath (Join-Path $target 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+            if($existing.Reference -cne $Reference -or $existing.Hash -ine $hash){throw 'Existing job differs; review required.'}
+        }
+        return $id
+    }
     $stage=Join-Path $QueuePath ('.stage-'+[guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($stage)
     try{
@@ -23,7 +30,13 @@ function New-PrintQueueJob {
         $job=[ordered]@{Id=$id;Reference=$Reference;Printer=$PrinterName;Hash=$hash;PaperFormat=$PaperFormat;PaperSource=$PaperSource;Scaling=$Scaling;Client=$Client;CreatedUtc=[datetime]::UtcNow.ToString('o')}
         [IO.File]::WriteAllText((Join-Path $stage 'job.json'),($job|ConvertTo-Json),[Text.Encoding]::UTF8)
         [IO.File]::WriteAllText((Join-Path $stage 'pending'),'')
-        try{[IO.Directory]::Move($stage,$target)}catch{if(-not (Test-Path -LiteralPath $target)){throw}}
+        try{[IO.Directory]::Move($stage,$target)}catch{
+            if(-not (Test-Path -LiteralPath $target)){throw}
+            if($StableReference){
+                $existing=Get-Content -LiteralPath (Join-Path $target 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+                if($existing.Reference -cne $Reference -or $existing.Hash -ine $hash){throw 'Concurrent job differs; review required.'}
+            }
+        }
     }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}
     return $id
 }
