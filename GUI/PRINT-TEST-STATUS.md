@@ -52,7 +52,9 @@ Stand: 03.12.2026
 - Installierte GUI gestartet, Konfiguration geladen, Statusablage erkannt, alle vier Kennzahlen 0; Original unverändert.
 - Systemübersicht erkennt deaktivierte Client-Druckaufgabe, keine sichtbaren Worker-Kandidaten.
 - SHA256-Integritätsprüfung der Server-Installation: keine fehlenden, zusätzlichen oder veränderten Dateien.
-- Offen: Erkennung der Standardordnerstruktur (GUI zeigt Expertenmodus), Taskleistensymbol, Server-Aufgabeninstallation und Start-/Wiederanlauftest, Einzelplatzinstallation. Kein Produktionsserver-Test.
+- Beta2 (8fd90a73bda5ef188e81c99ea78dc22c936cdb70): eigene Windows-AppUserModelID; eigenes Fenster- und Taskleistensymbol per Screenshot bestätigt. Fensterloser Start und gespeicherter Dark Mode ebenfalls bestätigt.
+- Beta2: beim Laden des gesperrten Server-Konfigurationsentwurfs wird der Standardmodus mit korrektem gemeinsamen Hauptordner erkannt; sichtbare Versandpfade unverändert. Abweichende Einzelpfade und UNC-Erkennung noch separat testen.
+- Offen: Server-Aufgabeninstallation mit benanntem Ausführungskonto, Einzelplatzinstallation. Kein Produktionsserver-Test.
 
 ## Server-Autostart – isolierter Windows-Test 03.12.2026
 
