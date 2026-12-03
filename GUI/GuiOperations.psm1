@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 function Get-Field($Object,[string]$Name) {
