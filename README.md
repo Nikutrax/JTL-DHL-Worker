@@ -21,9 +21,11 @@ Die private Pilotversion v1.12e wurde am 27.11.2026 mit JTL-Wawi 2.1.2 im DHL-In
 
 **Versionshinweis (27.11.2026):** In der privaten Pilotinstallation v1.12e mit JTL-Wawi 2.1.2 funktionierten der automatische Versanddatenimport und die Amazon-Versandbestätigung. Bei der anschließenden Prozessprüfung auf Server und Arbeitsplatz waren JTL-Worker bzw. JTL-SharpWawi aktiv, jedoch keine eigenständigen Packtisch+- oder WMS-Prozesse erkennbar. Ein Anwender berichtet für Wawi 1.11 mit seiner eigenen Versandlösung, dass Packtisch+ oder WMS dauerhaft laufen muss. Eine generelle Änderung in Wawi 2.x ist damit nicht nachgewiesen. Welche Komponente den Import ausführt und ob die Wawi geöffnet bleiben muss, ist noch zu testen. Für jede Installation den automatischen Rückimport vor Produktivfreigabe prüfen; gegebenenfalls Packtisch+ oder WMS mit eingerichtetem Versanddatenaustausch betreiben.
 
-## v1.18 Beta – grafische Einrichtung (Entwicklungsstand)
+## v1.18.0-beta.1 – grafische Community Edition (Vorabversion)
 
-[Anleitung für Client, Server und Einzelplatz](GUI/INSTALLATION-DE.md) | [Windows-Testprotokoll](GUI/PRINT-TEST-STATUS.md). Die neue Server-Diagnose ist buchungsfrei und noch nicht auf Windows abgenommen. Keine Produktionsfreigabe.
+[Beta-Quellpaket herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/archive/refs/heads/feature/v1.18-gui.zip) | [Release Notes](RELEASE-v1.18.0-beta.1.md) | [Anleitung für Client, Server und Einzelplatz](GUI/INSTALLATION-DE.md) | [Windows-Testprotokoll](GUI/PRINT-TEST-STATUS.md).
+
+ZIP entpacken und `Start-Setup.vbs` öffnen. Client- und Server-Einrichtung wurden in früheren Beta-Ständen erprobt, alle 33 PowerShell-Dateien des abschließenden Programmstands syntaktisch geprüft. Einzelplatz-Praxistest ausgelassen. Die Server-Aufgabenverwaltung startet ausschließlich die buchungsfreie Diagnose. Keine allgemeine Produktionsfreigabe; das stabile Release bleibt unverändert.
 
 ## Einstieg
 
@@ -49,8 +51,8 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 | Thema | Status |
 |---|---|
 | [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
-| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Geplant |
-| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Geplant, inklusive sicherer Update-Migration |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | In v1.18 Beta implementiert |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | In v1.18 Beta implementiert; parallele Installation und Wartung |
 | [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
 | [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
 | DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
