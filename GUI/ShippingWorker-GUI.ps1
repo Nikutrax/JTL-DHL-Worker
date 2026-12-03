@@ -100,6 +100,22 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TabItem Header="System"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/><Button x:Name="ReadTasks" Content="Status aktualisieren" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/><TextBlock Text="Nur beobachtete Kandidaten. Keine automatische Start-/Stopp-Freigabe." TextWrapping="Wrap" Margin="0,8"/></StackPanel><StackPanel DockPanel.Dock="Bottom"><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" HorizontalAlignment="Left" Padding="10,5" Margin="0,8"/><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" HorizontalAlignment="Left" Padding="10,5" Margin="0,6"/><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen" HorizontalAlignment="Left" Padding="10,5"/></StackPanel><DataGrid x:Name="TaskGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem>
 </TabControl></DockPanel></Window>
 '@
+# Give the GUI its own Windows shell identity instead of the PowerShell host identity.
+try{
+    if(-not ('JtlShipping.ShellIdentity' -as [type])){
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace JtlShipping {
+    public static class ShellIdentity {
+        [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+        public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+    }
+}
+'@
+    }
+    $hr=[JtlShipping.ShellIdentity]::SetCurrentProcessExplicitAppUserModelID('NikuTRAX.JTLShippingWorker.Beta')
+    if($hr -ne 0){Write-Verbose "Shell identity HRESULT: $hr"}
+}catch{Write-Verbose "Shell identity unavailable: $($_.Exception.Message)"}
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 # Use the installed package icon for the WPF window; source packages may not have one.
 try{
@@ -470,6 +486,12 @@ $ui.Load.Add_Click({
             $script:config=$candidate
             Set-DhlFormatControls $candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
+            $standardRoot=Get-GuiStandardRoot -Config $candidate
+            if($standardRoot){
+                $ui.ShippingRoot.Text=$standardRoot
+                $ui.LayoutMode.SelectedIndex=0
+            }
+
             foreach($product in $printRows.Keys){
                 $r=$printRows[$product];$r.Printer.SelectedIndex=-1;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
                 if($candidate.PSObject.Properties['GuiPrintPlan']){
