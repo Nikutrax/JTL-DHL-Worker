@@ -15,6 +15,15 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 </StackPanel></ScrollViewer></Window>
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($x))
+# Use the installed package icon for the WPF window; source packages may not have one.
+try{
+    $iconPath=Join-Path $PSScriptRoot 'ShippingWorker.ico'
+    if(Test-Path -LiteralPath $iconPath -PathType Leaf){
+        $decoder=[Windows.Media.Imaging.IconBitmapDecoder]::new([uri]$iconPath,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+        $window.Icon=$decoder.Frames[0]
+    }
+}catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
+
 $ui=@{}
 foreach($name in @('Old','New','Action','NewPanel','BrowseOld','BrowseNew','Preview','Apply','Close','Result')){$ui[$name]=$window.FindName($name);if(-not $ui[$name]){throw "Missing control: $name"}}
 $ui.Old.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.18-Test'
