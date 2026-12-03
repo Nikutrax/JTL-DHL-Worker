@@ -63,7 +63,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
 <TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Bestehender Worker bleibt unabhängig. Zugangsdaten-Einrichtung folgt." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
+<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
 <TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
@@ -82,8 +82,21 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
+function Set-DhlFormatControls($config){
+    $formats=@(Get-DhlLabelFormats)
+    foreach($entry in @(@{Control=$ui.DhlLabelFormat;Key='PrintFormat'},@{Control=$ui.DhlReturnFormat;Key='ReturnPrintFormat'})){
+        $value=if($config.PSObject.Properties[$entry.Key]){[string]$config.($entry.Key)}else{''}
+        $items=@($formats)
+        if($value -and $value -cnotin @($items|ForEach-Object Code)){
+            $items+= [pscustomobject]@{Code=$value;Name="Vorhandener API-Wert: $value (nicht validiert)"}
+        }
+        $entry.Control.ItemsSource=$items
+        $entry.Control.SelectedValue=$value
+    }
+}
+Set-DhlFormatControls $script:config
 $boxes=@{}
 foreach($name in (Get-GuiPathFields)) {
     $label=[Windows.Controls.TextBlock]::new();$label.Text=$name
@@ -231,6 +244,7 @@ $ui.Load.Add_Click({
             foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Missing $key"}}
             $ui.LayoutMode.SelectedIndex=1
             $script:config=$candidate
+            Set-DhlFormatControls $candidate
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             foreach($product in $printRows.Keys){
                 $r=$printRows[$product];$r.Printer.SelectedIndex=-1;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
@@ -265,6 +279,8 @@ $ui.Save.Add_Click({
             New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling ([string]$r.Scale.SelectedItem)
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
+        $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
+        $candidate|Add-Member -NotePropertyName ReturnPrintFormat -NotePropertyValue ([string]$ui.DhlReturnFormat.SelectedValue) -Force
         if($ui.SharedQueue.IsChecked){
             $q=Get-QueueSelection
             $domestic=@($routes|Where-Object Product -CEQ 'DHL Paket DE')
