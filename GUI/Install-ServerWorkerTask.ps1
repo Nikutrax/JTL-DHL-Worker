@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding(SupportsShouldProcess=$true)]
 param(
     [Parameter(Mandatory=$true)][string]$ConfigPath,
@@ -10,24 +10,24 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $worker=Join-Path $PSScriptRoot 'Invoke-ServerDiagnostic.ps1'
 $config=(Get-Item -LiteralPath $ConfigPath).FullName
-if($config -notmatch '^[A-Za-z]:\\' -or $config.Contains('"') -or $root.Contains('"')){throw 'Local configuration and program paths required.'}
+if($config -notmatch '^[A-Za-z]:\\' -or $config.Contains('"') -or $root.Contains('"')){throw 'Lokale Konfigurations- und Programmpfade erforderlich.'}
 $c=Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
-if($c.Environment -ne 'Sandbox'){throw 'Only Sandbox is supported by this beta task installer.'}
+if($c.Environment -ne 'Sandbox'){throw 'Nur Sandbox wird von dieser Beta-Aufgabenregistrierung unterstützt.'}
 foreach($flag in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','AutoPrintPdf','SharedPrintEnabled')){
     $prop=$c.PSObject.Properties[$flag]
-    if(-not $prop -or $prop.Value -isnot [bool] -or $prop.Value){throw "Required locked flag: $flag"}
+    if(-not $prop -or $prop.Value -isnot [bool] -or $prop.Value){throw "Erforderlicher Sicherheitsschalter nicht deaktiviert: $flag"}
 }
-if(-not (Test-Path -LiteralPath $worker -PathType Leaf)){throw 'Worker not found.'}
+if(-not (Test-Path -LiteralPath $worker -PathType Leaf)){throw 'Diagnoseskript nicht gefunden.'}
 $sid=([Security.Principal.NTAccount]::new($RunAsUser)).Translate([Security.Principal.SecurityIdentifier]).Value
-if($sid -in @('S-1-5-18','S-1-5-19','S-1-5-20')){throw 'Use a dedicated named Windows account, not a built-in service account.'}
-if(Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue){throw 'Task already exists. No overwrite.'}
+if($sid -in @('S-1-5-18','S-1-5-19','S-1-5-20')){throw 'Ein benanntes Windows-Konto verwenden, kein integriertes Dienstkonto.'}
+if(Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue){throw 'Aufgabe bereits vorhanden. Kein Überschreiben.'}
 [pscustomobject]@{TaskName=$TaskName;Account=$RunAsUser;ConfigPath=$config;Diagnostic=$worker;Startup=$true;WatchdogMinutes=1;MultipleInstances='IgnoreNew';InitiallyDisabled=$true;Apply=[bool]$Apply}
 if(-not $Apply){return}
-if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator required.'}
-if(-not $PSCmdlet.ShouldProcess($TaskName,'Register disabled sandbox task')){return}
+if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administratorrechte erforderlich.'}
+if(-not $PSCmdlet.ShouldProcess($TaskName,'Deaktivierte Sandbox-Diagnose registrieren')){return}
 $cred=Get-Credential -UserName $RunAsUser -Message 'Windows-Kennwort für die Aufgabenplanung (keine DHL-Zugangsdaten)'
-if(-not $cred){throw 'Credential entry cancelled.'}
-if(([Security.Principal.NTAccount]::new($cred.UserName)).Translate([Security.Principal.SecurityIdentifier]).Value -ne $sid){throw 'Account mismatch.'}
+if(-not $cred){throw 'Kennworteingabe abgebrochen.'}
+if(([Security.Principal.NTAccount]::new($cred.UserName)).Translate([Security.Principal.SecurityIdentifier]).Value -ne $sid){throw 'Windows-Konto stimmt nicht überein.'}
 $action=New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$worker+'" -ConfigPath "'+$config+'"') -WorkingDirectory $root
 $triggers=@((New-ScheduledTaskTrigger -AtStartup),(New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)))
 $settings=New-ScheduledTaskSettingsSet -Disable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
