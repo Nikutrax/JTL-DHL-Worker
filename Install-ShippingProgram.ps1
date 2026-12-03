@@ -8,7 +8,7 @@ if($target -notmatch '^[A-Za-z]:\\[^\\]+' -or $target -match '[*?]'){throw 'Choo
 if(Test-Path -LiteralPath $target){throw 'Destination already exists. No overwrite or automatic migration.'}
 if($target.StartsWith($source.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Destination must be outside source tree.'}
 # Explicit allowlist: never copy credentials, config.json, shipment data or logs.
-$files=@('JTL-DHL-Worker.ps1','config.example.json','Setup-ShippingWorker.ps1','Install-ShippingProgram.ps1','Setup-ShippingWorker-GUI.ps1','Maintain-ShippingProgram.ps1','LICENSE','README.md',
+$files=@('JTL-DHL-Worker.ps1','config.example.json','Setup-ShippingWorker.ps1','Install-ShippingProgram.ps1','Setup-ShippingWorker-GUI.ps1','Maintain-ShippingProgram.ps1','LICENSE','README.md','Start-ShippingWorker.vbs','Start-Setup.cmd','New-ShippingIcon.ps1',
 'GUI\DhlPrintProducts.psm1','GUI\GuiCore.psm1','GUI\GuiOperations.psm1','GUI\GuiPrinting.psm1','GUI\PrintAgent.psm1','GUI\ClientPrinting.psm1','GUI\WorkerPrintBridge.psm1','GUI\ShippingWorker-GUI.ps1','GUI\Setup-PrintClient.ps1','GUI\Install-PrintClientTask.ps1','GUI\Start-PrintClientHidden.vbs','GUI\Invoke-PrintAgent.ps1','GUI\Recover-WorkerPrintJob.ps1','GUI\Test-WorkerPrintBridge.ps1','GUI\Test-PrintAgent.ps1')
 foreach($rel in $files){
     $item=Get-Item -LiteralPath (Join-Path $source $rel)
@@ -32,6 +32,8 @@ try{
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
         [IO.File]::Copy((Join-Path $source $rel),$dest,$false)
     }
+    & (Join-Path $stage 'New-ShippingIcon.ps1') -Path (Join-Path $stage 'ShippingWorker.ico')
+    $files+= 'ShippingWorker.ico'
     $manifest=[ordered]@{
         Product='JTL-Shipping-Worker';Channel='v1.18-Test';Root=$target
         InstalledUtc=[datetime]::UtcNow.ToString('o')
@@ -46,11 +48,12 @@ if($Shortcuts){
     $shell=New-Object -ComObject WScript.Shell
     foreach($dir in @([Environment]::GetFolderPath('DesktopDirectory'),[Environment]::GetFolderPath('Programs'))){
         if(-not $dir){continue}
-        $link=Join-Path $dir 'JTL Shipping Worker v1.18 Test.lnk'
+        $link=Join-Path $dir 'JTL Shipping Worker.lnk'
         if(Test-Path -LiteralPath $link){Write-Warning "Existing shortcut preserved: $link";continue}
         $s=$shell.CreateShortcut($link)
-        $s.TargetPath=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $s.Arguments='-NoProfile -ExecutionPolicy Bypass -STA -File "'+(Join-Path $target 'GUI\ShippingWorker-GUI.ps1')+'"'
+        $s.TargetPath=Join-Path $env:SystemRoot 'System32\wscript.exe'
+        $s.Arguments='"'+(Join-Path $target 'Start-ShippingWorker.vbs')+'"'
+        $s.IconLocation=(Join-Path $target 'ShippingWorker.ico')+',0'
         $s.WorkingDirectory=$target
         $s.Save()
     }
