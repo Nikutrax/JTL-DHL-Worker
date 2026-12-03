@@ -20,7 +20,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 <CheckBox x:Name="Shortcuts" Content="Desktop- und Startmenü-Verknüpfungen erstellen" Margin="0,0,0,12"/>
 <StackPanel x:Name="PrintPanel"><CheckBox x:Name="Print" Content="PDF-Druck einrichten" Margin="0,4"/><TextBlock x:Name="RendererInfo" Margin="20,0,0,4" TextWrapping="Wrap"/><CheckBox x:Name="InstallRenderer" Content="Fehlendes SumatraPDF über WinGet installieren (Paket-/Quellbedingungen akzeptieren)" Margin="20,4,0,12" IsEnabled="False"/></StackPanel>
 <TextBlock Text="Vorhandene Programme, Konfigurationen, Zugangsdaten und Buchungszustände werden nicht überschrieben. Kein Versandworker und keine Druckaufgabe werden automatisch gestartet." TextWrapping="Wrap" Background="#EEF2F7" Padding="12" Margin="0,0,0,12"/>
-<WrapPanel><Button x:Name="Preview" Content="Vorschau prüfen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Apply" Content="Testinstallation ausführen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="OpenInstalled" Content="Installierte GUI öffnen" IsEnabled="False" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Close" Content="Schließen" Padding="14,8"/></WrapPanel>
+<WrapPanel><Button x:Name="Preview" Content="Vorschau prüfen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Apply" Content="Installation ausführen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="OpenInstalled" Content="Installierte GUI öffnen" IsEnabled="False" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Close" Content="Schließen" Padding="14,8"/></WrapPanel>
 <ProgressBar x:Name="Progress" Height="8" Margin="0,8,0,0" Minimum="0" Maximum="3"/><Button x:Name="Maintenance" Content="Vorhandene Installation warten" HorizontalAlignment="Left" Margin="0,8,0,0"/><TextBox x:Name="Result" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0"/>
 </StackPanel></ScrollViewer></Window>
 '@
@@ -39,8 +39,8 @@ foreach($name in @('Role','RoleInfo','RootPanel','Root','Destination','Shortcuts
     $ui[$name]=$window.FindName($name)
     if(-not $ui[$name]){throw "Missing control: $name"}
 }
-$ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.18-Test'
-$ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker-SetupTest\Data'
+$ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker'
+$ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Data'
 Import-Module (Join-Path $PSScriptRoot 'GUI\ClientPrinting.psm1') -Force
 $script:rendererFound=Find-PrintRenderer
 $ui.RendererInfo.Text=if($script:rendererFound){"SumatraPDF vorhanden: $script:rendererFound"}else{'SumatraPDF nicht erkannt.'}
@@ -92,7 +92,7 @@ function Invoke-SetupPreview {
     $preview+=@(& $setup @setupArgs)
     $ui.Result.Text=($preview|Format-List|Out-String)
     if(-not $Apply){return}
-    if([Windows.MessageBox]::Show("Neue Testinstallation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
+    if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1
     try{
         $log=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true) -Apply *>&1)
@@ -103,7 +103,7 @@ function Invoke-SetupPreview {
         $script:installedGui=Join-Path $dest 'GUI\ShippingWorker-GUI.ps1'
         $ui.OpenInstalled.IsEnabled=$true;$ui.Progress.Value=3
     }finally{Update-Existing}
-    $ui.Result.Text+="`nTestinstallation vorbereitet. GUI im neuen Programmordner öffnen."
+    $ui.Result.Text+="`nInstallation vorbereitet. GUI im neuen Programmordner öffnen."
 }
 $ui.Preview.Add_Click({try{Invoke-SetupPreview}catch{$ui.Result.Text=$_.Exception.Message}})
 $ui.Apply.Add_Click({try{Invoke-SetupPreview -Apply}catch{$ui.Result.Text="Einrichtung nicht abgeschlossen. Teilinstallation kann vorhanden sein: "+$_.Exception.Message}})
