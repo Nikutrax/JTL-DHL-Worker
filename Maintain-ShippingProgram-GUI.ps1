@@ -26,7 +26,7 @@ try{
 
 $ui=@{}
 foreach($name in @('Old','New','Action','NewPanel','BrowseOld','BrowseNew','Preview','Apply','Close','Result')){$ui[$name]=$window.FindName($name);if(-not $ui[$name]){throw "Missing control: $name"}}
-$ui.Old.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.18-Test'
+$ui.Old.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker'
 $ui.New.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.18-Beta'
 function Browse-MaintenanceFolder($control){
     Add-Type -AssemblyName System.Windows.Forms
