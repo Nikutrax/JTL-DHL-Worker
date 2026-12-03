@@ -80,6 +80,13 @@ Stand: 03.12.2026
 - Überarbeitung danach: beschriftete Felder, begrenzte scrollbare Vorschau, größere Aufgabenliste, deutsche Status-/Datums-/Rückgabecode-Anzeige, statusabhängige Schaltflächen, lokales Diagnoseprotokoll, deutscher Kennwortdialog, keine irrelevanten Zugangsdatenwarnungen. Diese neue Oberfläche muss erneut unter Windows getestet werden.
 - Bisherige Screenshots enthalten interne Konten/Pfade oder zeigen überholte Systemansicht; öffentliche neutrale Aufnahmen nach Abnahme ergänzen.
 
+## Beta4 – Windows-Abnahme 03.12.2026
+
+- Überarbeitete Systemseite in Light und Dark Mode bestätigt; deutsche Status-/Datums-/Rückgabecode-Anzeige, scrollbare Vorschau ohne DHL-Warnungen und lokales Diagnoseprotokoll erfolgreich.
+- Kollisionsschutz: Beta4 konnte die bestehende Beta3-Diagnoseaufgabe nicht überschreiben oder steuern. Nach eindeutiger Prüfung und Entfernung der deaktivierten Beta3-Aufgabe wurde Beta4 über die GUI registriert.
+- Statusabhängige Freigabe der Registrierung und Aktivierung bestätigt. Watchdog startete die Diagnose um 13:24:49 mit neuer PID; drei Heartbeats im 30-Sekunden-Abstand bestätigten lesbare Worker-Pfade. Stoppen und Deaktivieren erfolgreich, alle vier Testaufgaben deaktiviert.
+- Kennwortdialog zeigte einen UTF-8-Darstellungsfehler. Beta5 ergänzt BOM für Windows PowerShell 5.1, deutsche Meldungen, optimierte Tabellenspalten, optionale automatische Statusaktualisierung und deutsche neue Diagnoseprotokolle. Beta5 noch nicht unter Windows getestet.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
