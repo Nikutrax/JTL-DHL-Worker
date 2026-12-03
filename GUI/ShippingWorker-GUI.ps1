@@ -173,6 +173,8 @@ $ui.CheckPaths.Add_Click({Invoke-PathDiagnostics})
 $ui.CheckWrites.Add_Click({
     if([Windows.MessageBox]::Show('In den gewählten Ordnern jeweils eine eigene TMP-Testdatei erstellen, lesen und entfernen? Keine Versanddateien werden angefasst.','Schreibprobe','YesNo','Question') -eq 'Yes'){Invoke-PathDiagnostics -WriteProbe}
 })
+function Get-ScaleCode([string]$Name){switch($Name){'Originalgröße (100 %)'{'noscale'};'An Seite anpassen'{'fit'};'Nur verkleinern'{'shrink'};default{$Name}}}
+function Get-ScaleLabel([string]$Code){switch($Code){'noscale'{'Originalgröße (100 %)'};'fit'{'An Seite anpassen'};'shrink'{'Nur verkleinern'};default{$Code}}}
 $printRows=@{}
 $printers=@()
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
@@ -198,7 +200,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $format=[Windows.Controls.ComboBox]::new();$format.Width=155;$format.Margin=[Windows.Thickness]::new(0,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
     $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Padding=[Windows.Thickness]::new(10,5,10,5)
     $source=[Windows.Controls.ComboBox]::new();$source.ItemsSource=@('Default');$source.SelectedIndex=0
-    $scale=[Windows.Controls.ComboBox]::new();$scale.ItemsSource=@('noscale','fit','shrink');$scale.SelectedIndex=0
+    $scale=[Windows.Controls.ComboBox]::new();$scale.ItemsSource=@('Originalgröße (100 %)','An Seite anpassen','Nur verkleinern');$scale.SelectedIndex=0
     $printer.Tag=@{Name=$fullName;Format=$format;Source=$source}
     $printer.Add_SelectionChanged({param($sender,$eventArgs)
         try{
@@ -227,7 +229,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
                 try{
                     [void](New-ClientTestPdf -Path $tmp -WidthMm ($size[0].Width*0.254) -HeightMm ($size[0].Height*0.254))
                     $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PrintTest-'+[guid]::NewGuid().ToString('N'))
-                    [void](New-PrintQueueJob -QueuePath $q -PdfPath $tmp -PrinterName $p -Reference 'TEST' -PaperFormat $f -PaperSource ([string]$sender.Tag.Source.SelectedItem) -Scaling ([string]$sender.Tag.Scale.SelectedItem))
+                    [void](New-PrintQueueJob -QueuePath $q -PdfPath $tmp -PrinterName $p -Reference 'TEST' -PaperFormat $f -PaperSource ([string]$sender.Tag.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$sender.Tag.Scale.SelectedItem)))
                     $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
                     $ui.Message.Text="PDF-Teststatus: $($result[0].Status); physischer Druck nicht bestaetigt."
                 }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
@@ -300,7 +302,7 @@ function Set-SampleProfile {
         $ui.SamplePrinter.SelectedItem=$r.Printer.SelectedItem
         if($ui.SamplePaper.Items.Contains($r.Format.SelectedItem)){$ui.SamplePaper.SelectedItem=$r.Format.SelectedItem}
         if($ui.SampleSource.Items.Contains($r.Source.SelectedItem)){$ui.SampleSource.SelectedItem=$r.Source.SelectedItem}
-        if($r.Scale.SelectedItem){foreach($item in $ui.SampleScale.Items){if($item.Tag -eq [string]$r.Scale.SelectedItem){$ui.SampleScale.SelectedItem=$item;break}}}
+        if($r.Scale.SelectedItem){foreach($item in $ui.SampleScale.Items){if($item.Tag -eq (Get-ScaleCode ([string]$r.Scale.SelectedItem))){$ui.SampleScale.SelectedItem=$item;break}}}
     }
 }
 function Save-SampleFolder {
@@ -468,7 +470,7 @@ $ui.Load.Add_Click({
                         $paperName=[string]$plan[0].PaperFormat
                         if($r.Format.ItemsSource -ccontains $paperName){$r.Format.SelectedItem=$paperName}else{if($paperName -ne 'Original'){$ui.Message.Text='Altes Papierformat bitte neu auswaehlen.'}}
                         if($plan[0].PSObject.Properties['PaperSource'] -and $r.Source.ItemsSource -ccontains [string]$plan[0].PaperSource){$r.Source.SelectedItem=[string]$plan[0].PaperSource}
-                        if($plan[0].PSObject.Properties['Scaling'] -and $r.Scale.ItemsSource -ccontains [string]$plan[0].Scaling){$r.Scale.SelectedItem=[string]$plan[0].Scaling}
+                        if($plan[0].PSObject.Properties['Scaling'] -and $r.Scale.ItemsSource -ccontains (Get-ScaleLabel ([string]$plan[0].Scaling))){$r.Scale.SelectedItem=Get-ScaleLabel ([string]$plan[0].Scaling)}
                         $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
                     }
                 }
@@ -489,7 +491,7 @@ $ui.Save.Add_Click({
         foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
         $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
             $r=$printRows[$product]
-            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling ([string]$r.Scale.SelectedItem)
+            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$r.Scale.SelectedItem))
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
@@ -551,7 +553,7 @@ $ui.BrowseRenderer.Add_Click({
 $ui.SaveClient.Add_Click({
     try{
         Set-QueueSelection
-        $profiles=@(foreach($key in $printRows.Keys){$r=$printRows[$key];[pscustomobject]@{Product=$key;Mode=$r.Mode.SelectedIndex;Printer=[string]$r.Printer.SelectedItem;Paper=[string]$r.Format.SelectedItem;Source=[string]$r.Source.SelectedItem;Scaling=[string]$r.Scale.SelectedItem}})
+        $profiles=@(foreach($key in $printRows.Keys){$r=$printRows[$key];[pscustomobject]@{Product=$key;Mode=$r.Mode.SelectedIndex;Printer=[string]$r.Printer.SelectedItem;Paper=[string]$r.Format.SelectedItem;Source=[string]$r.Source.SelectedItem;Scaling=(Get-ScaleCode ([string]$r.Scale.SelectedItem))}})
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:clientSettings))
         $tmp=$script:clientSettings+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
         [IO.File]::WriteAllText($tmp,(@{Renderer=$ui.PrintRenderer.Text;Profiles=$profiles;Shared=[bool]$ui.SharedQueue.IsChecked;QueuePath=$script:queuePath;Client=$script:printClient}|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
@@ -571,7 +573,7 @@ if(-not $SmokeTest -and (Test-Path -LiteralPath $script:clientSettings)){
                 $r.Printer.SelectedItem=$p.Printer
                 if($r.Format.ItemsSource -ccontains $p.Paper){$r.Format.SelectedItem=$p.Paper}
                 if($r.Source.ItemsSource -ccontains $p.Source){$r.Source.SelectedItem=$p.Source}
-                if($r.Scale.ItemsSource -ccontains $p.Scaling){$r.Scale.SelectedItem=$p.Scaling}
+                if($r.Scale.ItemsSource -ccontains (Get-ScaleLabel $p.Scaling)){$r.Scale.SelectedItem=Get-ScaleLabel $p.Scaling}
                 if($p.Mode -in @(1,2)){$r.Mode.SelectedIndex=$p.Mode}
             }
         }
@@ -629,7 +631,7 @@ $ui.QueueLabel.Add_Click({
         if(-not $printer){throw 'Drucker auswaehlen.'}
         $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
         if($answer -eq 'Yes'){
-            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Client $script:printClient -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling ([string]$route.Scale.SelectedItem)
+            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Client $script:printClient -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$route.Scale.SelectedItem))
             Refresh-PrintQueue
             $ui.Message.Text="Druckauftrag gespeichert: $id"
         }
@@ -705,8 +707,14 @@ function Set-GuiTheme([bool]$Dark){
     foreach($key in $colors.Keys){$window.Resources[$key]=$converter.ConvertFromString($colors[$key])}
     Update-HeaderStatus
 }
-$ui.DarkMode.Add_Checked({Set-GuiTheme $true})
-$ui.DarkMode.Add_Unchecked({Set-GuiTheme $false})
+$script:themeFile=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\theme.txt'
+function Save-GuiTheme {
+    if($SmokeTest){return}
+    try{[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:themeFile));[IO.File]::WriteAllText($script:themeFile,([string]$ui.DarkMode.IsChecked))}catch{$ui.Message.Text='Design-Einstellung konnte nicht gespeichert werden.'}
+}
+$ui.DarkMode.Add_Checked({Set-GuiTheme $true;Save-GuiTheme})
+$ui.DarkMode.Add_Unchecked({Set-GuiTheme $false;Save-GuiTheme})
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:themeFile)){try{$ui.DarkMode.IsChecked=([IO.File]::ReadAllText($script:themeFile).Trim() -eq 'True')}catch{}}
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[timespan]::FromSeconds(30)
 $timer.Add_Tick({if($ui.MainTabs.SelectedIndex -eq 0){Refresh-Summary}})
