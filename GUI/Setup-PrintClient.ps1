@@ -30,7 +30,7 @@ $cfg|Add-Member -NotePropertyName Renderer -NotePropertyValue $exe.FullName -For
 $tmp=$cfgPath+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
 try{
     [IO.File]::WriteAllText($tmp,($cfg|ConvertTo-Json -Depth 20),[Text.Encoding]::UTF8)
-    if(Test-Path -LiteralPath $cfgPath){[IO.File]::Replace($tmp,$cfgPath,$null)}else{[IO.File]::Move($tmp,$cfgPath)}
+    if(Test-Path -LiteralPath $cfgPath){[IO.File]::Replace($tmp,$cfgPath,($cfgPath+'.bak'))}else{[IO.File]::Move($tmp,$cfgPath)}
 }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
 Write-Host "SumatraPDF bereit: $($exe.FullName)"
 if($TestPrint){
