@@ -70,24 +70,26 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
 <StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Musteretiketten"><ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="14">
-<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-<StackPanel Grid.Row="0"><TextBlock Text="DHL Sandbox - Musteretiketten" FontSize="22"/><TextBlock Text="Sandbox-Layouts können von Produktionsetiketten abweichen (z. B. Barcode über Perforation bei 910-300-700). Keine Barcodeänderung; Produktionslayout separat prüfen." TextWrapping="Wrap" Margin="0,4,0,6" FontWeight="SemiBold"/></StackPanel>
-<StackPanel Grid.Row="1"><DockPanel><Button x:Name="SampleBrowse" DockPanel.Dock="Right" Content="Ordner wählen" Margin="6,0,0,0"/><TextBox x:Name="SampleFolder" ToolTip="Ordner mit entpackten Sandbox-PDFs"/></DockPanel><TextBlock x:Name="SampleCount" Margin="0,4,0,8" TextWrapping="Wrap"/></StackPanel>
-<Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
-<StackPanel Grid.Column="0" Margin="0,0,12,0">
-<TextBlock Text="Versandprodukt"/><ComboBox x:Name="SampleProduct"/>
-<TextBlock Text="Etikettenformat" Margin="0,5,0,0"/><ComboBox x:Name="SampleFormat"/>
-<TextBlock x:Name="SampleInfo" TextWrapping="Wrap" Margin="0,4"/>
-<TextBlock Text="Drucker"/><ComboBox x:Name="SamplePrinter"/>
-<TextBlock Text="Windows-Papierformat"/><ComboBox x:Name="SamplePaper"/>
-<TextBlock Text="Papierzufuhr"/><ComboBox x:Name="SampleSource"/>
-<TextBlock Text="Skalierung"/><ComboBox x:Name="SampleScale"/>
-<WrapPanel Margin="0,8"><Button x:Name="SamplePrint" Content="Muster-Testdruck" Margin="0,0,5,4"/><Button x:Name="SamplePreview" Content="PDF öffnen" Margin="0,0,0,4"/></WrapPanel>
-<TextBlock x:Name="SampleStatus" TextWrapping="Wrap"/>
+<TabItem Header="Musteretiketten"><DockPanel Margin="10">
+<StackPanel DockPanel.Dock="Top">
+<Border Background="#FFCC00" CornerRadius="5" Padding="8,4"><TextBlock Text="DHL | Musteretiketten" Foreground="#BA0C2F" FontSize="20" FontWeight="Bold"/></Border>
+<TextBlock Text="Sandbox-Layouts können von Produktionsetiketten abweichen (z. B. Barcode über Perforation bei 910-300-700). Produktionslayout separat prüfen." TextWrapping="Wrap" FontSize="12" Margin="0,3"/>
+<DockPanel><Button x:Name="SampleBrowse" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="SampleFolder" ToolTip="Ordner mit entpackten Sandbox-PDFs"/></DockPanel>
+<TextBlock x:Name="SampleCount" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
 </StackPanel>
-<Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="8"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Etikettenvorschau" FontWeight="SemiBold" Margin="0,0,0,4"/><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="12"/><Image x:Name="SampleImage" Stretch="Uniform" MaxHeight="300" MinHeight="120"/></DockPanel></Border>
-</Grid></Grid></ScrollViewer></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+<StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="SampleWarning" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"/><WrapPanel Margin="0,4"><Button x:Name="SamplePrint" Content="Muster-Testdruck" Margin="0,0,5,0"/><Button x:Name="SamplePreview" Content="PDF öffnen"/></WrapPanel><TextBlock x:Name="SampleStatus" TextWrapping="Wrap" FontSize="12"/></StackPanel>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
+<ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0"><StackPanel>
+<TextBlock Text="Versandprodukt" FontSize="12"/><ComboBox x:Name="SampleProduct" MinHeight="26"/>
+<TextBlock Text="Etikettenformat" FontSize="12"/><ComboBox x:Name="SampleFormat" MinHeight="26"/>
+<TextBlock x:Name="SampleInfo" FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
+<TextBlock Text="Drucker" FontSize="12"/><ComboBox x:Name="SamplePrinter" MinHeight="26"/>
+<TextBlock Text="Windows-Papierformat" FontSize="12"/><ComboBox x:Name="SamplePaper" MinHeight="26"/>
+<TextBlock Text="Papierzufuhr" FontSize="12"/><ComboBox x:Name="SampleSource" MinHeight="26"/>
+<TextBlock Text="Skalierung" FontSize="12"/><ComboBox x:Name="SampleScale" MinHeight="26"/>
+</StackPanel></ScrollViewer>
+<Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="4"><DockPanel><DockPanel DockPanel.Dock="Top"><ComboBox x:Name="SampleZoom" DockPanel.Dock="Right" Width="100" MinHeight="26"/><TextBlock Text="Vorschau" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="12"/><ScrollViewer x:Name="SampleViewport" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"><Image x:Name="SampleImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></ScrollViewer></DockPanel></Border>
+</Grid></DockPanel></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
 </StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="RecoverPrint" Content="Druckübergabe wiederherstellen" Margin="6,0"/><Button x:Name="QueueLabel" Content="Neuen Nachdruck vormerken" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
@@ -100,7 +102,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -251,12 +253,44 @@ $script:sampleFolderSetting=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\sam
 function Get-SampleFormatCodes([string]$Product){
     if($Product -eq 'RETOURE'){'DE';'DE_QR'}else{$script:sampleFormats|Where-Object {$_ -ne '100x70mm' -or $Product -in @('V62KP','V66WPI')}}
 }
+function Update-SampleZoom {
+    $z=[string]$ui.SampleZoom.SelectedItem
+    $img=$ui.SampleImage
+    if($z -eq 'Einpassen' -or -not $img.Source){
+        $img.Width=[double]::NaN;$img.Height=[double]::NaN
+        $ui.SampleViewport.HorizontalScrollBarVisibility='Disabled';$ui.SampleViewport.VerticalScrollBarVisibility='Disabled'
+    }else{
+        $factor=[double]($z.TrimEnd('%'))/100
+        $img.Width=$script:samplePageWidth*$factor;$img.Height=$script:samplePageHeight*$factor
+        $ui.SampleViewport.HorizontalScrollBarVisibility='Auto';$ui.SampleViewport.VerticalScrollBarVisibility='Auto'
+    }
+}
+function Update-SamplePaperWarning {
+    $ui.SampleWarning.Text=''
+    if(-not $ui.SampleImage.Source -or -not $ui.SamplePrinter.SelectedItem){return}
+    try{
+        $profile=Get-ClientPrinterProfile ([string]$ui.SamplePrinter.SelectedItem)
+        $paper=[string]$ui.SamplePaper.SelectedItem
+        if($paper -eq 'Original'){$paper=$profile.DefaultPaper}
+        $size=@($profile.Papers|Where-Object Name -CEQ $paper)
+        if($size.Count -ne 1){$ui.SampleWarning.Text='Papierabmessungen nicht eindeutig prüfbar.';return}
+        $pdf=@(($script:samplePageWidth*25.4/96),($script:samplePageHeight*25.4/96))|Sort-Object
+        $media=@(($size[0].Width*0.254),($size[0].Height*0.254))|Sort-Object
+        if([math]::Abs($pdf[0]-$media[0]) -gt 2 -or [math]::Abs($pdf[1]-$media[1]) -gt 2){$ui.SampleWarning.Text='Achtung: PDF-Seitengröße und Druckerpapier weichen ab. Vor Testdruck prüfen.'}
+    }catch{$ui.SampleWarning.Text='Papierformat konnte nicht geprüft werden.'}
+}
 function Update-SampleCount {
     $count=0;$folder=$ui.SampleFolder.Text.Trim()
     if($folder -and [IO.Path]::IsPathRooted($folder)){
         foreach($p in $script:sampleProducts.Values){foreach($f in (Get-SampleFormatCodes $p)){if(Test-Path -LiteralPath (Join-Path $folder ($p+'_'+$f+'.pdf')) -PathType Leaf){$count++}}}
     }
     $ui.SampleCount.Text="$count / 44 Musterdateien vorhanden (Dateinamenprüfung)"
+}
+function Set-SampleDefaultFormat {
+    $p=[string]$ui.SampleProduct.SelectedItem
+    $control=if($p -eq 'DHL Retoure'){$ui.DhlReturnFormat}else{$ui.DhlLabelFormat}
+    $code=[string]$control.SelectedValue
+    if($code){foreach($item in $ui.SampleFormat.Items){if($item.Tag -eq $code){$ui.SampleFormat.SelectedItem=$item;return}}}
 }
 function Set-SampleProfile {
     $key=[string]$ui.SampleProduct.SelectedItem
@@ -302,10 +336,10 @@ function Get-SamplePdfPreview([string]$Path) {
     $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
     $doc=$task.GetAwaiter().GetResult()
     if($doc.PageCount -lt 1){throw 'Empty PDF'}
-    $page=$doc.GetPage(0)
+    $page=$doc.GetPage(0);$script:samplePageWidth=[double]$page.Size.Width;$script:samplePageHeight=[double]$page.Size.Height
     $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
     try{
-        $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=900
+        $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
         $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
         $stream.Seek(0)
         $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
@@ -316,7 +350,7 @@ function Get-SamplePdfPreview([string]$Path) {
 }
 
 function Update-SampleInfo {
-    $ui.SamplePreview.IsEnabled=$false;$ui.SamplePrint.IsEnabled=$false;$ui.SampleImage.Source=$null;$ui.SamplePreviewStatus.Text='';
+    $ui.SamplePreview.IsEnabled=$false;$ui.SamplePrint.IsEnabled=$false;$ui.SampleImage.Source=$null;$ui.SamplePreviewStatus.Text='';$ui.SampleWarning.Text='';
     try{
         $file=Get-SelectedSamplePath
         if(-not $file){$ui.SampleInfo.Text='Musterdatei fehlt. Bitte lokalen PDF-Ordner auswählen.';return}
@@ -334,11 +368,13 @@ function Update-SampleInfo {
         }
         $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmass (Sandbox-Test): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
-        try{$ui.SampleImage.Source=Get-SamplePdfPreview $file}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
+        try{$ui.SampleImage.Source=Get-SamplePdfPreview $file;Update-SampleZoom;Update-SamplePaperWarning}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
 $ui.SampleFolder.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\SandboxLabelSamples'
 if(-not $SmokeTest -and (Test-Path -LiteralPath $script:sampleFolderSetting)){try{$ui.SampleFolder.Text=[IO.File]::ReadAllText($script:sampleFolderSetting).Trim()}catch{}}
+$ui.SampleZoom.ItemsSource=@('Einpassen','100%','150%','200%');$ui.SampleZoom.SelectedIndex=0;$ui.SampleZoom.Add_SelectionChanged({Update-SampleZoom})
+$ui.SamplePaper.Add_SelectionChanged({Update-SamplePaperWarning})
 $ui.SampleProduct.ItemsSource=@($script:sampleProducts.Keys)
 $ui.SamplePrinter.ItemsSource=$printers
 $ui.SamplePaper.ItemsSource=@('Original');$ui.SamplePaper.SelectedIndex=0
@@ -348,10 +384,12 @@ $ui.SampleProduct.Add_SelectionChanged({
     $p=$script:sampleProducts[[string]$ui.SampleProduct.SelectedItem]
     $ui.SampleFormat.ItemsSource=@(foreach($code in (Get-SampleFormatCodes $p)){
         $name=switch($code){'DE'{'Retoure DE (A4)'};'DE_QR'{'Mobiler QR-Code (PDF)'};default{(Get-DhlLabelFormats|Where-Object Code -eq $code).Name}}
-        $item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$code;$item.Content="$code | $name";$item.ToolTip=$item.Content;$item
+        $item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$code;$short=switch -Regex ($code){'^A4$'{'A4 Normalpapier';break};'700-oz$'{'A5 ohne Zusatz';break};'700$'{'A5 mit Zusatz';break};'300-oz$'{'A5 kompakt ohne Zusatz';break};'300$'{'A5 kompakt';break};'710$'{'Laser schmal';break};'6[01]0$'{'Thermo lang';break};'4[01]0$'{'Thermo kompakt';break};default{$name}}
+        $item.Content="$code | $short";$item.ToolTip=$name;$item
     })
     Set-SampleProfile
     $ui.SampleFormat.SelectedIndex=0
+    Set-SampleDefaultFormat
     Update-SampleInfo
 })
 $ui.SampleFormat.Add_SelectionChanged({Update-SampleInfo})
@@ -375,6 +413,8 @@ $ui.SamplePrint.Add_Click({
         $f=Get-SelectedSamplePath;if(-not $f){throw 'Musterdatei fehlt.'}
         $p=[string]$ui.SamplePrinter.SelectedItem;if(-not $p){throw 'Drucker auswählen.'}
         $paper=[string]$ui.SamplePaper.SelectedItem
+        Update-SamplePaperWarning
+        if($ui.SampleWarning.Text){if([Windows.MessageBox]::Show($ui.SampleWarning.Text+ " Trotzdem Testdruck fortsetzen?", "Papierformat", "YesNo", "Warning") -ne "Yes"){return}}
         if([Windows.MessageBox]::Show("Sandbox-Muster an $p ($paper) senden? Keine Versandbuchung.",'Muster-Testdruck','YesNo','Question') -ne 'Yes'){return}
         $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-SampleTest-'+[guid]::NewGuid().ToString('N'))
         [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedItem.Tag))
@@ -661,5 +701,6 @@ $ui.AutoRefresh.Add_Unchecked({$timer.Stop()})
 $window.Add_Closed({$timer.Stop()})
 if($SmokeTest){foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
 Set-SampleProfile
+Set-SampleDefaultFormat
 Refresh-Summary
 [void]$window.ShowDialog()
