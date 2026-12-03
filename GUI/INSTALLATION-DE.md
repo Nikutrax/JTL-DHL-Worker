@@ -26,7 +26,7 @@ Die neue Aufgabenverwaltung ist ausschließlich für Diagnosezwecke im Sandbox-M
 - Vorschau prüfen; DHL-Zugangsdaten sind für die Diagnose nicht erforderlich. Die Vorschau erscheint in einem eigenen scrollbaren Bereich.
 - Registrieren (deaktiviert): Windows-Kennwort ausschließlich im lokalen Dialog eingeben.
 - Aktivieren: der Startup-Trigger und der minütliche Watchdog können die Diagnose starten.
-- Starten: sofortige Startanforderung. Status aktualisieren zeigt die Aufgabenliste mit deutschen Statusmeldungen, Datum und Rückgabecode. Schaltflächen werden abhängig vom erkannten Aufgabenstatus freigegeben.
+- Starten: sofortige Startanforderung. Status aktualisieren zeigt die Aufgabenliste mit deutschen Statusmeldungen, Datum und Rückgabecode. In Beta5 ist die optionale automatische Aktualisierung alle zehn Sekunden auf der Systemseite vorgesehen. Schaltflächen werden abhängig vom erkannten Aufgabenstatus freigegeben.
 - Stoppen + deaktivieren: verhindert erneute Watchdog-Auslösung.
 - Die GUI verwaltet nur die eindeutig zu dieser Installation und ausgewählten JSON-Datei passende Diagnoseaufgabe. Bestehende Aufgaben werden nicht überschrieben.
 - Diagnoseprotokoll lesen zeigt die letzten 30 Zeilen des aktuell angemeldeten Windows-Kontos; bei abweichendem Ausführungskonto dessen Protokoll separat prüfen.
@@ -43,4 +43,4 @@ Für öffentliche Dokumentation nur neutrale Beispieldaten verwenden: Installati
 
 ## Teststand
 
-Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Der grundlegende Diagnose-Funktionszyklus wurde mit Beta3 unter Windows erfolgreich getestet. Die anschließende optische und ergonomische Überarbeitung ist noch nicht abgenommen. Einzelplatzinstallation, echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen.
+Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Der grundlegende Diagnose-Funktionszyklus wurde mit Beta3 unter Windows erfolgreich getestet. Beta4 wurde in Light und Dark Mode erfolgreich getestet. Beta5 behebt die dabei aufgefallenen Darstellungs- und Sprachprobleme; diese Änderungen sind noch nicht unter Windows abgenommen. Einzelplatzinstallation, echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen.
