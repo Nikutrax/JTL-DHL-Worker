@@ -12,7 +12,7 @@ Entwicklungszweig, keine Produktionsfreigabe. Stabiles Release bleibt unverände
 
 1. ZIP des Entwicklungszweigs entpacken; Start-Setup.vbs öffnen (Start-Setup.cmd als Diagnosealternative).
 2. Rolle und separate Programm-/Datenordner auswählen, Vorschau prüfen.
-3. Testinstallation bestätigen. Vorhandene Installationen werden nicht überschrieben.
+3. Installation bestätigen. Vorhandene Installationen werden nicht überschrieben.
 4. In JTL / Pfade den gesperrten JSON-Entwurf laden. Standardpfade werden automatisch erkannt; individuelle Pfade bleiben im Expertenmodus erhalten.
 5. Erreichbarkeit und Schreibrechte prüfen. Die GUI prüft das aktuell angemeldete Konto, nicht automatisch das Aufgaben-Ausführungskonto.
 6. Unter Versanddienstleister DHL-PDF-Format und unter Druckprofilen Windows-Papierformat separat festlegen.
@@ -43,4 +43,4 @@ Für öffentliche Dokumentation nur neutrale Beispieldaten verwenden: Installati
 
 ## Teststand
 
-Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Der grundlegende Diagnose-Funktionszyklus wurde mit Beta3 unter Windows erfolgreich getestet. Beta4 wurde in Light und Dark Mode erfolgreich getestet. Beta5 behebt die dabei aufgefallenen Darstellungs- und Sprachprobleme; diese Änderungen sind noch nicht unter Windows abgenommen. Einzelplatzinstallation, echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen.
+Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Der grundlegende Diagnose-Funktionszyklus wurde mit Beta3 unter Windows erfolgreich getestet. Beta4 wurde in Light und Dark Mode erfolgreich getestet. Beta5: deutsche Meldungen, UTF-8-Kennwortdialog, automatische Statusaktualisierung und Diagnosezyklus unter Windows bestätigt. Einzelplatzinstallation ist implementiert; auf ausdrücklichen Wunsch kein zusätzlicher Einzelplatz-Praxistest. Echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen. Standard-Programmpfad ist jetzt %LOCALAPPDATA%/Programs/JTL-Shipping-Worker, Standard-Datenpfad %LOCALAPPDATA%/JTL-Shipping-Worker/Data. Keine automatische Migration vorhandener Installationen.
