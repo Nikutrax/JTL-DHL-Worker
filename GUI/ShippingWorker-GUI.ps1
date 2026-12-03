@@ -118,7 +118,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 </DataGrid.Columns></DataGrid>
 <WrapPanel Margin="0,8"><Button x:Name="ServerLogRead" Content="Diagnoseprotokoll lesen" Margin="0,0,5,4"/><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" Margin="0,0,5,4"/></WrapPanel>
 <TextBox x:Name="ServerLog" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto"/>
-<WrapPanel Margin="0,8"><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" Margin="0,0,5,4"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen"/></WrapPanel><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/>
+<WrapPanel Margin="0,8"><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" Height="36" VerticalAlignment="Top" Margin="0,0,5,0"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen" Height="36" VerticalAlignment="Top" Margin="0"/></WrapPanel><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/>
 </StackPanel></ScrollViewer></TabItem>
 </TabControl></DockPanel></Window>
 '@
