@@ -69,7 +69,15 @@ function Export-GuiTrackingReview {
 function Get-GuiWorkerTasks {
     foreach($t in @(Get-ScheduledTask -ErrorAction Stop|Where-Object {$_.TaskName -match '^(NikuTRAX-DHL-|JTL-Shipping-)' })){
         $info=Get-ScheduledTaskInfo -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue
-        [pscustomobject]@{Name=$t.TaskName;Pfad=$t.TaskPath;Status=[string]$t.State;Konto=[string]$t.Principal.UserId;LetzterStart=if($info){$info.LastRunTime}else{$null};LetzterCode=if($info){$info.LastTaskResult}else{$null}}
+        $status=switch([string]$t.State){'Disabled'{'Deaktiviert'} 'Ready'{'Bereit'} 'Running'{'Läuft'} 'Queued'{'Wartend'} default{[string]$t.State}}
+        $date='Unbekannt';$result='Unbekannt'
+        if($info){
+            $code=[long]$info.LastTaskResult
+            $date=if($code -eq 267011 -or $info.LastRunTime.Year -lt 2000){'Noch nie gestartet'}else{$info.LastRunTime.ToString('dd.MM.yyyy HH:mm:ss')}
+            $result=switch($code){0{'Erfolgreich'} 267009{'Wird ausgeführt'} 267010{'Deaktiviert'} 267011{'Noch nie gestartet'} 267014{'Beendet'} 4294967295{'Prozessabbruch'} 2147946720{'Instanz läuft bereits'} default{'Code '+$code}}
+            $result+=' (0x{0:X8})' -f ($code -band 4294967295L)
+        }
+        [pscustomobject]@{Name=$t.TaskName;Pfad=$t.TaskPath;Status=$status;Konto=[string]$t.Principal.UserId;LetzterStart=$date;LetzterCode=$result}
     }
 }
 function Get-GuiWorkerProcesses {
