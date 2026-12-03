@@ -72,8 +72,8 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
-</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="QueueLabel" Content="PDF in Druckwarteschlange" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
-<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
+</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="RecoverPrint" Content="Druckübergabe wiederherstellen" Margin="6,0"/><Button x:Name="QueueLabel" Content="Neuen Nachdruck vormerken" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
+<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
 </DockPanel></TabItem>
 <TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
 <TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
@@ -82,7 +82,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -381,6 +381,27 @@ $ui.QueueSubmit.Add_Click({
         }
     }catch{$ui.Message.Text='Druckuebergabe nicht moeglich. Renderer und Warteschlange pruefen.'}
 })
+$ui.RecoverPrint.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row -or $row.Umgebung -cne 'Production' -or $row.Carrier -cne 'DHL' -or $row.Produkt -cne 'V01PAK' -or $row.Status -cne 'CSV_PUBLISHED_UNCONFIRMED' -or $row.Paket -cnotmatch '^P[1-9][0-9]*$'){throw 'Keine geeignete abgeschlossene DHL-Buchung ausgewaehlt.'}
+        $q=Get-QueueSelection
+        if(-not $ui.SharedQueue.IsChecked){throw 'Zentrale Warteschlange erforderlich.'}
+        $cfg=$script:config
+        if(-not $cfg.PSObject.Properties['SharedPrintEnabled'] -or $cfg.SharedPrintEnabled -isnot [bool] -or -not $cfg.SharedPrintEnabled){throw 'Geladene Server-Konfiguration hat keine freigegebene automatische Druckroute.'}
+        if($cfg.SharedPrintQueuePath -ine $q.Path -or $cfg.StatePath -ine $boxes.StatePath.Text -or $cfg.LabelPath -ine $boxes.LabelPath.Text){throw 'Geladene Server-Pfade und GUI muessen uebereinstimmen.'}
+        $stateFile=Join-Path (Join-Path $cfg.StatePath 'Production') ($row.Paket+'.json')
+        $state=Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8|ConvertFrom-Json
+        if($state.paketRef -cne $row.Paket -or $state.tracking -cne $row.Tracking){throw 'Sendungsidentitaet geaendert.'}
+        [void](Get-GuiReprintFile -Row $row -LabelRoot $cfg.LabelPath)
+        if([Windows.MessageBox]::Show("Druckuebergabe fuer $($row.Paket) wiederherstellen? Fehlender Auftrag kann sofort gedruckt werden. Bestehende Auftraege werden nicht erneut freigegeben. Keine Neubuchung.",'Druck-Recovery','YesNo','Question') -ne 'Yes'){return}
+        Import-Module (Join-Path $PSScriptRoot 'WorkerPrintBridge.psm1') -Force
+        $id=Publish-WorkerPrintJob -Config $cfg -State $state
+        if(-not $id){throw 'Keine passende automatische Druckroute.'}
+        Show-Shipments
+        $ui.Message.Text="Druckauftrag vorhanden oder erstellt: $id. Kein physischer Drucknachweis."
+    }catch{$ui.Message.Text="Wiederherstellung nicht ausgefuehrt: $($_.Exception.Message)"}
+})
 $ui.QueueLabel.Add_Click({
     try{
         Set-QueueSelection
@@ -406,6 +427,15 @@ $script:shipmentRows=@()
 function Show-Shipments([switch]$Review){
     try{
         $script:shipmentRows=@(Get-GuiShipments -StatePath $boxes.StatePath.Text -Environment $script:config.Environment)
+        $queueJobs=@();$available=$false
+        try{
+            $q=Get-QueueSelection
+            if(Test-Path -LiteralPath $q.Path -PathType Container){
+                $queueJobs=@(Get-PrintQueue -QueuePath $q.Path)
+                $available=$true
+            }
+        }catch{}
+        $script:shipmentRows=@(Add-GuiPrintStatus -Rows $script:shipmentRows -Jobs $queueJobs -QueueAvailable $available)
         $stats=Get-GuiStatistics -Rows $script:shipmentRows
         $ui.Statistics.Text="Heute: $($stats.Today) | Woche: $($stats.Week) | Monat: $($stats.Month) (CSV bereitgestellt, Buchungsdatum) | Unbestätigt: $($stats.Unconfirmed) | Prüfen: $($stats.Review)"
         $rows=$script:shipmentRows
