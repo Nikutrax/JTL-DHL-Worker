@@ -741,10 +741,15 @@ $ui.ServerAccount.Text=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 $script:serverTaskName='JTL-Shipping-Server-Sandbox-Diagnostic'
 $script:serverInstaller=Join-Path $PSScriptRoot 'Install-ServerWorkerTask.ps1'
 function Get-OwnedDiagnosticTask {
-    $task=Get-ScheduledTask -TaskName $script:serverTaskName -TaskPath '\' -ErrorAction Stop
+    param($Task)
+    $task=if($PSBoundParameters.ContainsKey('Task')){$Task}else{Get-ScheduledTask -TaskName $script:serverTaskName -TaskPath '\' -ErrorAction Stop}
+    if(-not $task -or $task.TaskName -ne $script:serverTaskName -or $task.TaskPath -ne '\'){throw 'Diagnoseaufgabe nicht eindeutig.'}
     $expected='-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $PSScriptRoot 'Invoke-ServerDiagnostic.ps1')+'" -ConfigPath "'+$ui.ServerConfig.Text+'"'
     $actions=@($task.Actions)
     if($actions.Count -ne 1 -or $actions[0].Arguments -cne $expected -or $actions[0].Execute -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -or $actions[0].WorkingDirectory -ine $repo -or $task.Principal.LogonType -ne 'Password' -or $task.Principal.RunLevel -ne 'Limited'){throw 'Aufgabe gehoert nicht eindeutig zu dieser Installation und JSON-Datei.'}
+    $expectedSid=([Security.Principal.NTAccount]::new($ui.ServerAccount.Text)).Translate([Security.Principal.SecurityIdentifier]).Value
+    $actualSid=([Security.Principal.NTAccount]::new([string]$task.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
+    if($expectedSid -ne $actualSid){throw 'Ausführungskonto stimmt nicht überein.'}
     return $task
 }
 function Assert-ServerAdmin {
@@ -752,6 +757,7 @@ function Assert-ServerAdmin {
 }
 
 function Update-ServerButtons {
+    param([AllowEmptyCollection()][object[]]$Tasks)
     $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $hasConfig= -not [string]::IsNullOrWhiteSpace($ui.ServerConfig.Text)
     $hasAccount= -not [string]::IsNullOrWhiteSpace($ui.ServerAccount.Text)
@@ -762,13 +768,11 @@ function Update-ServerButtons {
     $ui.ServerStop.IsEnabled=$false
     if(-not $admin -or -not $hasConfig -or -not $hasAccount){return}
     try{
-        $all=@(Get-ScheduledTask -ErrorAction Stop | Where-Object {$_.TaskName -eq $script:serverTaskName})
+        if(-not $PSBoundParameters.ContainsKey('Tasks')){$Tasks=@(Get-ScheduledTask -ErrorAction Stop)}
+        $all=@($Tasks | Where-Object {$_.TaskName -eq $script:serverTaskName})
         if($all.Count -eq 0){$ui.ServerRegister.IsEnabled=$true;return}
         if($all.Count -ne 1){return}
-        $task=Get-OwnedDiagnosticTask
-        $expectedSid=([Security.Principal.NTAccount]::new($ui.ServerAccount.Text)).Translate([Security.Principal.SecurityIdentifier]).Value
-        $actualSid=([Security.Principal.NTAccount]::new([string]$task.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
-        if($expectedSid -ne $actualSid){return}
+        $task=Get-OwnedDiagnosticTask -Task $all[0]
         $ui.ServerEnable.IsEnabled=($task.State -eq 'Disabled')
         $ui.ServerStart.IsEnabled=($task.State -eq 'Ready')
         $ui.ServerStop.IsEnabled=($task.State -ne 'Disabled')
@@ -803,7 +807,7 @@ $ui.ServerRegister.Add_Click({
         & $script:serverInstaller -ConfigPath $ui.ServerConfig.Text -RunAsUser $ui.ServerAccount.Text -TaskName $script:serverTaskName -Apply | Out-Null
         $task=Get-OwnedDiagnosticTask
         $ui.ServerStatus.Text='Registriert: deaktiviert.';$ui.ServerPreview.Visibility='Collapsed'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
+        Refresh-ServerStatus
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerEnable.Add_Click({
@@ -813,7 +817,7 @@ $ui.ServerEnable.Add_Click({
         if([Windows.MessageBox]::Show('Diagnose aktivieren? Der Watchdog kann sie automatisch starten. Keine Versandbuchung.','Server-Diagnose','YesNo','Question') -ne 'Yes'){return}
         Enable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
         $ui.ServerStatus.Text='Diagnose aktiviert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
+        Refresh-ServerStatus
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerStart.Add_Click({
@@ -823,7 +827,7 @@ $ui.ServerStart.Add_Click({
         if($task.State -ne 'Ready'){throw 'Diagnose ist nicht im Status Bereit. Bitte Status aktualisieren.'}
         Start-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
         $ui.ServerStatus.Text='Diagnosestart angefordert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
+        Refresh-ServerStatus
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 $ui.ServerStop.Add_Click({
@@ -833,14 +837,15 @@ $ui.ServerStop.Add_Click({
         Disable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
         Stop-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
         $ui.ServerStatus.Text='Diagnose deaktiviert; Stopp angefordert.'
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks);Update-ServerButtons
+        Refresh-ServerStatus
     }catch{$ui.ServerStatus.Text=$_.Exception.Message}
 })
 
 function Refresh-ServerStatus {
     try{
-        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks)
-        Update-ServerButtons
+        $tasks=@(Get-ScheduledTask -ErrorAction Stop)
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks -Tasks $tasks)
+        Update-ServerButtons -Tasks $tasks
     }catch{
         $ui.TaskGrid.ItemsSource=@()
         $ui.Message.Text='Aufgabenstatus nicht lesbar.'
