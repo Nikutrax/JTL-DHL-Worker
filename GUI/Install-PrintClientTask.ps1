@@ -12,9 +12,9 @@ $renderer=Get-Item -LiteralPath $cfg.Renderer
 if($renderer.PSIsContainer -or $renderer.Name -ine 'SumatraPDF.exe'){throw 'Invalid renderer.'}
 $script=Join-Path $PSScriptRoot 'Invoke-PrintAgent.ps1'
 foreach($arg in @($script,$cfg.QueuePath,$cfg.Renderer)){if($arg -match '["\r\n]' -or $arg.EndsWith('\')){throw 'Invalid argument.'}}
-$argsLine='-NoProfile -WindowStyle Hidden -File "'+$script+'" -Watch -Submit -QueuePath "'+$cfg.QueuePath+'" -Client "'+$cfg.Client+'" -SumatraPath "'+$cfg.Renderer+'"'
+$argsLine='-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$script+'" -Watch -Submit -QueuePath "'+$cfg.QueuePath+'" -Client "'+$cfg.Client+'" -SumatraPath "'+$cfg.Renderer+'"'
 $user=[Security.Principal.WindowsIdentity]::GetCurrent().Name
-$action=New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsLine
+$action=New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $argsLine -WorkingDirectory $PSScriptRoot
 $trigger=New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([timespan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
