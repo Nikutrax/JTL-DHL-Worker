@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding(SupportsShouldProcess=$true)]
-param([string]$Destination=(Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.18-Test'),[switch]$Apply,[switch]$Shortcuts)
+param([string]$Destination=(Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker'),[switch]$Apply,[switch]$Shortcuts)
 $ErrorActionPreference='Stop'
 $source=$PSScriptRoot
 $target=[IO.Path]::GetFullPath($Destination).TrimEnd('\')
@@ -16,7 +16,7 @@ foreach($rel in $files){
 }
 [pscustomobject]@{Destination=$target;Files=$files.Count;Shortcuts=[bool]$Shortcuts;Apply=[bool]$Apply}
 if(-not $Apply){return}
-if(-not $PSCmdlet.ShouldProcess($target,'Install new test program directory')){return}
+if(-not $PSCmdlet.ShouldProcess($target,'Install new program directory')){return}
 $parent=[IO.Path]::GetDirectoryName($target)
 $p=$parent
 while($p){
@@ -35,7 +35,7 @@ try{
     & (Join-Path $stage 'New-ShippingIcon.ps1') -Path (Join-Path $stage 'ShippingWorker.ico')
     $files+= 'ShippingWorker.ico'
     $manifest=[ordered]@{
-        Product='JTL-Shipping-Worker';Channel='v1.18-Test';Root=$target
+        Product='JTL-Shipping-Worker';Channel='v1.18-Beta';Root=$target
         InstalledUtc=[datetime]::UtcNow.ToString('o')
         Files=@(foreach($rel in $files){
             [pscustomobject]@{Path=$rel;Hash=(Get-FileHash -LiteralPath (Join-Path $stage $rel) -Algorithm SHA256).Hash}
@@ -58,4 +58,4 @@ if($Shortcuts){
         $s.Save()
     }
 }
-Write-Host "Test program installed: $target. No worker or task started."
+Write-Host "Program installed: $target. No worker or task started."
