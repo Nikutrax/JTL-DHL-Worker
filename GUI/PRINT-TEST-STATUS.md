@@ -40,7 +40,8 @@ Stand: 03.12.2026
 - Aktualisierter Assistent erkennt bestehende Installation und SumatraPDF; Überschreiben gesperrt.
 - Wartung: Integritätsprüfung ohne fehlende oder veränderte Dateien, paralleles Update in neuen Beta-Ordner mit 27 Quelldateien erfolgreich.
 - Anwender bestätigte fensterlosen GUI-Start, deutsche Skalierungsbezeichnungen, gespeicherten Dark Mode sowie erhaltene Muster- und Druckerprofile.
-- Neue Aktivierungsfunktion für Desktop-/Startmenü-Verknüpfungen implementiert, Windows-Test und Symbolprüfung noch offen. Keine automatische Worker-Aufgaben-Umschaltung.
+- Aktivierung beider Verknüpfungen erfolgreich: Integritätsprüfung beider Installationen, Sicherung der alten Links, neue Desktop-/Startmenü-Verknüpfungen ohne Test-Zusatz. Desktop-Symbol und fensterloser Doppelklick-Start mit gespeichertem Dark Mode vom Anwender bestätigt. Keine automatische Worker-Aufgaben-Umschaltung.
+- Fenster-Icon und fensterloser Setup-Launcher ergänzt; Windows-Test dieser Änderungen sowie reversible Stilllegung noch offen.
 
 ## Offen
 
