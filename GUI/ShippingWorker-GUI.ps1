@@ -263,7 +263,17 @@ function Update-SampleInfo {
         if(-not $file){$ui.SampleInfo.Text='Musterdatei fehlt. Bitte lokalen PDF-Ordner auswählen.';return}
         $stream=[IO.File]::OpenRead($file)
         try{$header=New-Object byte[] 5;if($stream.Read($header,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($header) -cne '%PDF-'){throw 'Ungültiger PDF-Dateikopf.'}}finally{$stream.Dispose()}
-        $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
+        $format=[string]$ui.SampleFormat.SelectedItem
+        $dimensions=switch -Regex ($format){
+            '^A4$|^DE_QR$'{'297 x 210 mm';break}
+            '^DE$'{'210 x 297 mm';break}
+            '^910-300-(700|300)(-oz)?$'{'148.5 x 210 mm';break}
+            '^910-300-710$'{'105 x 203 mm';break}
+            '^910-300-6(00|10)$'{'99 x 200 mm';break}
+            '^910-300-4(00|10)$'{'100 x 149 mm';break}
+            '^100x70mm$'{if([string]$ui.SampleProduct.SelectedItem -eq 'DHL Warenpost International'){'99 x 70 mm'}else{'100 x 70 mm'};break}
+        }
+        $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmass (Sandbox-Test): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
@@ -283,7 +293,7 @@ $ui.SampleFormat.Add_SelectionChanged({Update-SampleInfo})
 $ui.SampleFolder.Add_TextChanged({Update-SampleInfo})
 $ui.SampleBrowse.Add_Click({
     $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='PDF (*.pdf)|*.pdf'
-    if($d.ShowDialog() -eq $true){$ui.SampleFolder.Text=Split-Path -LiteralPath $d.FileName -Parent}
+    if($d.ShowDialog() -eq $true){$ui.SampleFolder.Text=[IO.Path]::GetDirectoryName($d.FileName)}
 })
 $ui.SamplePrinter.Add_SelectionChanged({
     try{
