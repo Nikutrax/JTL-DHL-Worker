@@ -106,4 +106,21 @@ function New-GuiServerPrintPlan {
     }
 }
 
-Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan
+function Get-DhlLabelFormats {
+    # API identifiers, not Windows media names. Aliases with identical dimensions
+    # are kept separate; actual carrier/product acceptance requires validation.
+    [pscustomobject]@{Code='';Name='DHL-Kontostandard'}
+    [pscustomobject]@{Code='A4';Name='Laserdruck A4 Normalpapier'}
+    [pscustomobject]@{Code='910-300-700';Name='Laserdruck 105 x 205 mm / A5 (910-300-700)'}
+    [pscustomobject]@{Code='910-300-700-oz';Name='Laserdruck 105 x 205 mm / A5 ohne Zusatzetiketten'}
+    [pscustomobject]@{Code='910-300-300';Name='Laserdruck 105 x 148 mm / A5 (910-300-300)'}
+    [pscustomobject]@{Code='910-300-300-oz';Name='Laserdruck 105 x 148 mm / A5 ohne Zusatzetiketten'}
+    [pscustomobject]@{Code='910-300-710';Name='Laserdruck 105 x 208 mm (910-300-710)'}
+    [pscustomobject]@{Code='910-300-600';Name='Thermodruck 103 x 199 mm (910-300-600)'}
+    [pscustomobject]@{Code='910-300-610';Name='Formatvariante 910-300-610 (API-Pilot)'}
+    [pscustomobject]@{Code='910-300-400';Name='Thermodruck 103 x 150 mm (910-300-400)'}
+    [pscustomobject]@{Code='910-300-410';Name='Thermodruck 103 x 150 mm (910-300-410)'}
+    [pscustomobject]@{Code='100x70mm';Name='100 x 70 mm (nur geeignete Versandprodukte)'}
+}
+
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan,Get-DhlLabelFormats
