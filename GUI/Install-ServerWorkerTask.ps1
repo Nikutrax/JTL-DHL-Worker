@@ -17,9 +17,6 @@ foreach($flag in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEna
     $prop=$c.PSObject.Properties[$flag]
     if(-not $prop -or $prop.Value -isnot [bool] -or $prop.Value){throw "Required locked flag: $flag"}
 }
-foreach($key in @('ApiKey','ApiSecret','Username','Password')){
-    if(-not $c.PSObject.Properties[$key] -or [string]::IsNullOrWhiteSpace([string]$c.$key) -or $c.$key -like 'HIER_*'){Write-Warning "Sandbox credential not configured: $key"}
-}
 if(-not (Test-Path -LiteralPath $worker -PathType Leaf)){throw 'Worker not found.'}
 $sid=([Security.Principal.NTAccount]::new($RunAsUser)).Translate([Security.Principal.SecurityIdentifier]).Value
 if($sid -in @('S-1-5-18','S-1-5-19','S-1-5-20')){throw 'Use a dedicated named Windows account, not a built-in service account.'}
@@ -28,7 +25,7 @@ if(Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue){throw 'T
 if(-not $Apply){return}
 if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator required.'}
 if(-not $PSCmdlet.ShouldProcess($TaskName,'Register disabled sandbox task')){return}
-$cred=Get-Credential -UserName $RunAsUser -Message 'Windows account password for Task Scheduler (not DHL credentials)'
+$cred=Get-Credential -UserName $RunAsUser -Message 'Windows-Kennwort für die Aufgabenplanung (keine DHL-Zugangsdaten)'
 if(-not $cred){throw 'Credential entry cancelled.'}
 if(([Security.Principal.NTAccount]::new($cred.UserName)).Translate([Security.Principal.SecurityIdentifier]).Value -ne $sid){throw 'Account mismatch.'}
 $action=New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$worker+'" -ConfigPath "'+$config+'"') -WorkingDirectory $root
@@ -37,4 +34,4 @@ $settings=New-ScheduledTaskSettingsSet -Disable -RestartCount 999 -RestartInterv
 try{
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings -User $cred.UserName -Password ($cred.GetNetworkCredential().Password) -RunLevel Limited -ErrorAction Stop
 }finally{$cred=$null}
-Write-Host 'Task registered disabled. No worker started. Diagnostic only; no shipping or API calls.'
+Write-Host 'Aufgabe deaktiviert registriert. Keine Versandbuchung und keine API-Aufrufe.'
