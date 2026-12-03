@@ -77,16 +77,16 @@ $repo=Split-Path $PSScriptRoot -Parent
 <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
 <StackPanel Grid.Column="0" Margin="0,0,12,0">
 <TextBlock Text="Versandprodukt"/><ComboBox x:Name="SampleProduct"/>
-<TextBlock Text="Etikettenformat" Margin="0,5,0,0"/><ComboBox x:Name="SampleFormat" DisplayMemberPath="Name" SelectedValuePath="Code"/>
+<TextBlock Text="Etikettenformat" Margin="0,5,0,0"/><ComboBox x:Name="SampleFormat"/>
 <TextBlock x:Name="SampleInfo" TextWrapping="Wrap" Margin="0,4"/>
 <TextBlock Text="Drucker"/><ComboBox x:Name="SamplePrinter"/>
 <TextBlock Text="Windows-Papierformat"/><ComboBox x:Name="SamplePaper"/>
 <TextBlock Text="Papierzufuhr"/><ComboBox x:Name="SampleSource"/>
-<TextBlock Text="Skalierung"/><ComboBox x:Name="SampleScale" DisplayMemberPath="Name" SelectedValuePath="Code"/>
+<TextBlock Text="Skalierung"/><ComboBox x:Name="SampleScale"/>
 <WrapPanel Margin="0,8"><Button x:Name="SamplePrint" Content="Muster-Testdruck" Margin="0,0,5,4"/><Button x:Name="SamplePreview" Content="PDF öffnen" Margin="0,0,0,4"/></WrapPanel>
 <TextBlock x:Name="SampleStatus" TextWrapping="Wrap"/>
 </StackPanel>
-<Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="8"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Etikettenvorschau" FontWeight="SemiBold" Margin="0,0,0,4"/><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Bottom" TextWrapping="Wrap"/><Image x:Name="SampleImage" Stretch="Uniform" MaxHeight="390" MinHeight="180"/></DockPanel></Border>
+<Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="8"><DockPanel><TextBlock DockPanel.Dock="Top" Text="Etikettenvorschau" FontWeight="SemiBold" Margin="0,0,0,4"/><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="12"/><Image x:Name="SampleImage" Stretch="Uniform" MaxHeight="300" MinHeight="120"/></DockPanel></Border>
 </Grid></Grid></ScrollViewer></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
@@ -266,7 +266,7 @@ function Set-SampleProfile {
         $ui.SamplePrinter.SelectedItem=$r.Printer.SelectedItem
         if($ui.SamplePaper.Items.Contains($r.Format.SelectedItem)){$ui.SamplePaper.SelectedItem=$r.Format.SelectedItem}
         if($ui.SampleSource.Items.Contains($r.Source.SelectedItem)){$ui.SampleSource.SelectedItem=$r.Source.SelectedItem}
-        if($r.Scale.SelectedItem){$ui.SampleScale.SelectedValue=[string]$r.Scale.SelectedItem}
+        if($r.Scale.SelectedItem){foreach($item in $ui.SampleScale.Items){if($item.Tag -eq [string]$r.Scale.SelectedItem){$ui.SampleScale.SelectedItem=$item;break}}}
     }
 }
 function Save-SampleFolder {
@@ -277,7 +277,7 @@ function Save-SampleFolder {
 }
 function Get-SelectedSamplePath {
     $product=$script:sampleProducts[[string]$ui.SampleProduct.SelectedItem]
-    $format=[string]$ui.SampleFormat.SelectedValue
+    $format=[string]$ui.SampleFormat.SelectedItem.Tag
     if(-not $product -or -not $format){return}
     if($product -eq 'RETOURE'){
         if($format -notin @('DE','DE_QR')){return}
@@ -295,7 +295,7 @@ function Get-SamplePdfPreview([string]$Path) {
     $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
     $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
     $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
-    $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation'+[char]96+'1'})[0]
+    $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
     $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
     $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath($Path))))
     $file=$task.GetAwaiter().GetResult()
@@ -306,7 +306,7 @@ function Get-SamplePdfPreview([string]$Path) {
     $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
     try{
         $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=900
-        $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));$task.GetAwaiter().GetResult()
+        $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
         $stream.Seek(0)
         $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
         try{
@@ -322,7 +322,7 @@ function Update-SampleInfo {
         if(-not $file){$ui.SampleInfo.Text='Musterdatei fehlt. Bitte lokalen PDF-Ordner auswählen.';return}
         $stream=[IO.File]::OpenRead($file)
         try{$header=New-Object byte[] 5;if($stream.Read($header,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($header) -cne '%PDF-'){throw 'Ungültiger PDF-Dateikopf.'}}finally{$stream.Dispose()}
-        $format=[string]$ui.SampleFormat.SelectedValue
+        $format=[string]$ui.SampleFormat.SelectedItem.Tag
         $dimensions=switch -Regex ($format){
             '^A4$|^DE_QR$'{'297 x 210 mm';break}
             '^DE$'{'210 x 297 mm';break}
@@ -334,7 +334,7 @@ function Update-SampleInfo {
         }
         $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmass (Sandbox-Test): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
-        try{$ui.SampleImage.Source=Get-SamplePdfPreview $file}catch{$ui.SamplePreviewStatus.Text='Interne Vorschau nicht verfügbar. PDF öffnen verwenden.'}
+        try{$ui.SampleImage.Source=Get-SamplePdfPreview $file}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
 $ui.SampleFolder.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\SandboxLabelSamples'
@@ -343,12 +343,12 @@ $ui.SampleProduct.ItemsSource=@($script:sampleProducts.Keys)
 $ui.SamplePrinter.ItemsSource=$printers
 $ui.SamplePaper.ItemsSource=@('Original');$ui.SamplePaper.SelectedIndex=0
 $ui.SampleSource.ItemsSource=@('Default');$ui.SampleSource.SelectedIndex=0
-$ui.SampleScale.ItemsSource=@([pscustomobject]@{Code='noscale';Name='Originalgröße (100 %)'},[pscustomobject]@{Code='fit';Name='An Seite anpassen'},[pscustomobject]@{Code='shrink';Name='Nur verkleinern'});$ui.SampleScale.SelectedIndex=0
+$ui.SampleScale.ItemsSource=@(foreach($entry in @(@('noscale','Originalgröße (100 %)'),@('fit','An Seite anpassen'),@('shrink','Nur verkleinern'))){$item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$entry[0];$item.Content=$entry[1];$item});$ui.SampleScale.SelectedIndex=0
 $ui.SampleProduct.Add_SelectionChanged({
     $p=$script:sampleProducts[[string]$ui.SampleProduct.SelectedItem]
     $ui.SampleFormat.ItemsSource=@(foreach($code in (Get-SampleFormatCodes $p)){
         $name=switch($code){'DE'{'Retoure DE (A4)'};'DE_QR'{'Mobiler QR-Code (PDF)'};default{(Get-DhlLabelFormats|Where-Object Code -eq $code).Name}}
-        [pscustomobject]@{Code=$code;Name=("$code | $name")}
+        $item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$code;$item.Content="$code | $name";$item.ToolTip=$item.Content;$item
     })
     Set-SampleProfile
     $ui.SampleFormat.SelectedIndex=0
@@ -377,7 +377,7 @@ $ui.SamplePrint.Add_Click({
         $paper=[string]$ui.SamplePaper.SelectedItem
         if([Windows.MessageBox]::Show("Sandbox-Muster an $p ($paper) senden? Keine Versandbuchung.",'Muster-Testdruck','YesNo','Question') -ne 'Yes'){return}
         $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-SampleTest-'+[guid]::NewGuid().ToString('N'))
-        [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedValue))
+        [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedItem.Tag))
         $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
         $ui.SampleStatus.Text="Status: $($result[0].Status); physischer Druck nicht bestätigt. Lokale Testwarteschlange: $q"
     }catch{$ui.SampleStatus.Text=$_.Exception.Message}
