@@ -150,4 +150,23 @@ function Test-GuiDirectoryAccess {
     }
     return $result
 }
-Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess
+
+function Get-GuiStandardRoot {
+    param([Parameter(Mandatory)]$Config)
+    try{
+        $export=[string]$Config.ExportPath
+        if($export -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)'){return}
+        $root=[IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($export).TrimEnd('\'))
+        $plan=New-GuiShippingLayout -Root $root
+        foreach($key in (Get-GuiPathFields)){
+            $prop=$Config.PSObject.Properties[$key]
+            if(-not $prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)){return}
+            $actual=[string]$prop.Value
+            if($actual -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)'){return}
+            if(-not [string]::Equals([IO.Path]::GetFullPath($actual).TrimEnd('\'),[string]$plan.WorkerPaths.$key,[StringComparison]::OrdinalIgnoreCase)){return}
+        }
+        return $plan.Root
+    }catch{return}
+}
+
+Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
