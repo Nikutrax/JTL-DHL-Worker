@@ -26,6 +26,15 @@ function Publish-WorkerPrintJob {
     if(-not $file.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetDirectoryName($file).TrimEnd('\') -ine $root.TrimEnd('\') -or [IO.Path]::GetFileName($file) -cnotmatch ('_'+[regex]::Escape([string]$State.paketRef)+'\.pdf$')){throw 'Label path not verified.'}
     # No reprint flag: identical shipment reference and PDF hash are deduplicated.
     $reference='DHL-'+$State.paketRef+'-'+$State.tracking
-    New-PrintQueueJob -QueuePath $queue -PdfPath $file -PrinterName ([string]$r.PrinterName) -Reference $reference -Client ([string]$r.Client) -PaperFormat ([string]$r.PaperFormat) -PaperSource ([string]$r.PaperSource) -Scaling ([string]$r.Scaling)
+    # Reuse an existing job for this shipment even if its PDF has changed.
+    # An ambiguous or unreadable queue is not safe for recovery.
+    $existing=@(Get-ChildItem -LiteralPath $queue -Directory -ErrorAction Stop | Where-Object {$_.Name.StartsWith($reference+'-',[StringComparison]::OrdinalIgnoreCase)})
+    if($existing.Count -gt 1){throw 'Multiple matching print jobs; manual review required.'}
+    if($existing.Count -eq 1){
+        $j=Get-Content -LiteralPath (Join-Path $existing[0].FullName 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+        if($j.Reference -cne $reference -or $j.Hash -ine (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash){throw 'Existing job differs; manual review required.'}
+        return $existing[0].Name
+    }
+    New-PrintQueueJob -QueuePath $queue -PdfPath $file -PrinterName ([string]$r.PrinterName) -Reference $reference -StableReference -Client ([string]$r.Client) -PaperFormat ([string]$r.PaperFormat) -PaperSource ([string]$r.PaperSource) -Scaling ([string]$r.Scaling)
 }
 Export-ModuleMember -Function Publish-WorkerPrintJob
