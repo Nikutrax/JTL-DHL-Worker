@@ -41,6 +41,9 @@ function Ensure-Directories {
 }
 
 function Assert-Config {
+    if($script:Config.PSObject.Properties['SharedPrintEnabled'] -and $script:Config.SharedPrintEnabled -eq $true -and $script:Config.AutoPrintPdf){
+        throw 'SharedPrintEnabled and AutoPrintPdf cannot both be enabled.'
+    }
     if ($script:Config.Environment -notin @('Sandbox','Production')) { throw "Environment muss Sandbox oder Production sein." }
 
     if ($script:Config.Environment -eq 'Production') {
@@ -1104,6 +1107,15 @@ function Process-Row {
     $pendingState.importFile = Publish-JtlTrackingCsv $paketRef $tracking
     $pendingState.status = 'CSV_PUBLISHED_UNCONFIRMED'
     Write-CsvPilotState $stateFile $pendingState
+    if(-not $isOtto -and $script:Config.PSObject.Properties['SharedPrintEnabled'] -and $script:Config.SharedPrintEnabled -is [bool] -and $script:Config.SharedPrintEnabled){
+        try {
+            Import-Module (Join-Path $PSScriptRoot 'GUI\WorkerPrintBridge.psm1') -Force
+            $printJob=Publish-WorkerPrintJob -Config $script:Config -State $pendingState
+            if($printJob){Write-Log "Print queue: $printJob"}
+        } catch {
+            Write-Log "Print queue failed; booking and CSV remain valid. Manual label review required: $($_.Exception.Message)" 'WARN'
+        }
+    }
     if ($isOtto -and [bool]$script:Config.AutoPrintPdf) {
         try { Start-Process -FilePath $pendingState.labelPath -Verb Print | Out-Null } catch { Write-Log "OTTO Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
     }
