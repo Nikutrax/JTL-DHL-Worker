@@ -10,7 +10,7 @@ Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 [xml]$xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Entwurf" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Beta" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
 <SolidColorBrush x:Key="Canvas" Color="#F3F6FA"/><SolidColorBrush x:Key="Surface" Color="#FFFFFF"/><SolidColorBrush x:Key="Ink" Color="#17263D"/><SolidColorBrush x:Key="Muted" Color="#526579"/><SolidColorBrush x:Key="Line" Color="#D6DEE8"/><SolidColorBrush x:Key="Accent" Color="#215B97"/>
 <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
@@ -29,7 +29,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <Window.Icon><DrawingImage><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="#172B44" Geometry="M 0,0 L 32,0 32,32 0,32 Z"/><GeometryDrawing Brush="#FFFFFF" Geometry="M 5,10 L 16,5 27,10 27,23 16,28 5,23 Z"/><GeometryDrawing Brush="#215B97" Geometry="M 7,12 L 15,16 15,25 7,21 Z M 17,16 L 25,12 25,21 17,25 Z"/></DrawingGroup></DrawingImage.Drawing></DrawingImage></Window.Icon><DockPanel Margin="18">
 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
 <CheckBox x:Name="DarkMode" Content="Dark Mode" HorizontalAlignment="Right"/><TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
-<TextBlock Text="Community Edition | Entwicklungsstand | Keine Buchung | Testdruck nur nach Freigabe" Foreground="{DynamicResource Muted}"/>
+<TextBlock x:Name="HeaderStatus" Text="Community Edition | v1.18 Beta | Konfiguration: nicht geladen" Foreground="{DynamicResource Muted}"/>
 </StackPanel>
 <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
 <TabControl x:Name="MainTabs" TabStripPlacement="Left">
@@ -102,7 +102,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 '@
 $window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $ui=@{}
-foreach($name in @('Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -429,6 +429,7 @@ function Refresh-Summary {
     foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
     try {
         $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $($script:config.Environment)"
+        $ui.HeaderStatus.Text="Community Edition | v1.18 Beta | Konfiguration: $($script:config.Environment)"
         $s=Get-GuiShipmentSummary -StatePath $boxes.StatePath.Text -Environment $script:config.Environment
         if($s.Available){$ui.MetricToday.Text=[string]$s.Today;$ui.MetricPending.Text=[string]$s.Unconfirmed;$ui.MetricReview.Text=[string]$s.Review;$ui.MetricUnreadable.Text=[string]$s.Unreadable}
         $ui.Summary.Text=if($s.Available){"Heute bereitgestellt (Buchungsdatum): $($s.Today)`nJTL-Import unbestätigt (alle): $($s.Unconfirmed)`nAndere Status zur Prüfung: $($s.Review)`nNicht lesbar: $($s.Unreadable)"}else{'Keine Statusablage gefunden. Keine Versandstatistik verfügbar.'}
@@ -674,7 +675,7 @@ $ui.ReadTasks.Add_Click({
 })
 $ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
 $ui.CheckRelease.Add_Click({
-    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI ist Entwicklungsstand v1.18. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
+    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI: v1.18 Beta. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
 })
 $ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
 $ui.SaveCredential.Add_Click({
