@@ -54,6 +54,14 @@ Stand: 03.12.2026
 - SHA256-Integritätsprüfung der Server-Installation: keine fehlenden, zusätzlichen oder veränderten Dateien.
 - Offen: Erkennung der Standardordnerstruktur (GUI zeigt Expertenmodus), Taskleistensymbol, Server-Aufgabeninstallation und Start-/Wiederanlauftest, Einzelplatzinstallation. Kein Produktionsserver-Test.
 
+## Server-Autostart – isolierter Windows-Test 03.12.2026
+
+- Alle 21 installierten PS1/PSM1-Dateien ohne Parserfehler.
+- Separate Aufgabe JTL-Shipping-Server-Test mit lokalem Heartbeat-Skript unter SYSTEM, Startup-Trigger, IgnoreNew, unbegrenzter Laufzeit und RestartCount 999 registriert. Kein DHL-Worker und keine API-Aufrufe.
+- Manueller Aufgabenstart erfolgreich: PID 4616, Heartbeat alle fünf Sekunden. Erzwungener Prozessabbruch: Ready, LastTaskResult 4294967295, kein beobachteter Wiederanlauf allein durch RestartCount.
+- Zusätzlicher Once-Trigger mit unbegrenzter minütlicher Wiederholung: automatischer Start 12:27:17, PID 12600. Nach erneutem Prozessabbruch automatische Wiederaufnahme 12:29:08, PID 18224, Running unter SYSTEM bestätigt.
+- Offen: tatsächlicher Windows-Neustart, Integration der Aufgabenregistrierung, produktives Ausführungskonto mit NAS-Berechtigungen und DPAPI-Zugangsdaten. SYSTEM ausschließlich für lokalen Test; kein produktiver Worker geändert.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
