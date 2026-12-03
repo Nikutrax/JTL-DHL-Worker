@@ -1,4 +1,4 @@
-# CSV-Installation und Migration (v1.15-beta.1)
+# CSV-Installation und Migration
 
 ## 1. Voraussetzungen und sichere Migration
 
@@ -163,7 +163,7 @@ Exportordner prüfen und alte Dateien archivieren. Die drei Schalter ProductionE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-DHL-Worker.ps1 -ConfigPath .\config.json -AutoProduction
 ```
 
-Ersten automatischen Auftrag überwachen. Für Aufgabenplanung das Konto der DPAPI-Datei verwenden; keine parallelen Instanzen. PrintAgent und Druck separat prüfen. Mehrpaketsendungen, OTTO-Retouren und andere Versandarten nicht automatisch buchen. Die Marktplatzmeldung separat kontrollieren.
+Ersten automatischen Auftrag überwachen. Für Aufgabenplanung das Konto der DPAPI-Datei verwenden; keine parallelen Instanzen. PrintAgent und Druck separat prüfen. Mehrpaketsendungen nicht automatisch buchen. Andere reguläre Versandarten erst nach Einzeltest freigeben; OTTO separat gemäß OTTO-Hybrid.md konfigurieren. Die Marktplatzmeldung separat kontrollieren.
 
 ## 6. Fehlerbehandlung und Rückfall
 
@@ -173,7 +173,7 @@ Bei Migration und Rückfall immer zuerst beide Worker stoppen. Die bisherige Ver
 
 ## 7. Testumfang
 
-Die private v1.12e wurde am 27.11.2026 mit echtem DHL-Inlandsversand, NAS-Statusspeicherung und automatischem JTL-Import erfolgreich getestet. Die öffentliche Ableitung enthält bereinigte Vorgaben und strengere Sandbox-Sperren. Sie muss erneut getestet werden. Keine Freigabe für andere Versandarten, Retouren oder ungeprüfte Marktplatzprozesse.
+Die private v1.12e wurde am 27.11.2026 mit echtem DHL-Inlandsversand, NAS-Statusspeicherung und automatischem JTL-Import erfolgreich getestet. Die öffentliche Ableitung enthält bereinigte Vorgaben und strengere Sandbox-Sperren. Sie muss erneut getestet werden. Keine pauschale Freigabe für weitere Versandarten, Retouren oder ungeprüfte Marktplatzprozesse.
 
 ### Amazon-Praxistest (27.11.2026)
 
@@ -184,3 +184,22 @@ Die private v1.12e wurde am 27.11.2026 mit echtem DHL-Inlandsversand, NAS-Status
 - Der Befund gilt für die private Pilotinstallation. Die öffentliche v1.15-beta.1 und weitere Marktplätze sind separat zu testen.
 
 
+
+
+## Versandartenfreigabe ab v1.16.1
+
+Ohne den neuen Konfigurationseintrag bleibt die Automatik für reguläre Sendungen auf `Versicherter Versand DHL` begrenzt. Nach erfolgreicher Validierung und kontrolliertem Einzeltest jeder zusätzlichen Versandart kann die lokale Konfiguration beispielsweise um dieses JSON-Feld erweitert werden:
+
+```json
+"CsvAutomationAllowedShippingMethods": [
+  "Versicherter Versand DHL",
+  "DHL Kleinpaket",
+  "Versicherter Versand DHL EU",
+  "DHL Warenpost International",
+  "Warenpost International"
+]
+```
+
+Nur tatsächlich benötigte und getestete Versandarten eintragen; die Namen müssen exakt den JTL-Versandarten entsprechen. Die jeweils benötigte DHL-Abrechnungsnummer in ProductionBilling einrichten. Eine leere Liste sperrt alle regulären Versandarten; ungültige Einträge oder ein anderer JSON-Typ führen zum Abbruch. OTTO bleibt über seine separate Hybridkonfiguration freigegeben, nicht über diese Liste. Die bestehenden Länder- und Gewichtsgrenzen gelten weiterhin; EU-Ausland nur im vorgesehenen Umfang ohne Zolldaten. Bei Fehlern vor erneutem Export den Buchungsstatus, DHL-Portal, JTL und vorhandene Labels prüfen. Keine Statusdateien löschen und keine unklar gebuchten Sendungen erneut buchen.
+
+Vor dem Austausch des Skripts den bisherigen Worker stoppen und sichern. Bestehende Produktionskonfiguration und Statusordner beibehalten, nur das neue Feld ergänzen. Keine zwei Worker parallel starten.

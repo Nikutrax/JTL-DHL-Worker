@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Fragen, Ideen und Erfahrungsaustausch
+    url: https://github.com/Nikutrax/JTL-DHL-Worker/discussions
+    about: Hilfe zur Installation, Kompatibilitaet und allgemeine Vorschlaege bitte in Discussions teilen.
+  - name: Willkommen in der Community
+    url: https://github.com/Nikutrax/JTL-DHL-Worker/discussions/18
+    about: Stelle dich vor und teile deine Erfahrungen mit JTL-Wawi.

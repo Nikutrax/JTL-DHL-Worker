@@ -1,0 +1,906 @@
+﻿# SPDX-License-Identifier: GPL-3.0-only
+param([switch]$SmokeTest)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
+Import-Module (Join-Path $PSScriptRoot 'GuiCore.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GuiOperations.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GuiPrinting.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
+$repo=Split-Path $PSScriptRoot -Parent
+[xml]$xaml=@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Beta" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
+<Window.Resources>
+<SolidColorBrush x:Key="Canvas" Color="#F3F6FA"/><SolidColorBrush x:Key="Surface" Color="#FFFFFF"/><SolidColorBrush x:Key="Ink" Color="#17263D"/><SolidColorBrush x:Key="Muted" Color="#526579"/><SolidColorBrush x:Key="Line" Color="#D6DEE8"/><SolidColorBrush x:Key="Accent" Color="#215B97"/>
+<Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
+<Style TargetType="Button"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,7"/><Setter Property="MinHeight" Value="32"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="White"/></Style></ContentPresenter.Resources></ContentPresenter></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".45"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FBBF24"/><Setter TargetName="ButtonBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/><Setter Property="MinHeight" Value="30"/></Style>
+<Style TargetType="PasswordBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/></Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Padding" Value="8,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Canvas}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="MinHeight" Value="32"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Foreground="{TemplateBinding Foreground}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton><ContentPresenter Margin="9,5,28,5" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
+<Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Surface}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="GridLinesVisibility" Value="Horizontal"/></Style>
+<Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="8,6"/></Style>
+<Style TargetType="TabItem"><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="14,12"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="NavBorder" Background="Transparent" CornerRadius="5" Margin="4,3" Padding="{TemplateBinding Padding}"><ContentPresenter ContentSource="Header" RecognizesAccessKey="True" TextElement.Foreground="White"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="White"/></Style></ContentPresenter.Resources></ContentPresenter></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="NavBorder" Property="Background" Value="#345579"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavBorder" Property="Background" Value="#294765"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavBorder" Property="BorderBrush" Value="#FBBF24"/><Setter TargetName="NavBorder" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#172B44" CornerRadius="8" Padding="6"><TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/></Border><Border Grid.Column="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Margin="12,0,0,0"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/></Border></Grid></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="MetricCard" TargetType="Border"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="14"/><Setter Property="Margin" Value="0,0,8,8"/></Style>
+</Window.Resources>
+<Window.Icon><DrawingImage><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="#172B44" Geometry="M 0,0 L 32,0 32,32 0,32 Z"/><GeometryDrawing Brush="#FFFFFF" Geometry="M 5,10 L 16,5 27,10 27,23 16,28 5,23 Z"/><GeometryDrawing Brush="#215B97" Geometry="M 7,12 L 15,16 15,25 7,21 Z M 17,16 L 25,12 25,21 17,25 Z"/></DrawingGroup></DrawingImage.Drawing></DrawingImage></Window.Icon><DockPanel Margin="18">
+<StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
+<CheckBox x:Name="DarkMode" Content="Dark Mode" HorizontalAlignment="Right"/><TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
+<TextBlock x:Name="HeaderStatus" Text="Community Edition | v1.18 Beta | Konfiguration: nicht geladen" Foreground="{DynamicResource Muted}"/>
+</StackPanel>
+<TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
+<TabControl x:Name="MainTabs" TabStripPlacement="Left">
+<TabItem Header="Übersicht"><StackPanel Margin="20">
+<TextBlock Text="Versandstatus" FontSize="24" FontWeight="SemiBold"/>
+<TextBlock x:Name="EnvironmentLabel" Margin="0,12,0,8"/>
+<UniformGrid Columns="2" Margin="0,8,0,6">
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Heute bereitgestellt" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricToday" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="JTL-Import unbest&#228;tigt" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricPending" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Zur Pr&#252;fung" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricReview" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Nicht lesbar" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricUnreadable" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
+</UniformGrid><TextBlock x:Name="Summary" TextWrapping="Wrap" Margin="0,8,0,12"/>
+<CheckBox x:Name="AutoRefresh" Content="Automatisch alle 30 Sekunden aktualisieren (optional)" Margin="0,0,0,10"/>
+<TextBlock x:Name="LastRefresh" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
+<Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
+<TextBlock Text="CSV bereitgestellt ist keine bestätigte JTL-Übernahme. Prozesskandidaten und Aufgabenstatus im Bereich System." TextWrapping="Wrap" Margin="0,16,0,0"/>
+</StackPanel></TabItem>
+<TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
+<WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
+<TextBlock Text="Ordnerstruktur" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,5"/>
+<ComboBox x:Name="LayoutMode" SelectedIndex="0" Margin="0,0,0,8"><ComboBoxItem Content="Standard - gemeinsamer Hauptordner"/><ComboBoxItem Content="Expertenmodus - individuelle Pfade"/></ComboBox>
+<StackPanel x:Name="StandardPanel">
+<TextBlock Text="Hauptordner (lokal oder UNC)"/>
+<TextBox x:Name="ShippingRoot" Text="C:\JTL-Shipping" Margin="0,4,0,6"/>
+<WrapPanel><Button x:Name="ApplyLayout" Content="Pfade übernehmen" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="CreateLayout" Content="Ordner anlegen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="LayoutPreview" TextWrapping="Wrap" Margin="0,8,0,12" Foreground="{DynamicResource Muted}"/>
+</StackPanel>
+<StackPanel x:Name="Paths"/>
+<WrapPanel Margin="0,10,0,6"><Button x:Name="CheckPaths" Content="Erreichbarkeit prüfen" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="CheckWrites" Content="Schreibrechte prüfen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="PathIdentity" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+<TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
+<TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
+</StackPanel></ScrollViewer></TabItem>
+<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
+<TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
+<TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
+<StackPanel x:Name="PrinterRows"/><TextBlock Text="Testdruck ohne Versandbarcode. Papierformat muss vom Treiber angeboten werden." TextWrapping="Wrap" Margin="0,10"/>
+</StackPanel></ScrollViewer></TabItem>
+<TabItem Header="Musteretiketten"><DockPanel Margin="10">
+<StackPanel DockPanel.Dock="Top">
+<Border Background="#FFCC00" CornerRadius="5" Padding="8,4"><TextBlock Text="DHL | Musteretiketten" Foreground="#BA0C2F" FontSize="20" FontWeight="Bold"/></Border>
+<TextBlock Text="Sandbox-Layouts können von Produktionsetiketten abweichen (z. B. Barcode über Perforation bei 910-300-700). Produktionslayout separat prüfen." TextWrapping="Wrap" FontSize="12" Margin="0,3"/>
+<DockPanel><Button x:Name="SampleBrowse" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="SampleFolder" ToolTip="Ordner mit entpackten Sandbox-PDFs"/></DockPanel>
+<TextBlock x:Name="SampleCount" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
+</StackPanel>
+<StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="SampleWarning" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"/><WrapPanel Margin="0,4"><Button x:Name="SamplePrint" Content="Muster-Testdruck" Margin="0,0,5,0"/><Button x:Name="SamplePreview" Content="PDF öffnen"/></WrapPanel><TextBlock x:Name="SampleStatus" TextWrapping="Wrap" FontSize="12"/></StackPanel>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
+<ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0"><StackPanel>
+<TextBlock Text="Versandprodukt" FontSize="12"/><ComboBox x:Name="SampleProduct" MinHeight="26"/>
+<TextBlock Text="Etikettenformat" FontSize="12"/><ComboBox x:Name="SampleFormat" MinHeight="26"/>
+<TextBlock x:Name="SampleInfo" FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
+<TextBlock Text="Drucker" FontSize="12"/><ComboBox x:Name="SamplePrinter" MinHeight="26"/>
+<TextBlock Text="Windows-Papierformat" FontSize="12"/><ComboBox x:Name="SamplePaper" MinHeight="26"/>
+<TextBlock Text="Papierzufuhr" FontSize="12"/><ComboBox x:Name="SampleSource" MinHeight="26"/>
+<TextBlock Text="Skalierung" FontSize="12"/><ComboBox x:Name="SampleScale" MinHeight="26"/>
+</StackPanel></ScrollViewer>
+<Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="4"><DockPanel><DockPanel DockPanel.Dock="Top"><ComboBox x:Name="SampleZoom" DockPanel.Dock="Right" Width="100" MinHeight="26"/><TextBlock Text="Vorschau" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="12"/><ScrollViewer x:Name="SampleViewport" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"><Image x:Name="SampleImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></ScrollViewer></DockPanel></Border>
+</Grid></DockPanel></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+<WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
+<TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
+</StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="RecoverPrint" Content="Druckübergabe wiederherstellen" Margin="6,0"/><Button x:Name="QueueLabel" Content="Neuen Nachdruck vormerken" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
+<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
+</DockPanel></TabItem>
+<TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
+<TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
+<TabItem Header="System"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="15">
+<TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/>
+<WrapPanel Margin="0,8"><Button x:Name="ReadTasks" Content="Status aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="ServerAutoRefresh" Content="Alle 10 Sekunden aktualisieren" VerticalAlignment="Center" IsChecked="True"/></WrapPanel>
+<TextBlock x:Name="ProcessSummary" TextWrapping="Wrap"/>
+<TextBlock Text="Server-Diagnose (Sandbox, keine Versandbuchung)" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<TextBlock Text="Windows-Ausführungskonto"/><TextBox x:Name="ServerAccount" Margin="0,2,0,5"/>
+<TextBlock Text="Lokale Sandbox-Konfigurationsdatei"/><DockPanel Margin="0,2"><Button x:Name="ServerBrowse" DockPanel.Dock="Right" Content="JSON wählen"/><TextBox x:Name="ServerConfig" IsReadOnly="True"/></DockPanel>
+<WrapPanel Margin="0,4"><Button x:Name="ServerPlan" Content="Vorschau" Margin="0,0,5,4"/><Button x:Name="ServerRegister" Content="Registrieren (deaktiviert)" Margin="0,0,5,4"/><Button x:Name="ServerEnable" Content="Aktivieren" Margin="0,0,5,4"/><Button x:Name="ServerStart" Content="Starten" Margin="0,0,5,4"/><Button x:Name="ServerStop" Content="Stoppen + deaktivieren" Margin="0,0,5,4"/></WrapPanel>
+<TextBlock x:Name="ServerStatus" TextWrapping="Wrap" Margin="0,2,0,6"/>
+<TextBox x:Name="ServerPreview" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="110" Visibility="Collapsed"/>
+<TextBlock Text="Windows-Aufgaben" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<DataGrid x:Name="TaskGrid" Height="190" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" HorizontalScrollBarVisibility="Auto"><DataGrid.Columns>
+<DataGridTextColumn Header="Aufgabe" Binding="{Binding Name}" Width="SizeToCells" MinWidth="250"/>
+<DataGridTextColumn Header="Pfad" Binding="{Binding Pfad}" Width="Auto"/>
+<DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+<DataGridTextColumn Header="Konto" Binding="{Binding Konto}" Width="Auto"/>
+<DataGridTextColumn Header="Letzter Start" Binding="{Binding LetzterStart}" Width="145"/>
+<DataGridTextColumn Header="Letztes Ergebnis" Binding="{Binding LetzterCode}" Width="SizeToCells" MinWidth="220"/>
+</DataGrid.Columns></DataGrid>
+<WrapPanel Margin="0,8"><Button x:Name="ServerLogRead" Content="Diagnoseprotokoll lesen" Margin="0,0,5,4"/><Button x:Name="OpenScheduler" Content="Windows-Aufgabenplanung öffnen" Margin="0,0,5,4"/></WrapPanel>
+<TextBox x:Name="ServerLog" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto"/>
+<WrapPanel Margin="0,8"><Button x:Name="CheckRelease" Content="Stabiles Release prüfen" Height="36" VerticalAlignment="Top" Margin="0,0,5,0"/><Button x:Name="OpenReleases" Content="GitHub Releases öffnen" Height="36" VerticalAlignment="Top" Margin="0"/></WrapPanel><TextBlock x:Name="ReleaseInfo" TextWrapping="Wrap"/>
+</StackPanel></ScrollViewer></TabItem>
+</TabControl></DockPanel></Window>
+'@
+# Give the GUI its own Windows shell identity instead of the PowerShell host identity.
+try{
+    if(-not ('JtlShipping.ShellIdentity' -as [type])){
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace JtlShipping {
+    public static class ShellIdentity {
+        [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+        public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+    }
+}
+'@
+    }
+    $hr=[JtlShipping.ShellIdentity]::SetCurrentProcessExplicitAppUserModelID('NikuTRAX.JTLShippingWorker.Beta')
+    if($hr -ne 0){Write-Verbose "Shell identity HRESULT: $hr"}
+}catch{Write-Verbose "Shell identity unavailable: $($_.Exception.Message)"}
+$window=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
+# Use the installed package icon for the WPF window; source packages may not have one.
+try{
+    $iconPath=Join-Path (Split-Path $PSScriptRoot -Parent) 'ShippingWorker.ico'
+    if(Test-Path -LiteralPath $iconPath -PathType Leaf){
+        $decoder=[Windows.Media.Imaging.IconBitmapDecoder]::new([uri]$iconPath,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+        $window.Icon=$decoder.Frames[0]
+    }
+}catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
+
+$ui=@{}
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+$script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
+function Set-DhlFormatControls($config){
+    $formats=@(Get-DhlLabelFormats)
+    foreach($entry in @(@{Control=$ui.DhlLabelFormat;Key='PrintFormat'},@{Control=$ui.DhlReturnFormat;Key='ReturnPrintFormat'})){
+        $value=if($config.PSObject.Properties[$entry.Key]){[string]$config.($entry.Key)}else{''}
+        $items=@($formats)
+        if($value -and $value -cnotin @($items|ForEach-Object Code)){
+            $items+= [pscustomobject]@{Code=$value;Name="Vorhandener API-Wert: $value (nicht validiert)"}
+        }
+        $entry.Control.ItemsSource=$items
+        $entry.Control.SelectedValue=$value
+    }
+}
+Set-DhlFormatControls $script:config
+$boxes=@{}
+foreach($name in (Get-GuiPathFields)) {
+    $label=[Windows.Controls.TextBlock]::new();$label.Text=$name
+    $box=[Windows.Controls.TextBox]::new();$box.Margin=[Windows.Thickness]::new(0,4,0,10);$box.Text=[string]$script:config.$name
+    [void]$ui.Paths.Children.Add($label);[void]$ui.Paths.Children.Add($box);$boxes[$name]=$box
+}
+function Apply-StandardLayout {
+    $plan=New-GuiShippingLayout -Root $ui.ShippingRoot.Text
+    foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$plan.WorkerPaths.$key}
+    $ui.LayoutPreview.Text="Gemeinsam: Export, Import/backup, Status und Konfiguration. Je DHL und GLS: Labels/Retouren, Verarbeitet, Fehler, Logs."
+    return $plan
+}
+$ui.LayoutMode.Add_SelectionChanged({
+    $standard=$ui.LayoutMode.SelectedIndex -eq 0
+    $ui.StandardPanel.Visibility=if($standard){'Visible'}else{'Collapsed'}
+    foreach($key in (Get-GuiPathFields)){$boxes[$key].IsReadOnly=$standard}
+    if($standard){try{[void](Apply-StandardLayout)}catch{$ui.Message.Text='Hauptordner prüfen.'}}
+})
+$ui.ApplyLayout.Add_Click({
+    try{[void](Apply-StandardLayout);$ui.Message.Text='Standardpfade uebernommen. Keine Ordner erstellt.';Refresh-Summary}
+    catch{$ui.Message.Text='Hauptordner ungültig.'}
+})
+$ui.CreateLayout.Add_Click({
+    try{
+        $plan=Apply-StandardLayout
+        $answer=[Windows.MessageBox]::Show("Ordner unter $($plan.Root) anlegen? Keine Dateien werden verschoben oder gelöscht.",'Ordnerstruktur','YesNo','Question')
+        if($answer -eq 'Yes'){[void](New-GuiLayoutDirectories -Root $plan.Root);$ui.Message.Text='Ordner angelegt bzw. bereits vorhanden. Keine Migration ausgeführt.'}
+    }catch{$ui.Message.Text='Ordneranlage fehlgeschlagen. Berechtigungen und Pfade prüfen; Teilordner können bereits existieren.'}
+})
+[void](Apply-StandardLayout)
+foreach($key in (Get-GuiPathFields)){$boxes[$key].IsReadOnly=$true}
+$ui.PathIdentity.Text="Prüfung im aktuellen Windows-Konto: $([Security.Principal.WindowsIdentity]::GetCurrent().Name). Nicht automatisch das Worker-Konto."
+function Invoke-PathDiagnostics {
+    param([switch]$WriteProbe)
+    try{
+        $targets=[ordered]@{}
+        if($ui.LayoutMode.SelectedIndex -eq 0){
+            $plan=Apply-StandardLayout
+            foreach($prop in $plan.Shared.PSObject.Properties){$targets["Gemeinsam / $($prop.Name)"]=[string]$prop.Value}
+            foreach($carrier in @('DHL','GLS')){foreach($prop in $plan.Carriers.$carrier.PSObject.Properties){$targets["$carrier / $($prop.Name)"]=[string]$prop.Value}}
+        }else{
+            $config=[ordered]@{}
+            foreach($key in (Get-GuiPathFields)){$config[$key]=$boxes[$key].Text;$targets[$key]=$boxes[$key].Text}
+            Test-GuiPaths ([pscustomobject]$config)
+        }
+        $lines=@(foreach($key in $targets.Keys){
+            $r=Test-GuiDirectoryAccess -Path $targets[$key] -WriteProbe:$WriteProbe
+            "$key : Erreichbar=$($r.Reachable); Auflisten=$($r.ListAccess); Schreiben=$($r.WriteAccess) | $($r.Path) | $($r.Detail)"
+        })
+        $ui.PathResults.Text=$lines -join [Environment]::NewLine
+    }catch{$ui.PathResults.Text="Prüfung nicht möglich: $($_.Exception.Message)"}
+}
+$ui.CheckPaths.Add_Click({Invoke-PathDiagnostics})
+$ui.CheckWrites.Add_Click({
+    if([Windows.MessageBox]::Show('In den gewählten Ordnern jeweils eine eigene TMP-Testdatei erstellen, lesen und entfernen? Keine Versanddateien werden angefasst.','Schreibprobe','YesNo','Question') -eq 'Yes'){Invoke-PathDiagnostics -WriteProbe}
+})
+function Get-ScaleCode([string]$Name){switch($Name){'Originalgröße (100 %)'{'noscale'};'An Seite anpassen'{'fit'};'Nur verkleinern'{'shrink'};default{$Name}}}
+function Get-ScaleLabel([string]$Code){switch($Code){'noscale'{'Originalgröße (100 %)'};'fit'{'An Seite anpassen'};'shrink'{'Nur verkleinern'};default{$Code}}}
+$printRows=@{}
+$printers=@()
+try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
+foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)')) {
+    if($product -in @('DHL Paket DE','GLS Paket (gesperrt)')){
+        $heading=[Windows.Controls.Border]::new();$heading.CornerRadius=[Windows.CornerRadius]::new(5);$heading.Padding=[Windows.Thickness]::new(12,6,12,6);$heading.Margin=[Windows.Thickness]::new(0,8,0,8)
+        $brand=[Windows.Controls.TextBlock]::new();$brand.FontSize=20;$brand.FontWeight=[Windows.FontWeights]::Bold
+        $converter=[Windows.Media.BrushConverter]::new()
+        if($product.StartsWith('DHL')){$brand.Text='DHL';$heading.Background=$converter.ConvertFromString('#FFCC00');$brand.Foreground=$converter.ConvertFromString('#BA0C2F')}else{$brand.Text='GLS - gesperrt';$heading.Background=$converter.ConvertFromString('#162A7B');$brand.Foreground=[Windows.Media.Brushes]::White}
+        $heading.Child=$brand;[void]$ui.PrinterRows.Children.Add($heading)
+    }
+    $card=[Windows.Controls.Border]::new();$card.SetResourceReference([Windows.Controls.Border]::BackgroundProperty,'Canvas');$card.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty,'Line');$card.BorderThickness=[Windows.Thickness]::new(1);$card.CornerRadius=[Windows.CornerRadius]::new(6);$card.Padding=[Windows.Thickness]::new(10);$card.Margin=[Windows.Thickness]::new(0,0,0,6)
+    $body=[Windows.Controls.StackPanel]::new();$card.Child=$body
+    $label=[Windows.Controls.TextBlock]::new();$label.Text=$product;$label.FontWeight=[Windows.FontWeights]::SemiBold
+    $mode=[Windows.Controls.ComboBox]::new();$mode.HorizontalAlignment='Stretch';$mode.Margin=[Windows.Thickness]::new(0,4,0,0);$mode.ItemsSource=@('Nur PDF speichern','PDF speichern und automatisch drucken','PDF speichern und manuell drucken');$mode.SelectedIndex=0
+    $details=[Windows.Controls.StackPanel]::new();$details.Margin=[Windows.Thickness]::new(0,7,0,0);$details.Visibility='Collapsed'
+    $printerLabel=[Windows.Controls.TextBlock]::new();$printerLabel.Text='Drucker'
+    $printer=[Windows.Controls.ComboBox]::new();$printer.HorizontalAlignment='Stretch';$printer.Margin=[Windows.Thickness]::new(0,3,0,3);$printer.ItemsSource=$printers;$printer.SelectedIndex=-1
+    $fullName=[Windows.Controls.TextBlock]::new();$fullName.TextWrapping='Wrap';$fullName.FontSize=12;$fullName.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Muted');$fullName.Text='Bitte Drucker auswählen.'
+    $printer.Tag=$fullName
+    $printer.Add_SelectionChanged({param($sender,$eventArgs) $name=[string]$sender.SelectedItem;$sender.ToolTip=$name;$sender.Tag.Name.Text=if($name){$name}else{'Bitte Drucker auswählen.'}})
+    $line=[Windows.Controls.WrapPanel]::new();$line.Margin=[Windows.Thickness]::new(0,6,0,0)
+    $format=[Windows.Controls.ComboBox]::new();$format.Width=155;$format.Margin=[Windows.Thickness]::new(0,0,8,0);$format.ItemsSource=@('Original','A4','A5','A6','100 x 150 mm','102 x 152 mm');$format.SelectedIndex=0
+    $test=[Windows.Controls.Button]::new();$test.Content='Testdruck';$test.Padding=[Windows.Thickness]::new(10,5,10,5)
+    $source=[Windows.Controls.ComboBox]::new();$source.ItemsSource=@('Default');$source.SelectedIndex=0
+    $scale=[Windows.Controls.ComboBox]::new();$scale.ItemsSource=@('Originalgröße (100 %)','An Seite anpassen','Nur verkleinern');$scale.SelectedIndex=0
+    $printer.Tag=@{Name=$fullName;Format=$format;Source=$source}
+    $printer.Add_SelectionChanged({param($sender,$eventArgs)
+        try{
+            $name=[string]$sender.SelectedItem
+            $sender.Tag.Format.ItemsSource=@('Original');$sender.Tag.Format.SelectedIndex=0
+            $sender.Tag.Source.ItemsSource=@('Default');$sender.Tag.Source.SelectedIndex=0
+            if($name){
+                $profile=Get-ClientPrinterProfile $name
+                $sender.Tag.Format.ItemsSource=@('Original')+@($profile.Papers|ForEach-Object Name|Sort-Object -Unique)
+                $sender.Tag.Source.ItemsSource=@('Default')+@($profile.Sources|ForEach-Object Name|Sort-Object -Unique)
+                $sender.Tag.Format.SelectedIndex=0;$sender.Tag.Source.SelectedIndex=0
+            }
+        }catch{$ui.Message.Text='Druckerprofil nicht lesbar.'}
+    })
+    $test.Content='PDF-Testdruck'
+    $test.Tag=@{Printer=$printer;Format=$format;Source=$source;Scale=$scale}
+    $test.Add_Click({param($sender,$eventArgs)
+        try{
+            $p=[string]$sender.Tag.Printer.SelectedItem;$f=[string]$sender.Tag.Format.SelectedItem
+            $profile=Get-ClientPrinterProfile $p
+            $name=if($f -ceq 'Original'){$profile.DefaultPaper}else{$f}
+            $size=@($profile.Papers|Where-Object Name -CEQ $name)
+            if($size.Count -ne 1){throw 'Paper not unique.'}
+            if([Windows.MessageBox]::Show("PDF-Testseite an $p ($name) senden? Kein Versandlabel.",'Testdruck','YesNo','Question') -eq 'Yes'){
+                $tmp=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')+'.pdf')
+                try{
+                    [void](New-ClientTestPdf -Path $tmp -WidthMm ($size[0].Width*0.254) -HeightMm ($size[0].Height*0.254))
+                    $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PrintTest-'+[guid]::NewGuid().ToString('N'))
+                    [void](New-PrintQueueJob -QueuePath $q -PdfPath $tmp -PrinterName $p -Reference 'TEST' -PaperFormat $f -PaperSource ([string]$sender.Tag.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$sender.Tag.Scale.SelectedItem)))
+                    $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
+                    $ui.Message.Text="PDF-Teststatus: $($result[0].Status); physischer Druck nicht bestaetigt."
+                }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
+            }
+        }catch{$ui.Message.Text="PDF-Test fehlgeschlagen: $($_.Exception.Message)"}
+    })
+    $mode.Tag=$details
+    $mode.Add_SelectionChanged({param($sender,$eventArgs) $sender.Tag.Visibility=if($sender.SelectedIndex -gt 0){'Visible'}else{'Collapsed'}})
+    foreach($control in @($format,$test)){[void]$line.Children.Add($control)}
+    $paperLabel=[Windows.Controls.TextBlock]::new();$paperLabel.Text='Papierformat'
+    $sourceLabel=[Windows.Controls.TextBlock]::new();$sourceLabel.Text='Papierzufuhr'
+    $scaleLabel=[Windows.Controls.TextBlock]::new();$scaleLabel.Text='Skalierung'
+    foreach($control in @($printerLabel,$printer,$fullName,$paperLabel,$line,$sourceLabel,$source,$scaleLabel,$scale)){[void]$details.Children.Add($control)}
+    foreach($control in @($label,$mode,$details)){[void]$body.Children.Add($control)}
+    $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test;Details=$details;Source=$source;Scale=$scale}
+    [void]$ui.PrinterRows.Children.Add($card)
+}
+
+# Local sandbox sample library. No carrier API and no shared production queue.
+$script:sampleProducts=[ordered]@{'DHL Paket DE'='V01PAK';'DHL Kleinpaket'='V62KP';'DHL Paket EU'='V53WPAK';'DHL Warenpost International'='V66WPI';'DHL Retoure'='RETOURE'}
+$script:sampleFormats=@('A4','910-300-700','910-300-700-oz','910-300-300','910-300-300-oz','910-300-710','910-300-600','910-300-610','910-300-400','910-300-410','100x70mm')
+$script:sampleFolderSetting=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\sample-folder.txt'
+function Get-SampleFormatCodes([string]$Product){
+    if($Product -eq 'RETOURE'){'DE';'DE_QR'}else{$script:sampleFormats|Where-Object {$_ -ne '100x70mm' -or $Product -in @('V62KP','V66WPI')}}
+}
+function Update-SampleZoom {
+    $z=[string]$ui.SampleZoom.SelectedItem
+    $img=$ui.SampleImage
+    if($z -eq 'Einpassen' -or -not $img.Source){
+        $img.Width=[double]::NaN;$img.Height=[double]::NaN
+        $ui.SampleViewport.HorizontalScrollBarVisibility='Disabled';$ui.SampleViewport.VerticalScrollBarVisibility='Disabled'
+    }else{
+        $factor=[double]($z.TrimEnd('%'))/100
+        $img.Width=$script:samplePageWidth*$factor;$img.Height=$script:samplePageHeight*$factor
+        $ui.SampleViewport.HorizontalScrollBarVisibility='Auto';$ui.SampleViewport.VerticalScrollBarVisibility='Auto'
+    }
+}
+function Update-SamplePaperWarning {
+    $ui.SampleWarning.Text=''
+    if(-not $ui.SampleImage.Source -or -not $ui.SamplePrinter.SelectedItem){return}
+    try{
+        $profile=Get-ClientPrinterProfile ([string]$ui.SamplePrinter.SelectedItem)
+        $paper=[string]$ui.SamplePaper.SelectedItem
+        if($paper -eq 'Original'){$paper=$profile.DefaultPaper}
+        $size=@($profile.Papers|Where-Object Name -CEQ $paper)
+        if($size.Count -ne 1){$ui.SampleWarning.Text='Papierabmessungen nicht eindeutig prüfbar.';return}
+        $pdf=@(($script:samplePageWidth*25.4/96),($script:samplePageHeight*25.4/96))|Sort-Object
+        $media=@(($size[0].Width*0.254),($size[0].Height*0.254))|Sort-Object
+        if([math]::Abs($pdf[0]-$media[0]) -gt 2 -or [math]::Abs($pdf[1]-$media[1]) -gt 2){$ui.SampleWarning.Text='Achtung: PDF-Seitengröße und Druckerpapier weichen ab. Vor Testdruck prüfen.'}
+    }catch{$ui.SampleWarning.Text='Papierformat konnte nicht geprüft werden.'}
+}
+function Update-SampleCount {
+    $count=0;$folder=$ui.SampleFolder.Text.Trim()
+    if($folder -and [IO.Path]::IsPathRooted($folder)){
+        foreach($p in $script:sampleProducts.Values){foreach($f in (Get-SampleFormatCodes $p)){if(Test-Path -LiteralPath (Join-Path $folder ($p+'_'+$f+'.pdf')) -PathType Leaf){$count++}}}
+    }
+    $ui.SampleCount.Text="$count / 44 Musterdateien vorhanden (Dateinamenprüfung)"
+}
+function Set-SampleDefaultFormat {
+    $p=[string]$ui.SampleProduct.SelectedItem
+    $control=if($p -eq 'DHL Retoure'){$ui.DhlReturnFormat}else{$ui.DhlLabelFormat}
+    $code=[string]$control.SelectedValue
+    if($code){foreach($item in $ui.SampleFormat.Items){if($item.Tag -eq $code){$ui.SampleFormat.SelectedItem=$item;return}}}
+}
+function Set-SampleProfile {
+    $key=[string]$ui.SampleProduct.SelectedItem
+    if(-not $printRows.ContainsKey($key)){return}
+    $r=$printRows[$key]
+    if($r.Printer.SelectedItem){
+        $ui.SamplePrinter.SelectedItem=$r.Printer.SelectedItem
+        if($ui.SamplePaper.Items.Contains($r.Format.SelectedItem)){$ui.SamplePaper.SelectedItem=$r.Format.SelectedItem}
+        if($ui.SampleSource.Items.Contains($r.Source.SelectedItem)){$ui.SampleSource.SelectedItem=$r.Source.SelectedItem}
+        if($r.Scale.SelectedItem){foreach($item in $ui.SampleScale.Items){if($item.Tag -eq (Get-ScaleCode ([string]$r.Scale.SelectedItem))){$ui.SampleScale.SelectedItem=$item;break}}}
+    }
+}
+function Save-SampleFolder {
+    $folder=$ui.SampleFolder.Text.Trim()
+    if(-not $folder -or -not [IO.Path]::IsPathRooted($folder) -or -not (Test-Path -LiteralPath $folder -PathType Container)){return}
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:sampleFolderSetting))
+    [IO.File]::WriteAllText($script:sampleFolderSetting,$folder,[Text.Encoding]::UTF8)
+}
+function Get-SelectedSamplePath {
+    $product=$script:sampleProducts[[string]$ui.SampleProduct.SelectedItem]
+    $format=[string]$ui.SampleFormat.SelectedItem.Tag
+    if(-not $product -or -not $format){return}
+    if($product -eq 'RETOURE'){
+        if($format -notin @('DE','DE_QR')){return}
+    }elseif($format -notin $script:sampleFormats){return}
+    $folder=$ui.SampleFolder.Text.Trim()
+    if(-not $folder -or -not [IO.Path]::IsPathRooted($folder)){return}
+    $file=Join-Path $folder ($product+'_'+$format+'.pdf')
+    if(-not (Test-Path -LiteralPath $file -PathType Leaf)){return}
+    $file
+}
+function Get-SamplePdfPreview([string]$Path) {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
+    $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
+    $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
+    $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
+    $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
+    $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
+    $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
+    $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath($Path))))
+    $file=$task.GetAwaiter().GetResult()
+    $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
+    $doc=$task.GetAwaiter().GetResult()
+    if($doc.PageCount -lt 1){throw 'Empty PDF'}
+    $page=$doc.GetPage(0);$script:samplePageWidth=[double]$page.Size.Width;$script:samplePageHeight=[double]$page.Size.Height
+    $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
+    try{
+        $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
+        $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
+        $stream.Seek(0)
+        $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
+        try{
+            $bitmap=[Windows.Media.Imaging.BitmapImage]::new();$bitmap.BeginInit();$bitmap.CacheOption='OnLoad';$bitmap.StreamSource=$net;$bitmap.EndInit();$bitmap.Freeze();return $bitmap
+        }finally{$net.Dispose()}
+    }finally{$page.Dispose();$stream.Dispose()}
+}
+
+function Update-SampleInfo {
+    $ui.SamplePreview.IsEnabled=$false;$ui.SamplePrint.IsEnabled=$false;$ui.SampleImage.Source=$null;$ui.SamplePreviewStatus.Text='';$ui.SampleWarning.Text='';
+    try{
+        $file=Get-SelectedSamplePath
+        if(-not $file){$ui.SampleInfo.Text='Musterdatei fehlt. Bitte lokalen PDF-Ordner auswählen.';return}
+        $stream=[IO.File]::OpenRead($file)
+        try{$header=New-Object byte[] 5;if($stream.Read($header,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($header) -cne '%PDF-'){throw 'Ungültiger PDF-Dateikopf.'}}finally{$stream.Dispose()}
+        $format=[string]$ui.SampleFormat.SelectedItem.Tag
+        $dimensions=switch -Regex ($format){
+            '^A4$|^DE_QR$'{'297 x 210 mm';break}
+            '^DE$'{'210 x 297 mm';break}
+            '^910-300-(700|300)(-oz)?$'{'148.5 x 210 mm';break}
+            '^910-300-710$'{'105 x 203 mm';break}
+            '^910-300-6(00|10)$'{'99 x 200 mm';break}
+            '^910-300-4(00|10)$'{'100 x 149 mm';break}
+            '^100x70mm$'{if([string]$ui.SampleProduct.SelectedItem -eq 'DHL Warenpost International'){'99 x 70 mm'}else{'100 x 70 mm'};break}
+        }
+        $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmass (Sandbox-Test): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
+        $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
+        try{$ui.SampleImage.Source=Get-SamplePdfPreview $file;Update-SampleZoom;Update-SamplePaperWarning}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
+    }catch{$ui.SampleInfo.Text=$_.Exception.Message}
+}
+$ui.SampleFolder.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\SandboxLabelSamples'
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:sampleFolderSetting)){try{$ui.SampleFolder.Text=[IO.File]::ReadAllText($script:sampleFolderSetting).Trim()}catch{}}
+$ui.SampleZoom.ItemsSource=@('Einpassen','100%','150%','200%');$ui.SampleZoom.SelectedIndex=0;$ui.SampleZoom.Add_SelectionChanged({Update-SampleZoom})
+$ui.SamplePaper.Add_SelectionChanged({Update-SamplePaperWarning})
+$ui.SampleProduct.ItemsSource=@($script:sampleProducts.Keys)
+$ui.SamplePrinter.ItemsSource=$printers
+$ui.SamplePaper.ItemsSource=@('Original');$ui.SamplePaper.SelectedIndex=0
+$ui.SampleSource.ItemsSource=@('Default');$ui.SampleSource.SelectedIndex=0
+$ui.SampleScale.ItemsSource=@(foreach($entry in @(@('noscale','Originalgröße (100 %)'),@('fit','An Seite anpassen'),@('shrink','Nur verkleinern'))){$item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$entry[0];$item.Content=$entry[1];$item});$ui.SampleScale.SelectedIndex=0
+$ui.SampleProduct.Add_SelectionChanged({
+    $p=$script:sampleProducts[[string]$ui.SampleProduct.SelectedItem]
+    $ui.SampleFormat.ItemsSource=@(foreach($code in (Get-SampleFormatCodes $p)){
+        $name=switch($code){'DE'{'Retoure DE (A4)'};'DE_QR'{'Mobiler QR-Code (PDF)'};default{(Get-DhlLabelFormats|Where-Object Code -eq $code).Name}}
+        $item=[Windows.Controls.ComboBoxItem]::new();$item.Tag=$code;$short=switch -Regex ($code){'^A4$'{'A4 Normalpapier';break};'700-oz$'{'A5 ohne Zusatz';break};'700$'{'A5 mit Zusatz';break};'300-oz$'{'A5 kompakt ohne Zusatz';break};'300$'{'A5 kompakt';break};'710$'{'Laser schmal';break};'6[01]0$'{'Thermo lang';break};'4[01]0$'{'Thermo kompakt';break};default{$name}}
+        $item.Content="$code | $short";$item.ToolTip=$name;$item
+    })
+    Set-SampleProfile
+    $ui.SampleFormat.SelectedIndex=0
+    Set-SampleDefaultFormat
+    Update-SampleInfo
+})
+$ui.SampleFormat.Add_SelectionChanged({Update-SampleInfo})
+$ui.SampleFolder.Add_TextChanged({Update-SampleCount;Update-SampleInfo})
+$ui.SampleFolder.Add_LostFocus({try{Save-SampleFolder}catch{$ui.SampleStatus.Text=$_.Exception.Message}})
+$ui.SampleBrowse.Add_Click({
+    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='PDF (*.pdf)|*.pdf'
+    if($d.ShowDialog() -eq $true){$ui.SampleFolder.Text=[IO.Path]::GetDirectoryName($d.FileName);try{Save-SampleFolder}catch{$ui.SampleStatus.Text=$_.Exception.Message}}
+})
+$ui.SamplePrinter.Add_SelectionChanged({
+    try{
+        $p=Get-ClientPrinterProfile ([string]$ui.SamplePrinter.SelectedItem)
+        $ui.SamplePaper.ItemsSource=@('Original')+@($p.Papers|ForEach-Object Name|Sort-Object -Unique)
+        $ui.SampleSource.ItemsSource=@('Default')+@($p.Sources|ForEach-Object Name|Sort-Object -Unique)
+        $ui.SamplePaper.SelectedIndex=0;$ui.SampleSource.SelectedIndex=0
+    }catch{$ui.SampleStatus.Text=$_.Exception.Message}
+})
+$ui.SamplePreview.Add_Click({try{$f=Get-SelectedSamplePath;if($f){Start-Process -FilePath $f}}catch{$ui.SampleStatus.Text=$_.Exception.Message}})
+$ui.SamplePrint.Add_Click({
+    try{
+        $f=Get-SelectedSamplePath;if(-not $f){throw 'Musterdatei fehlt.'}
+        $p=[string]$ui.SamplePrinter.SelectedItem;if(-not $p){throw 'Drucker auswählen.'}
+        $paper=[string]$ui.SamplePaper.SelectedItem
+        Update-SamplePaperWarning
+        if($ui.SampleWarning.Text){if([Windows.MessageBox]::Show($ui.SampleWarning.Text+ " Trotzdem Testdruck fortsetzen?", "Papierformat", "YesNo", "Warning") -ne "Yes"){return}}
+        if([Windows.MessageBox]::Show("Sandbox-Muster an $p ($paper) senden? Keine Versandbuchung.",'Muster-Testdruck','YesNo','Question') -ne 'Yes'){return}
+        $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-SampleTest-'+[guid]::NewGuid().ToString('N'))
+        [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedItem.Tag))
+        $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
+        $ui.SampleStatus.Text="Status: $($result[0].Status); physischer Druck nicht bestätigt. Lokale Testwarteschlange: $q"
+    }catch{$ui.SampleStatus.Text=$_.Exception.Message}
+})
+$ui.SampleProduct.SelectedIndex=0
+Update-SampleCount
+
+function Update-HeaderStatus {
+    $dark=($ui.DarkMode.IsChecked -eq $true)
+    $environment=[string]$script:config.Environment
+    $label='Konfiguration: unbekannt'
+    $color=if($dark){'#B6C5D8'}else{'#526579'}
+    switch ($environment) {
+        'Sandbox' {$label='Testbetrieb (Sandbox)';$color=if($dark){'#FACC15'}else{'#8A6100'}}
+        'Production' {$label='Produktivkonfiguration';$color=if($dark){'#86EFAC'}else{'#166534'}}
+    }
+    $ui.HeaderStatus.Text="Community Edition | v1.18 Beta | $label"
+    $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
+}
+function Refresh-Summary {
+    foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
+    try {
+        $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $($script:config.Environment)"
+        Update-HeaderStatus
+        $s=Get-GuiShipmentSummary -StatePath $boxes.StatePath.Text -Environment $script:config.Environment
+        if($s.Available){$ui.MetricToday.Text=[string]$s.Today;$ui.MetricPending.Text=[string]$s.Unconfirmed;$ui.MetricReview.Text=[string]$s.Review;$ui.MetricUnreadable.Text=[string]$s.Unreadable}
+        $ui.Summary.Text=if($s.Available){"Heute bereitgestellt (Buchungsdatum): $($s.Today)`nJTL-Import unbestätigt (alle): $($s.Unconfirmed)`nAndere Status zur Prüfung: $($s.Review)`nNicht lesbar: $($s.Unreadable)"}else{'Keine Statusablage gefunden. Keine Versandstatistik verfügbar.'}
+    } catch { $ui.Summary.Text='Statusablage nicht lesbar.' }
+    finally{$ui.LastRefresh.Text='Letzte Abfrage: '+(Get-Date -Format 'HH:mm:ss')}
+}
+$ui.Refresh.Add_Click({Refresh-Summary})
+$ui.Load.Add_Click({
+    try {
+        $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
+        if($d.ShowDialog() -eq $true){
+            $candidate=Read-GuiConfig $d.FileName
+            foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Missing $key"}}
+            $ui.LayoutMode.SelectedIndex=1
+            $script:config=$candidate
+            Set-DhlFormatControls $candidate
+            foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
+            $standardRoot=Get-GuiStandardRoot -Config $candidate
+            if($standardRoot){
+                $ui.ShippingRoot.Text=$standardRoot
+                $ui.LayoutMode.SelectedIndex=0
+            }
+
+            foreach($product in $printRows.Keys){
+                $r=$printRows[$product];$r.Printer.SelectedIndex=-1;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
+                if($candidate.PSObject.Properties['GuiPrintPlan']){
+                    $plan=@($candidate.GuiPrintPlan|Where-Object {$_.Product -ceq $product})
+                    if($plan.Count -eq 1){
+                        if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}else{$r.Printer.SelectedIndex=-1}
+                        $paperName=[string]$plan[0].PaperFormat
+                        if($r.Format.ItemsSource -ccontains $paperName){$r.Format.SelectedItem=$paperName}else{if($paperName -ne 'Original'){$ui.Message.Text='Altes Papierformat bitte neu auswaehlen.'}}
+                        if($plan[0].PSObject.Properties['PaperSource'] -and $r.Source.ItemsSource -ccontains [string]$plan[0].PaperSource){$r.Source.SelectedItem=[string]$plan[0].PaperSource}
+                        if($plan[0].PSObject.Properties['Scaling'] -and $r.Scale.ItemsSource -ccontains (Get-ScaleLabel ([string]$plan[0].Scaling))){$r.Scale.SelectedItem=Get-ScaleLabel ([string]$plan[0].Scaling)}
+                        $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
+                    }
+                }
+            }
+            $ui.Message.Text='Konfiguration geladen, Original unverändert.';Refresh-Summary
+        }
+    } catch {$ui.Message.Text='Konfiguration konnte nicht geladen werden.'}
+})
+$ui.Save.Add_Click({
+    try {
+        $candidate=$script:config|ConvertTo-Json -Depth 50|ConvertFrom-Json
+        if($ui.LayoutMode.SelectedIndex -eq 0){
+            $plan=Apply-StandardLayout
+            $candidate|Add-Member -NotePropertyName GuiShippingLayout -NotePropertyValue $plan -Force
+        }else{
+            $candidate|Add-Member -NotePropertyName GuiShippingLayout -NotePropertyValue ([pscustomobject]@{Version=1;Mode='Expert'}) -Force
+        }
+        foreach($key in (Get-GuiPathFields)){$candidate.$key=$boxes[$key].Text}
+        $routes=@(foreach($product in ($printRows.Keys|Sort-Object)){
+            $r=$printRows[$product]
+            New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$r.Scale.SelectedItem))
+        })
+        $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
+        $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
+        $candidate|Add-Member -NotePropertyName ReturnPrintFormat -NotePropertyValue ([string]$ui.DhlReturnFormat.SelectedValue) -Force
+        if($ui.SharedQueue.IsChecked){
+            $q=Get-QueueSelection
+            $serverPlan=New-GuiServerPrintPlan -Route $routes -QueuePath $q.Path -Client $q.Client
+            foreach($property in $serverPlan.PSObject.Properties){$candidate|Add-Member -NotePropertyName $property.Name -NotePropertyValue $property.Value -Force}
+        }else{
+            $candidate|Add-Member -NotePropertyName SharedPrintEnabled -NotePropertyValue $false -Force
+            $candidate|Add-Member -NotePropertyName SharedPrintQueuePath -NotePropertyValue '' -Force
+            $candidate|Add-Member -NotePropertyName SharedPrintRoutes -NotePropertyValue @() -Force
+        }
+        $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
+        if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf mit Druckplan gespeichert. Keine laufende Konfiguration geändert.'}
+    } catch {$ui.Message.Text='Speichern nicht möglich. Pfade, Druckerauswahl und neuen Entwurfsdateinamen prüfen.'}
+})
+
+$script:localQueuePath=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\PrintQueue'
+$script:queuePath=$script:localQueuePath
+$script:printClient=''
+$ui.PrintClientId.Text=$env:COMPUTERNAME
+function Get-QueueSelection {
+    if($ui.SharedQueue.IsChecked){
+        $path=$ui.SharedPath.Text.Trim();$client=$ui.PrintClientId.Text.Trim()
+        if($path -notmatch '^\\\\[^\\]+\\[^\\]+\\[^\\]+' -or $path -match '(^|\\)\.\.?($|\\)' -or $path.StartsWith('\\?\') -or $path.StartsWith('\\.\')){throw 'Dedizierten UNC-Unterordner angeben.'}
+        if($client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungueltige Client-ID.'}
+        if(-not (Test-Path -LiteralPath $path -PathType Container)){throw 'NAS-Druckordner nicht erreichbar.'}
+        return @{Path=$path;Client=$client}
+    }
+    return @{Path=$script:localQueuePath;Client=''}
+}
+function Set-QueueSelection {
+    $q=Get-QueueSelection
+    $script:queuePath=$q.Path;$script:printClient=$q.Client
+}
+$script:clientSettings=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\client-print.json'
+$ui.PrintRenderer.Text=Find-PrintRenderer
+$ui.InstallRenderer.Add_Click({
+    try{
+        $existing=Find-PrintRenderer
+        $selected=$ui.PrintRenderer.Text.Trim()
+        if($selected -and (Test-Path -LiteralPath $selected -PathType Leaf)){$existing=$selected}
+        if(-not $existing){
+            $answer=[Windows.MessageBox]::Show('SumatraPDF fehlt. Jetzt ueber Microsoft WinGet installieren und die Paket-/Quellbedingungen akzeptieren?','PDF-Druck einrichten','YesNo','Question')
+            if($answer -ne 'Yes'){return}
+        }
+        $setup=Join-Path $PSScriptRoot 'Setup-PrintClient.ps1'
+        if($existing){& $setup -Mode Print -Renderer $existing}else{& $setup -Mode Print -InstallMissing}
+        $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
+        $ui.PrintRenderer.Text=$saved.Renderer
+        $ui.Message.Text='SumatraPDF bereit. PDF-Testdruck im Druckerbereich ausfuehren.'
+    }catch{$ui.Message.Text="PDF-Einrichtung fehlgeschlagen: $($_.Exception.Message)"}
+})
+$ui.BrowseRenderer.Add_Click({
+    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='SumatraPDF|SumatraPDF.exe'
+    if($d.ShowDialog() -eq $true){$ui.PrintRenderer.Text=$d.FileName}
+})
+$ui.SaveClient.Add_Click({
+    try{
+        Set-QueueSelection
+        $profiles=@(foreach($key in $printRows.Keys){$r=$printRows[$key];[pscustomobject]@{Product=$key;Mode=$r.Mode.SelectedIndex;Printer=[string]$r.Printer.SelectedItem;Paper=[string]$r.Format.SelectedItem;Source=[string]$r.Source.SelectedItem;Scaling=(Get-ScaleCode ([string]$r.Scale.SelectedItem))}})
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:clientSettings))
+        $tmp=$script:clientSettings+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+        [IO.File]::WriteAllText($tmp,(@{Renderer=$ui.PrintRenderer.Text;Profiles=$profiles;Shared=[bool]$ui.SharedQueue.IsChecked;QueuePath=$script:queuePath;Client=$script:printClient}|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
+        if(Test-Path -LiteralPath $script:clientSettings){[IO.File]::Replace($tmp,$script:clientSettings,($script:clientSettings+'.bak'))}else{[IO.File]::Move($tmp,$script:clientSettings)}
+        $ui.Message.Text='Lokale Client-Druckprofile gespeichert.'
+    }catch{$ui.Message.Text='Client-Druckprofile nicht gespeichert.'}
+})
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:clientSettings)){
+    try{
+        $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
+        if(Test-Path -LiteralPath $saved.Renderer -PathType Leaf){$ui.PrintRenderer.Text=$saved.Renderer}
+        if($saved.PSObject.Properties['Shared'] -and $saved.Shared -eq $true){$ui.SharedQueue.IsChecked=$true;$ui.SharedPath.Text=$saved.QueuePath;$ui.PrintClientId.Text=$saved.Client}
+        foreach($p in $saved.Profiles){
+            if(-not $printRows.ContainsKey($p.Product)){continue}
+            $r=$printRows[$p.Product]
+            if($printers -ccontains $p.Printer){
+                $r.Printer.SelectedItem=$p.Printer
+                if($r.Format.ItemsSource -ccontains $p.Paper){$r.Format.SelectedItem=$p.Paper}
+                if($r.Source.ItemsSource -ccontains $p.Source){$r.Source.SelectedItem=$p.Source}
+                if($r.Scale.ItemsSource -ccontains (Get-ScaleLabel $p.Scaling)){$r.Scale.SelectedItem=Get-ScaleLabel $p.Scaling}
+                if($p.Mode -in @(1,2)){$r.Mode.SelectedIndex=$p.Mode}
+            }
+        }
+    }catch{$ui.Message.Text='Lokales Druckprofil nicht lesbar.'}
+}
+function Refresh-PrintQueue {
+    Set-QueueSelection
+    $ui.QueueGrid.ItemsSource=@(Get-PrintQueue -QueuePath $script:queuePath)
+    $ui.QueueInfo.Text='submitted = an Renderer uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen. Keine automatische Wiederholung.'
+}
+$ui.QueueRefresh.Add_Click({try{Refresh-PrintQueue}catch{$ui.Message.Text='Druckwarteschlange nicht lesbar.'}})
+$ui.QueueSubmit.Add_Click({
+    try{
+        Set-QueueSelection
+        if([Windows.MessageBox]::Show('Alle wartenden PDF-Auftraege an die zugeordneten Drucker senden? Keine Versandbuchung.','Druckwarteschlange','YesNo','Question') -eq 'Yes'){
+            $ui.QueueGrid.ItemsSource=@(Invoke-PrintQueue -QueuePath $script:queuePath -SumatraPath $ui.PrintRenderer.Text -Client $script:printClient -Submit)
+            Refresh-PrintQueue
+        }
+    }catch{$ui.Message.Text='Druckuebergabe nicht moeglich. Renderer und Warteschlange pruefen.'}
+})
+$ui.RecoverPrint.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row -or $row.Umgebung -cne 'Production' -or $row.Carrier -cne 'DHL' -or $row.Produkt -cnotin @(Get-DhlPrintProducts|ForEach-Object Product) -or $row.Status -cne 'CSV_PUBLISHED_UNCONFIRMED' -or $row.Paket -cnotmatch '^P[1-9][0-9]*$'){throw 'Keine geeignete abgeschlossene DHL-Buchung ausgewaehlt.'}
+        $q=Get-QueueSelection
+        if(-not $ui.SharedQueue.IsChecked){throw 'Zentrale Warteschlange erforderlich.'}
+        $cfg=$script:config
+        if(-not $cfg.PSObject.Properties['SharedPrintEnabled'] -or $cfg.SharedPrintEnabled -isnot [bool] -or -not $cfg.SharedPrintEnabled){throw 'Geladene Server-Konfiguration hat keine freigegebene automatische Druckroute.'}
+        if($cfg.SharedPrintQueuePath -ine $q.Path -or $cfg.StatePath -ine $boxes.StatePath.Text -or $cfg.LabelPath -ine $boxes.LabelPath.Text){throw 'Geladene Server-Pfade und GUI muessen uebereinstimmen.'}
+        $stateFile=Join-Path (Join-Path $cfg.StatePath 'Production') ($row.Paket+'.json')
+        $state=Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8|ConvertFrom-Json
+        if($state.paketRef -cne $row.Paket -or $state.tracking -cne $row.Tracking){throw 'Sendungsidentitaet geaendert.'}
+        [void](Get-GuiReprintFile -Row $row -LabelRoot $cfg.LabelPath)
+        if([Windows.MessageBox]::Show("Druckuebergabe fuer $($row.Paket) wiederherstellen? Fehlender Auftrag kann sofort gedruckt werden. Bestehende Auftraege werden nicht erneut freigegeben. Keine Neubuchung.",'Druck-Recovery','YesNo','Question') -ne 'Yes'){return}
+        Import-Module (Join-Path $PSScriptRoot 'WorkerPrintBridge.psm1') -Force
+        $id=Publish-WorkerPrintJob -Config $cfg -State $state
+        if(-not $id){throw 'Keine passende automatische Druckroute.'}
+        Show-Shipments
+        $ui.Message.Text="Druckauftrag vorhanden oder erstellt: $id. Kein physischer Drucknachweis."
+    }catch{$ui.Message.Text="Wiederherstellung nicht ausgefuehrt: $($_.Exception.Message)"}
+})
+$ui.QueueLabel.Add_Click({
+    try{
+        Set-QueueSelection
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row){throw 'Sendung auswaehlen.'}
+        $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
+        # Initially only the verified domestic product code is mapped.
+        $mapping=@(Get-DhlPrintProducts|Where-Object {$_.Product -ceq $row.Produkt -and $_.ShippingMethod -ceq $row.Versandart})
+        if($mapping.Count -ne 1){throw 'Produktzuordnung nicht freigegeben.'}
+        $route=$printRows[$mapping[0].GuiProduct]
+        if($route.Mode.SelectedIndex -eq 0){throw 'Nur PDF speichern aktiv.'}
+
+        $printer=[string]$route.Printer.SelectedItem
+        if(-not $printer){throw 'Drucker auswaehlen.'}
+        $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
+        if($answer -eq 'Yes'){
+            $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Client $script:printClient -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$route.Scale.SelectedItem))
+            Refresh-PrintQueue
+            $ui.Message.Text="Druckauftrag gespeichert: $id"
+        }
+    }catch{$ui.Message.Text="Druckauftrag nicht erstellt: $($_.Exception.Message)"}
+})
+$script:shipmentRows=@()
+function Show-Shipments([switch]$Review){
+    try{
+        $script:shipmentRows=@(Get-GuiShipments -StatePath $boxes.StatePath.Text -Environment $script:config.Environment)
+        $queueJobs=@();$available=$false
+        try{
+            $q=Get-QueueSelection
+            if(Test-Path -LiteralPath $q.Path -PathType Container){
+                $queueJobs=@(Get-PrintQueue -QueuePath $q.Path)
+                $available=$true
+            }
+        }catch{}
+        $script:shipmentRows=@(Add-GuiPrintStatus -Rows $script:shipmentRows -Jobs $queueJobs -QueueAvailable $available)
+        $stats=Get-GuiStatistics -Rows $script:shipmentRows
+        $ui.Statistics.Text="Heute: $($stats.Today) | Woche: $($stats.Week) | Monat: $($stats.Month) (CSV bereitgestellt, Buchungsdatum) | Unbestätigt: $($stats.Unconfirmed) | Prüfen: $($stats.Review)"
+        $rows=$script:shipmentRows
+        if($Review){$rows=@($rows|Where-Object Status -CNE 'CSV_PUBLISHED_UNCONFIRMED')}
+        $query=$ui.SearchShipments.Text.Trim()
+        if($query){$rows=@($rows|Where-Object {$_.Paket.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 -or $_.Tracking.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0})}
+        $ui.ShipmentGrid.ItemsSource=@($rows)
+    }catch{$ui.ShipmentGrid.ItemsSource=@();$ui.Statistics.Text='Statusdaten nicht lesbar.'}
+}
+$ui.ReadShipments.Add_Click({Show-Shipments})
+$ui.SearchButton.Add_Click({Show-Shipments})
+$ui.ReviewOnly.Add_Click({Show-Shipments -Review})
+$ui.ShipmentGrid.Add_SelectionChanged({
+    $row=$ui.ShipmentGrid.SelectedItem
+    $ui.RecoveryHint.Text=if($row){Get-GuiRecoveryHint $row.Status}else{''}
+})
+$ui.CopyTracking.Add_Click({if($ui.ShipmentGrid.SelectedItem -and $ui.ShipmentGrid.SelectedItem.Tracking){[Windows.Clipboard]::SetText($ui.ShipmentGrid.SelectedItem.Tracking)}})
+$ui.OpenLabel.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row){throw 'Sendung auswählen.'}
+        $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
+        if([Windows.MessageBox]::Show('Gespeichertes PDF im Standardprogramm öffnen? Manuell drucken; kein neuer Versandauftrag.','Etikett','YesNo','Question') -eq 'Yes'){Start-Process -FilePath $file}
+    }catch{$ui.Message.Text='Kein eindeutig zugeordnetes vorhandenes DHL-PDF gefunden.'}
+})
+$ui.ReviewExport.Add_Click({
+    try{
+        $row=$ui.ShipmentGrid.SelectedItem
+        if(-not $row){throw 'Sendung auswählen.'}
+        $path=Export-GuiTrackingReview -Row $row -DestinationDirectory ([IO.Path]::GetTempPath())
+        $ui.Message.Text="Prüfdatei (kein Import): $path"
+    }catch{$ui.Message.Text='Kein eindeutiger Trackingnachweis fuer den Export.'}
+})
+
+$ui.ServerAccount.Text=[Security.Principal.WindowsIdentity]::GetCurrent().Name
+$script:serverTaskName='JTL-Shipping-Server-Sandbox-Diagnostic'
+$script:serverInstaller=Join-Path $PSScriptRoot 'Install-ServerWorkerTask.ps1'
+function Get-OwnedDiagnosticTask {
+    param($Task)
+    $task=if($PSBoundParameters.ContainsKey('Task')){$Task}else{Get-ScheduledTask -TaskName $script:serverTaskName -TaskPath '\' -ErrorAction Stop}
+    if(-not $task -or $task.TaskName -ne $script:serverTaskName -or $task.TaskPath -ne '\'){throw 'Diagnoseaufgabe nicht eindeutig.'}
+    $expected='-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $PSScriptRoot 'Invoke-ServerDiagnostic.ps1')+'" -ConfigPath "'+$ui.ServerConfig.Text+'"'
+    $actions=@($task.Actions)
+    if($actions.Count -ne 1 -or $actions[0].Arguments -cne $expected -or $actions[0].Execute -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -or $actions[0].WorkingDirectory -ine $repo -or $task.Principal.LogonType -ne 'Password' -or $task.Principal.RunLevel -ne 'Limited'){throw 'Aufgabe gehoert nicht eindeutig zu dieser Installation und JSON-Datei.'}
+    $expectedSid=([Security.Principal.NTAccount]::new($ui.ServerAccount.Text)).Translate([Security.Principal.SecurityIdentifier]).Value
+    $actualSid=([Security.Principal.NTAccount]::new([string]$task.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
+    if($expectedSid -ne $actualSid){throw 'Ausführungskonto stimmt nicht überein.'}
+    return $task
+}
+function Assert-ServerAdmin {
+    if(-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'GUI als Administrator starten.'}
+}
+
+function Update-ServerButtons {
+    param([AllowEmptyCollection()][object[]]$Tasks)
+    $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $hasConfig= -not [string]::IsNullOrWhiteSpace($ui.ServerConfig.Text)
+    $hasAccount= -not [string]::IsNullOrWhiteSpace($ui.ServerAccount.Text)
+    $ui.ServerPlan.IsEnabled=$hasConfig -and $hasAccount
+    $ui.ServerRegister.IsEnabled=$false
+    $ui.ServerEnable.IsEnabled=$false
+    $ui.ServerStart.IsEnabled=$false
+    $ui.ServerStop.IsEnabled=$false
+    if(-not $admin -or -not $hasConfig -or -not $hasAccount){return}
+    try{
+        if(-not $PSBoundParameters.ContainsKey('Tasks')){$Tasks=@(Get-ScheduledTask -ErrorAction Stop)}
+        $all=@($Tasks | Where-Object {$_.TaskName -eq $script:serverTaskName})
+        if($all.Count -eq 0){$ui.ServerRegister.IsEnabled=$true;return}
+        if($all.Count -ne 1){return}
+        $task=Get-OwnedDiagnosticTask -Task $all[0]
+        $ui.ServerEnable.IsEnabled=($task.State -eq 'Disabled')
+        $ui.ServerStart.IsEnabled=($task.State -eq 'Ready')
+        $ui.ServerStop.IsEnabled=($task.State -ne 'Disabled')
+    }catch{}
+}
+$ui.ServerAccount.Add_TextChanged({Update-ServerButtons})
+$ui.ServerConfig.Add_TextChanged({Update-ServerButtons})
+$ui.ServerLogRead.Add_Click({
+    try{
+        $log=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\server-diagnostic.log'
+        $ui.ServerLog.Text="Protokoll des aktuellen Windows-Kontos: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"+[Environment]::NewLine
+        if(Test-Path -LiteralPath $log){$ui.ServerLog.Text+=((Get-Content -LiteralPath $log -Tail 30 -ErrorAction Stop) -join [Environment]::NewLine)}
+        else{$ui.ServerLog.Text+='Kein lokales Diagnoseprotokoll vorhanden.'}
+    }catch{$ui.ServerLog.Text=$_.Exception.Message}
+})
+Update-ServerButtons
+
+$ui.ServerBrowse.Add_Click({
+    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
+    if($d.ShowDialog() -eq $true){$ui.ServerConfig.Text=$d.FileName}
+})
+$ui.ServerPlan.Add_Click({
+    try{
+        $result=& $script:serverInstaller -ConfigPath $ui.ServerConfig.Text -RunAsUser $ui.ServerAccount.Text -TaskName $script:serverTaskName 3>&1
+        $ui.ServerPreview.Text=($result|Out-String).Trim();$ui.ServerPreview.Visibility='Visible';$ui.ServerStatus.Text='Vorschau: keine Änderung vorgenommen.'
+    }catch{$ui.ServerStatus.Text=$_.Exception.Message}
+})
+$ui.ServerRegister.Add_Click({
+    try{
+        Assert-ServerAdmin
+        if([Windows.MessageBox]::Show('Separate Sandbox-Diagnoseaufgabe deaktiviert registrieren? Keine Versandbuchung.','Server-Diagnose','YesNo','Question') -ne 'Yes'){return}
+        & $script:serverInstaller -ConfigPath $ui.ServerConfig.Text -RunAsUser $ui.ServerAccount.Text -TaskName $script:serverTaskName -Apply | Out-Null
+        $task=Get-OwnedDiagnosticTask
+        $ui.ServerStatus.Text='Registriert: deaktiviert.';$ui.ServerPreview.Visibility='Collapsed'
+        Refresh-ServerStatus
+    }catch{$ui.ServerStatus.Text=$_.Exception.Message}
+})
+$ui.ServerEnable.Add_Click({
+    try{
+        Assert-ServerAdmin
+        $task=Get-OwnedDiagnosticTask
+        if([Windows.MessageBox]::Show('Diagnose aktivieren? Der Watchdog kann sie automatisch starten. Keine Versandbuchung.','Server-Diagnose','YesNo','Question') -ne 'Yes'){return}
+        Enable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
+        $ui.ServerStatus.Text='Diagnose aktiviert.'
+        Refresh-ServerStatus
+    }catch{$ui.ServerStatus.Text=$_.Exception.Message}
+})
+$ui.ServerStart.Add_Click({
+    try{
+        Assert-ServerAdmin
+        $task=Get-OwnedDiagnosticTask
+        if($task.State -ne 'Ready'){throw 'Diagnose ist nicht im Status Bereit. Bitte Status aktualisieren.'}
+        Start-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
+        $ui.ServerStatus.Text='Diagnosestart angefordert.'
+        Refresh-ServerStatus
+    }catch{$ui.ServerStatus.Text=$_.Exception.Message}
+})
+$ui.ServerStop.Add_Click({
+    try{
+        Assert-ServerAdmin
+        $task=Get-OwnedDiagnosticTask
+        Disable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null
+        Stop-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath
+        $ui.ServerStatus.Text='Diagnose deaktiviert; Stopp angefordert.'
+        Refresh-ServerStatus
+    }catch{$ui.ServerStatus.Text=$_.Exception.Message}
+})
+
+function Refresh-ServerStatus {
+    try{
+        $tasks=@(Get-ScheduledTask -ErrorAction Stop)
+        $ui.TaskGrid.ItemsSource=@(Get-GuiWorkerTasks -Tasks $tasks)
+        Update-ServerButtons -Tasks $tasks
+    }catch{
+        $ui.TaskGrid.ItemsSource=@()
+        $ui.Message.Text='Aufgabenstatus nicht lesbar.'
+        foreach($key in @('ServerRegister','ServerEnable','ServerStart','ServerStop')){$ui[$key].IsEnabled=$false}
+    }
+    try{$p=@(Get-GuiWorkerProcesses);$ui.ProcessSummary.Text=if($p.Count){'Worker-Prozesskandidaten: '+(($p|ForEach-Object {$_.PID}) -join ', ')}else{'Keine sichtbaren Worker-Prozesskandidaten.'}}catch{$ui.ProcessSummary.Text='Prozessstatus nicht lesbar.'}
+}
+$ui.ReadTasks.Add_Click({Refresh-ServerStatus})
+$serverTimer=[Windows.Threading.DispatcherTimer]::new()
+$serverTimer.Interval=[timespan]::FromSeconds(10)
+$serverTimer.Add_Tick({
+    if($ui.ServerAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'System'){Refresh-ServerStatus}
+})
+$ui.MainTabs.Add_SelectionChanged({
+    if(-not $SmokeTest -and $ui.MainTabs.SelectedItem.Header -eq 'System' -and $ui.ServerAutoRefresh.IsChecked){Refresh-ServerStatus}
+})
+$window.Add_Closed({$serverTimer.Stop()})
+if(-not $SmokeTest){$serverTimer.Start()}
+
+$ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
+$ui.CheckRelease.Add_Click({
+    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI: v1.18 Beta. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
+})
+$ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
+$ui.SaveCredential.Add_Click({
+    try{
+        $carrier=if($ui.CredentialCarrier.SelectedIndex -eq 0){'DHL'}else{'GLS'}
+        $fields=if($carrier -ceq 'DHL'){@{ApiKey=$ui.CredId.SecurePassword;ApiSecret=$ui.CredSecret.SecurePassword;Username=$ui.CredUser.SecurePassword;Password=$ui.CredPassword.SecurePassword}}else{@{ClientId=$ui.CredId.SecurePassword;ClientSecret=$ui.CredSecret.SecurePassword}}
+        $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName=if($carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
+        if($d.ShowDialog() -eq $true){Save-GuiCarrierCredential -Carrier $carrier -Fields $fields -Path $d.FileName;$ui.Message.Text='Neue DPAPI-Datei gespeichert. Keine API-Freigabe.'}
+    }catch{$ui.Message.Text='Zugangsdaten konnten nicht gespeichert werden. Bestehende Dateien werden nicht ersetzt.'}
+    finally{foreach($key in @('CredId','CredSecret','CredUser','CredPassword')){$ui[$key].Clear()}}
+})
+function Set-GuiTheme([bool]$Dark){
+    $colors=if($Dark){@{Canvas='#182536';Surface='#223248';Ink='#F1F5F9';Muted='#B6C5D8';Line='#42536A';Accent='#356DA5'}}else{@{Canvas='#F3F6FA';Surface='#FFFFFF';Ink='#17263D';Muted='#526579';Line='#D6DEE8';Accent='#215B97'}}
+    $converter=[Windows.Media.BrushConverter]::new()
+    foreach($key in $colors.Keys){$window.Resources[$key]=$converter.ConvertFromString($colors[$key])}
+    Update-HeaderStatus
+}
+$script:themeFile=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\theme.txt'
+function Save-GuiTheme {
+    if($SmokeTest){return}
+    try{[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:themeFile));[IO.File]::WriteAllText($script:themeFile,([string]$ui.DarkMode.IsChecked))}catch{$ui.Message.Text='Design-Einstellung konnte nicht gespeichert werden.'}
+}
+$ui.DarkMode.Add_Checked({Set-GuiTheme $true;Save-GuiTheme})
+$ui.DarkMode.Add_Unchecked({Set-GuiTheme $false;Save-GuiTheme})
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:themeFile)){try{$ui.DarkMode.IsChecked=([IO.File]::ReadAllText($script:themeFile).Trim() -eq 'True')}catch{}}
+$timer=[Windows.Threading.DispatcherTimer]::new()
+$timer.Interval=[timespan]::FromSeconds(30)
+$timer.Add_Tick({if($ui.MainTabs.SelectedIndex -eq 0){Refresh-Summary}})
+$ui.AutoRefresh.Add_Checked({$timer.Start()})
+$ui.AutoRefresh.Add_Unchecked({$timer.Stop()})
+$window.Add_Closed({$timer.Stop()})
+if($SmokeTest){foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
+Set-SampleProfile
+Set-SampleDefaultFormat
+Refresh-Summary
+[void]$window.ShowDialog()

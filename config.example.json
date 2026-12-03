@@ -22,6 +22,9 @@
   "LogPath": "C:\\JTL-DHL\\Logs",
   "PollSeconds": 5,
   "AutoPrintPdf": false,
+  "SharedPrintEnabled": false,
+  "SharedPrintQueuePath": "",
+  "SharedPrintRoutes": [],
   "TransmitRecipientEmail": false,
   "TransmitRecipientPhone": false,
   "SandboxBilling": {
@@ -58,5 +61,8 @@
     "postalCode": "",
     "city": "",
     "country": "DEU"
-  }
+  },
+  "CsvAutomationAllowedShippingMethods": [
+    "Versicherter Versand DHL"
+  ]
 }

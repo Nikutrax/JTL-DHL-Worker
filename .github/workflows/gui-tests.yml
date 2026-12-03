@@ -1,0 +1,29 @@
+name: Windows GUI tests
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gui:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: GUI core tests
+        shell: powershell
+        run: .\tests\Test-GuiCore.ps1
+      - name: GUI operations tests
+        shell: powershell
+        run: .\tests\Test-GuiOperations.ps1
+      - name: Print queue offline tests
+        shell: powershell
+        run: .\tests\Test-PrintQueue.ps1
+      - name: WPF construction smoke test
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

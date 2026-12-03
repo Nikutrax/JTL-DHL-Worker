@@ -47,3 +47,39 @@ try {
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
+
+
+# Load only pure shipping-method functions from the AST, never execute the worker.
+$tokens = $null
+$parseErrors = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($worker,[ref]$tokens,[ref]$parseErrors)
+if ($parseErrors.Count -gt 0) { throw 'Worker syntax error.' }
+foreach ($name in @('Get-CsvAutomationShippingMethods','Assert-CsvAutomationShippingMethod')) {
+    $def = $ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name}, $true)
+    if ($null -eq $def) { throw "Missing function: $name" }
+    . ([scriptblock]::Create($def.Extent.Text))
+}
+function Test-ShippingMethod {
+    param([string]$Name,[string]$Method,$Config,[bool]$Expected)
+    $accepted = $true
+    try { Assert-CsvAutomationShippingMethod $Method $Config } catch { $accepted = $false }
+    if ($accepted -ne $Expected) { throw "$Name failed: expected $Expected, got $accepted" }
+    Write-Host "PASS: $Name"
+}
+$default = '{}' | ConvertFrom-Json
+$single = '{"CsvAutomationAllowedShippingMethods":["Versicherter Versand DHL"]}' | ConvertFrom-Json
+$multi = '{"CsvAutomationAllowedShippingMethods":["Versicherter Versand DHL","DHL Kleinpaket","Versicherter Versand DHL EU","DHL Warenpost International","Warenpost International"]}' | ConvertFrom-Json
+Test-ShippingMethod 'default-DE' 'Versicherter Versand DHL' $default $true
+Test-ShippingMethod 'default-block-WPI' 'DHL Warenpost International' $default $false
+Test-ShippingMethod 'single-array' 'Versicherter Versand DHL' $single $true
+foreach ($method in $multi.CsvAutomationAllowedShippingMethods) {
+    Test-ShippingMethod ("opt-in-" + $method) $method $multi $true
+}
+Test-ShippingMethod 'case-sensitive' 'dhl kleinpaket' $multi $false
+Test-ShippingMethod 'unknown' 'GLS' $multi $false
+Test-ShippingMethod 'OTTO-separate' 'DHL Otto' $multi $false
+Test-ShippingMethod 'empty-deny' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":[]}' | ConvertFrom-Json) $false
+Test-ShippingMethod 'invalid-scalar' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":"Versicherter Versand DHL"}' | ConvertFrom-Json) $false
+Test-ShippingMethod 'invalid-entry' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":["Versicherter Versand DHL","GLS"]}' | ConvertFrom-Json) $false
+Test-ShippingMethod 'invalid-null' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":null}' | ConvertFrom-Json) $false
+Write-Host 'Shipping-method allowlist tests completed; no DHL or SQL calls made.'

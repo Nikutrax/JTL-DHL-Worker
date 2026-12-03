@@ -1,0 +1,152 @@
+﻿# SPDX-License-Identifier: GPL-3.0-only
+Set-StrictMode -Version 2.0
+$ErrorActionPreference='Stop'
+function Get-Field($Object,[string]$Name) {
+    if($null -ne $Object -and $Object.PSObject.Properties[$Name]){return [string]$Object.$Name}
+    return ''
+}
+function Get-GuiShipments {
+    param([Parameter(Mandatory)][string]$StatePath,[ValidateSet('Sandbox','Production')][string]$Environment)
+    $dir=Join-Path $StatePath $Environment
+    if(-not (Test-Path -LiteralPath $dir -PathType Container)){throw 'Statusordner nicht erreichbar.'}
+    foreach($f in @(Get-ChildItem -LiteralPath $dir -File -Filter 'P*.json' -ErrorAction Stop)){
+        if($f.Name -cnotmatch '^P[1-9][0-9]*\.json$'){continue}
+        try{
+            $s=Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+            $ref=Get-Field $s 'paketRef'
+            if($ref -cne $f.BaseName -or (Get-Field $s 'environment') -cne $Environment){throw 'Identitaet stimmt nicht.'}
+            $carrier=Get-Field $s 'carrier'
+            if(-not $carrier -and (Get-Field $s 'product') -cmatch '^V[0-9]+[A-Z]+$'){$carrier='DHL'}
+            if($carrier -cnotin @('DHL','GLS')){$carrier='Unbekannt'}
+            $status=Get-Field $s 'status'
+            if(-not $status){throw 'Status fehlt.'}
+            [pscustomobject]@{Paket=$ref;Carrier=$carrier;Produkt=(Get-Field $s 'product');Versandart=(Get-Field $s 'versandart');Status=$status;Tracking=(Get-Field $s 'tracking');Datum=(Get-Field $s 'createdAt');Label=(Get-Field $s 'labelPath');Backup=(Get-Field $s 'trackingBackup');Umgebung=$Environment}
+        }catch{
+            [pscustomobject]@{Paket=$f.BaseName;Carrier='Unbekannt';Produkt='';Versandart='';Status='UNREADABLE_OR_MISMATCH';Tracking='';Datum='';Label='';Backup='';Umgebung=$Environment}
+        }
+    }
+}
+function Get-GuiStatistics {
+    param([AllowEmptyCollection()][object[]]$Rows)
+    $now=[datetime]::Today
+    $week=$now.AddDays(-(([int]$now.DayOfWeek+6)%7))
+    $month=$now.AddDays(1-$now.Day)
+    $today=0;$weekly=0;$monthly=0;$review=0
+    foreach($r in $Rows){
+        if($r.Status -cne 'CSV_PUBLISHED_UNCONFIRMED'){$review++;continue}
+        $d=[datetimeoffset]::MinValue
+        if([datetimeoffset]::TryParse($r.Datum,[ref]$d)){
+            $local=$d.LocalDateTime.Date
+            if($local -gt $now){continue}
+            if($local -eq $now){$today++}
+            if($local -ge $week){$weekly++}
+            if($local -ge $month){$monthly++}
+        }
+    }
+    [pscustomobject]@{Today=$today;Week=$weekly;Month=$monthly;Review=$review;Unconfirmed=@($Rows|Where-Object Status -CEQ 'CSV_PUBLISHED_UNCONFIRMED').Count}
+}
+function Get-GuiRecoveryHint {
+    param([string]$Status)
+    switch -CaseSensitive ($Status){
+        'DHL_BOOKING_RESERVED' {'Buchung unklar. Carrier-Portal abgleichen. Keine Neubuchung.'}
+        'BOOKING_RESERVED' {'Buchung unklar. Carrier-Portal abgleichen. Keine Neubuchung.'}
+        'CSV_PUBLISH_PENDING' {'Import moeglicherweise bereits abgeholt. JTL pruefen. Nicht automatisch erneut importieren.'}
+        'CSV_PUBLISHED_UNCONFIRMED' {'Tracking und Versanddatum in JTL kontrollieren. Backup nur zur manuellen Pruefung exportieren.'}
+        'DHL_CREATED_PENDING_CSV' {'Label, Tracking und Backup pruefen. Keine Neubuchung.'}
+        default {'Status manuell pruefen. Keine automatische Statusaenderung.'}
+    }
+}
+function Export-GuiTrackingReview {
+    param($Row,[string]$DestinationDirectory)
+    if($Row.Umgebung -cne 'Production' -or $Row.Status -cnotin @('CSV_PUBLISHED_UNCONFIRMED','CSV_PUBLISH_PENDING','DHL_CREATED_PENDING_CSV') -or $Row.Paket -cnotmatch '^P[1-9][0-9]*$' -or $Row.Tracking -cnotmatch '^[A-Za-z0-9-]+$'){throw 'Kein eindeutiger Trackingnachweis.'}
+    # Review artifact, deliberately NOT a CSV and never written to JTL Import.
+    $path=Join-Path $DestinationDirectory ("tracking-review_"+$Row.Paket+"_"+[guid]::NewGuid().ToString('N')+'.txt')
+    $bytes=[Text.Encoding]::UTF8.GetBytes(("Nur manuelle Pruefung - kein JTL Import"+[Environment]::NewLine+"PaketRef;Tracking"+[Environment]::NewLine+$Row.Paket+';'+$Row.Tracking+[Environment]::NewLine))
+    $stream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+    return $path
+}
+function Get-GuiWorkerTasks {
+    param([AllowEmptyCollection()][object[]]$Tasks)
+    if(-not $PSBoundParameters.ContainsKey('Tasks')){$Tasks=@(Get-ScheduledTask -ErrorAction Stop)}
+    foreach($t in @($Tasks|Where-Object {$_.TaskName -match '^(NikuTRAX-DHL-|JTL-Shipping-)' })){
+        $info=Get-ScheduledTaskInfo -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue
+        $status=switch([string]$t.State){'Disabled'{'Deaktiviert'} 'Ready'{'Bereit'} 'Running'{'Läuft'} 'Queued'{'Wartend'} default{[string]$t.State}}
+        $date='Unbekannt';$result='Unbekannt'
+        if($info){
+            $code=[long]$info.LastTaskResult
+            $date=if($code -eq 267011 -or $info.LastRunTime.Year -lt 2000){'Noch nie gestartet'}else{$info.LastRunTime.ToString('dd.MM.yyyy HH:mm:ss')}
+            $result=switch($code){0{'Erfolgreich'} 267009{'Wird ausgeführt'} 267010{'Deaktiviert'} 267011{'Noch nie gestartet'} 267014{'Beendet'} 4294967295{'Prozessabbruch'} 2147946720{'Instanz läuft bereits'} default{'Code '+$code}}
+            $result+=' (0x{0:X8})' -f ($code -band 4294967295L)
+        }
+        [pscustomobject]@{Name=$t.TaskName;Pfad=$t.TaskPath;Status=$status;Konto=[string]$t.Principal.UserId;LetzterStart=$date;LetzterCode=$result}
+    }
+}
+function Get-GuiWorkerProcesses {
+    # Never expose full command lines (may contain confidential arguments).
+    foreach($p in @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction Stop)){
+        if($p.CommandLine -match '(?i)(JTL-DHL-Worker|NikuTRAX-DHL-Worker)[^"\r\n]*\.ps1'){
+            [pscustomobject]@{PID=$p.ProcessId;Start=$p.CreationDate;Hinweis='Worker-Kandidat; keine Buchungsbereitschaft bestaetigt'}
+        }
+    }
+}
+function Save-GuiCarrierCredential {
+    param([ValidateSet('DHL','GLS')][string]$Carrier,[hashtable]$Fields,[string]$Path)
+    if($env:OS -ne 'Windows_NT'){throw 'Windows DPAPI erforderlich.'}
+    $keys=if($Carrier -ceq 'DHL'){@('ApiKey','ApiSecret','Username','Password')}else{@('ClientId','ClientSecret')}
+    $data=[ordered]@{}
+    if($Carrier -ceq 'GLS'){$data.Version=1;$data.Environment='Sandbox'}
+    foreach($key in $keys){
+        if(-not $Fields.ContainsKey($key) -or $Fields[$key] -isnot [Security.SecureString] -or $Fields[$key].Length -eq 0){throw 'Zugangsdaten unvollstaendig.'}
+        $data[$key]=$Fields[$key]|ConvertFrom-SecureString
+    }
+    $expected=if($Carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
+    if([IO.Path]::GetFileName($Path) -cne $expected){throw 'Unzulaessiger Dateiname.'}
+    $bytes=[Text.Encoding]::UTF8.GetBytes(($data|ConvertTo-Json))
+    $stream=[IO.File]::Open($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+}
+
+function Get-GuiReleaseInfo {
+    # Explicit read-only public query; no automatic downloads or installation.
+    $r=Invoke-RestMethod -Uri 'https://api.github.com/repos/Nikutrax/JTL-DHL-Worker/releases/latest' -Headers @{'User-Agent'='JTL-Shipping-Worker-GUI';Accept='application/vnd.github+json'} -TimeoutSec 10 -ErrorAction Stop
+    if([string]$r.tag_name -notmatch '^v[0-9]+\.[0-9]+(?:\.[0-9]+)?$' -or $r.draft -ne $false -or $r.prerelease -ne $false){throw 'Kein eindeutiges stabiles Release.'}
+    [pscustomobject]@{Version=[string]$r.tag_name;Published=[string]$r.published_at}
+}
+function Add-GuiPrintStatus {
+    param([AllowEmptyCollection()][object[]]$Rows,[AllowEmptyCollection()][object[]]$Jobs,[bool]$QueueAvailable)
+    $index=@{}
+    foreach($job in $Jobs){
+        $key=[string]$job.Reference
+        if(-not $key){continue}
+        if(-not $index.ContainsKey($key)){$index[$key]=[Collections.Generic.List[object]]::new()}
+        $index[$key].Add($job)
+    }
+    foreach($row in $Rows){
+        $status='Nicht zutreffend'
+        $count=0
+        if($row.Umgebung -ceq 'Production' -and $row.Carrier -ceq 'DHL' -and $row.Tracking){
+            if(-not $QueueAvailable){$status='Warteschlange nicht erreichbar'}
+            else{
+                $key='DHL-'+$row.Paket+'-'+$row.Tracking
+                $jobsForRow=@()
+                if($index.ContainsKey($key)){$jobsForRow+=@($index[$key].ToArray())}
+                # Older manual reprints used the package reference only.
+                $legacy='DHL-'+$row.Paket
+                if($index.ContainsKey($legacy)){$jobsForRow+=@($index[$legacy].ToArray())}
+                $count=$jobsForRow.Count
+                if($count -eq 0){$status='Kein Auftrag in dieser Queue'}
+                elseif(@($jobsForRow|Where-Object Status -CNOTIN @('pending','inflight','submitted','review')).Count -gt 0){$status='Unklar - pruefen'}
+                elseif(@($jobsForRow|Where-Object Status -CIN @('inflight','review')).Count -gt 0){$status='Pruefen (inflight/review)'}
+                elseif($count -gt 1){$status='Mehrere Auftraege - pruefen'}
+                elseif($jobsForRow[0].Status -ceq 'pending'){$status='Wartend'}
+                else{$status='Uebergeben (kein Drucknachweis)'}
+            }
+        }
+        $row|Add-Member -NotePropertyName Druckstatus -NotePropertyValue $status -Force
+        $row|Add-Member -NotePropertyName Druckauftraege -NotePropertyValue $count -Force
+        $row
+    }
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
