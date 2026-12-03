@@ -317,7 +317,7 @@ $ui.SaveClient.Add_Click({
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:clientSettings))
         $tmp=$script:clientSettings+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
         [IO.File]::WriteAllText($tmp,(@{Renderer=$ui.PrintRenderer.Text;Profiles=$profiles;Shared=[bool]$ui.SharedQueue.IsChecked;QueuePath=$script:queuePath;Client=$script:printClient}|ConvertTo-Json -Depth 5),[Text.Encoding]::UTF8)
-        if(Test-Path -LiteralPath $script:clientSettings){[IO.File]::Replace($tmp,$script:clientSettings,$null)}else{[IO.File]::Move($tmp,$script:clientSettings)}
+        if(Test-Path -LiteralPath $script:clientSettings){[IO.File]::Replace($tmp,$script:clientSettings,($script:clientSettings+'.bak'))}else{[IO.File]::Move($tmp,$script:clientSettings)}
         $ui.Message.Text='Lokale Client-Druckprofile gespeichert.'
     }catch{$ui.Message.Text='Client-Druckprofile nicht gespeichert.'}
 })
