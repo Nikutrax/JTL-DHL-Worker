@@ -22,6 +22,17 @@ Stand: 03.12.2026
 - Zwei konkurrierende Agent-Prozesse auf demselben Windows-Client: NAS-TEST-005 genau einmal physisch gedruckt; fremder Client-Auftrag blieb pending.
 - NAS-Testordner vorübergehend umbenannt: Queue unavailable protokolliert, Agent blieb Running, bestehende Aufträge erhalten. Nach Wiederherstellung genau ein physischer Ausdruck des neuen Testauftrags bestätigt. Kein vollständiger Netzwerkausfall simuliert.
 
+## Musteretiketten – Windows-Abnahme 03.12.2026
+
+- 44 lokale PDFs erkannt (Dateinamenprüfung), Ordner nach Neustart geladen.
+- Produktformat und gespeicherte Druckerprofile übernommen.
+- Integrierte Windows-PDF-Vorschau, Einpassen, 150%-Zoom, Light/Dark Mode und kompakte Darstellung per Screenshot bestätigt.
+- Papierwarnung A4 auf A5 sichtbar; bei 910-300-700 auf A5 nicht sichtbar.
+- Physischer Muster-Testdruck mit GUI-Stand ee4b3e857b40b6618ac05567c6c0e8df30ed1462 vom Anwender bestätigt.
+- Sandbox 910-300-700 und bestehendes Produktionsetikett unterscheiden sich im Layout: Sendungsnummern-Barcode des Sandbox-Musters reicht auf perforiertem Papier über den rechten Streifen. Kein Eingriff in DHL-Barcodes, keine automatische Kompensation. Produktionslayout separat prüfen.
+- Originale Muster bleiben lokal bis schriftliche DHL-Freigabe vorliegt.
+- Offen: fehlende Einzelformate im Auswahlmenü, maschinelle Barcode-Lesbarkeit, umfassende Drucker-/Produktmatrix.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
