@@ -633,6 +633,9 @@ function Invoke-DhlOrder {
         if (-not [string]::IsNullOrWhiteSpace([string]$script:Config.PrintFormat)) {
             $url += '&printFormat=' + [Uri]::EscapeDataString([string]$script:Config.PrintFormat)
         }
+        if ($isOttoRequest -and $script:Config.PSObject.Properties['ReturnPrintFormat'] -and -not [string]::IsNullOrWhiteSpace([string]$script:Config.ReturnPrintFormat)) {
+            $url += '&retourePrintFormat=' + [Uri]::EscapeDataString([string]$script:Config.ReturnPrintFormat)
+        }
         if ($isOttoRequest) {
             Write-Log 'OTTO-Druck: combine=false - Retourenlabel wird nicht mit dem Versandlabel kombiniert/gedruckt.' 'INFO'
         }
