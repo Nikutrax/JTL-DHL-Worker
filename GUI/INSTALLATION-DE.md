@@ -23,12 +23,13 @@ Entwicklungszweig, keine Produktionsfreigabe. Stabiles Release bleibt unverände
 Die neue Aufgabenverwaltung ist ausschließlich für Diagnosezwecke im Sandbox-Modus vorgesehen. Sie startet **keinen DHL-Versandworker**. Dieser unterstützt keinen dauerhaften Sandbox-Automatikmodus; der bisherige Registrierungsprototyp ohne Einzeldatei darf nicht aktiviert werden.
 
 - GUI als Administrator starten, Windows-Ausführungskonto und lokalen gesperrten JSON-Entwurf wählen.
-- Vorschau prüfen; fehlende Sandbox-Zugangsdaten sind für die Diagnose unkritisch.
+- Vorschau prüfen; DHL-Zugangsdaten sind für die Diagnose nicht erforderlich. Die Vorschau erscheint in einem eigenen scrollbaren Bereich.
 - Registrieren (deaktiviert): Windows-Kennwort ausschließlich im lokalen Dialog eingeben.
 - Aktivieren: der Startup-Trigger und der minütliche Watchdog können die Diagnose starten.
-- Starten: sofortige Startanforderung. Status aktualisieren zeigt die Aufgabenliste.
+- Starten: sofortige Startanforderung. Status aktualisieren zeigt die Aufgabenliste mit deutschen Statusmeldungen, Datum und Rückgabecode. Schaltflächen werden abhängig vom erkannten Aufgabenstatus freigegeben.
 - Stoppen + deaktivieren: verhindert erneute Watchdog-Auslösung.
 - Die GUI verwaltet nur die eindeutig zu dieser Installation und ausgewählten JSON-Datei passende Diagnoseaufgabe. Bestehende Aufgaben werden nicht überschrieben.
+- Diagnoseprotokoll lesen zeigt die letzten 30 Zeilen des aktuell angemeldeten Windows-Kontos; bei abweichendem Ausführungskonto dessen Protokoll separat prüfen.
 - Diagnoseprotokoll im LOCALAPPDATA des Ausführungskontos: JTL-Shipping-Worker/server-diagnostic.log. Alle 30 Sekunden Prüfung der Erreichbarkeit und Auflistbarkeit der Worker-Pfade. Keine API-Aufrufe, keine Versandbuchung und keine Schreibprüfung auf dem NAS.
 - Schreibrechte unter dem tatsächlichen Ausführungskonto zusätzlich separat prüfen.
 
@@ -42,4 +43,4 @@ Für öffentliche Dokumentation nur neutrale Beispieldaten verwenden: Installati
 
 ## Teststand
 
-Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Die neue Diagnose-GUI ist noch nicht auf Windows abgenommen. Einzelplatzinstallation, echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen.
+Siehe [Testprotokoll](PRINT-TEST-STATUS.md). Der grundlegende Diagnose-Funktionszyklus wurde mit Beta3 unter Windows erfolgreich getestet. Die anschließende optische und ergonomische Überarbeitung ist noch nicht abgenommen. Einzelplatzinstallation, echter Windows-Neustart, vollständiger Sandbox-Versandtest und Produktionsfreigabe bleiben offen.
