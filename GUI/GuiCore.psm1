@@ -27,7 +27,7 @@ function Save-GuiDraft {
     Test-GuiPaths $Config
     # Export a new, non-production draft only. Never overwrite an existing config.
     $copy=$Config|ConvertTo-Json -Depth 50|ConvertFrom-Json
-    foreach($key in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','AutoPrintPdf')) {
+    foreach($key in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','AutoPrintPdf','SharedPrintEnabled')) {
         $copy|Add-Member -NotePropertyName $key -NotePropertyValue $false -Force
     }
     $copy|Add-Member -NotePropertyName CsvAutomationNotBefore -NotePropertyValue '' -Force
