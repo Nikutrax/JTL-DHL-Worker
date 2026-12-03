@@ -53,10 +53,12 @@ foreach($proc in Get-CimInstance Win32_Process -ErrorAction Stop){
 $shell=New-Object -ComObject WScript.Shell
 foreach($dir in @([Environment]::GetFolderPath('DesktopDirectory'),[Environment]::GetFolderPath('Programs'))){
     if(-not $dir){continue}
-    $link=Join-Path $dir 'JTL Shipping Worker v1.18 Test.lnk'
+    foreach($name in @('JTL Shipping Worker v1.18 Test.lnk','JTL Shipping Worker.lnk')){
+    $link=Join-Path $dir $name
     if(Test-Path -LiteralPath $link){
         $s=$shell.CreateShortcut($link)
         if(([string]$s.Arguments+' '+[string]$s.WorkingDirectory+' '+[string]$s.TargetPath).IndexOf($root,[StringComparison]::OrdinalIgnoreCase) -ge 0){throw "Shortcut references installation: $link. Remove manually first."}
+    }
     }
 }
 $retired=$root+'.retired-'+[guid]::NewGuid().ToString('N')
