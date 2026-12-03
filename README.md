@@ -21,6 +21,10 @@ Die private Pilotversion v1.12e wurde am 27.11.2026 mit JTL-Wawi 2.1.2 im DHL-In
 
 **Versionshinweis (27.11.2026):** In der privaten Pilotinstallation v1.12e mit JTL-Wawi 2.1.2 funktionierten der automatische Versanddatenimport und die Amazon-Versandbestätigung. Bei der anschließenden Prozessprüfung auf Server und Arbeitsplatz waren JTL-Worker bzw. JTL-SharpWawi aktiv, jedoch keine eigenständigen Packtisch+- oder WMS-Prozesse erkennbar. Ein Anwender berichtet für Wawi 1.11 mit seiner eigenen Versandlösung, dass Packtisch+ oder WMS dauerhaft laufen muss. Eine generelle Änderung in Wawi 2.x ist damit nicht nachgewiesen. Welche Komponente den Import ausführt und ob die Wawi geöffnet bleiben muss, ist noch zu testen. Für jede Installation den automatischen Rückimport vor Produktivfreigabe prüfen; gegebenenfalls Packtisch+ oder WMS mit eingerichtetem Versanddatenaustausch betreiben.
 
+## v1.18 Beta – grafische Einrichtung (Entwicklungsstand)
+
+[Anleitung für Client, Server und Einzelplatz](GUI/INSTALLATION-DE.md) | [Windows-Testprotokoll](GUI/PRINT-TEST-STATUS.md). Die neue Server-Diagnose ist buchungsfrei und noch nicht auf Windows abgenommen. Keine Produktionsfreigabe.
+
 ## Einstieg
 
 1. [CSV-Installations- und Migrationsanleitung](docs/CSV-Setup.md) lesen.
