@@ -94,6 +94,13 @@ Stand: 03.12.2026
 - Release-Buttonhöhe im Quellcode vereinheitlicht, erneuter visueller Test offen. Kurzzeitige Abweichung zwischen Aufgabenliste und Schaltflächen beobachtet.
 - Einzelplatzrolle implementiert; auf ausdrücklichen Anwenderwunsch ohne zusätzlichen Praxistest abgeschlossen. Keine Aussage über getesteten Einzelplatzbetrieb. Neutrale Installationsstandardpfade statt Testpfade; Sicherheitsfreigaben bleiben gesperrt.
 
+## Abschließende Syntaxprüfung – 03.12.2026
+
+- Windows PowerShell Parser: alle 33 PS1/PSM1-Dateien des Commit 1111a8872a4cc2d5f2454b982338c0d05e8e0dcd fehlerfrei geparst (0 Syntaxfehler).
+- Einzelplatz-Praxistest auf Anwenderwunsch ausgelassen. Letzte Änderungen an Installationsstandardpfaden, Buttonhöhe und gemeinsamer Aufgabenstatusabfrage nicht erneut praktisch abgenommen.
+- Lokale und NAS-Testinstallationen sowie Testaufgaben und temporäre Druckprofile nach Anwenderbestätigung entfernt. Produktivinstallation nicht geändert.
+- Öffentliche Vorabversion, keine allgemeine Produktionsfreigabe.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
