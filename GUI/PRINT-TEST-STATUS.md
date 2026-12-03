@@ -64,6 +64,15 @@ Stand: 03.12.2026
 - Zusätzlicher Once-Trigger mit unbegrenzter minütlicher Wiederholung: automatischer Start 12:27:17, PID 12600. Nach erneutem Prozessabbruch automatische Wiederaufnahme 12:29:08, PID 18224, Running unter SYSTEM bestätigt.
 - Offen: tatsächlicher Windows-Neustart, Integration der Aufgabenregistrierung, produktives Ausführungskonto mit NAS-Berechtigungen und DPAPI-Zugangsdaten. SYSTEM ausschließlich für lokalen Test; kein produktiver Worker geändert.
 
+## Server-Aufgabenregistrierung und NAS-Berechtigungen – 03.12.2026
+
+- Beta2: Standardordner lokal und UNC erkannt; abweichender LabelPath bleibt im Expertenmodus erhalten.
+- Lokale und dedizierte NAS-Teststruktur: jeweils 15/15 Verzeichnisse erreichbar, auflistbar und beschreibbar im interaktiven Benutzerkonto.
+- NAS-Konfigurationsentwurf gespeichert und erneut gelesen: sieben Sicherheitsschalter False, Sandbox, UNC-Versandpfade und Test-Druckwarteschlangenpfad erhalten.
+- Install-ServerWorkerTask.ps1: Vorschau und Registrierung mit benanntem Windows-Konto erfolgreich. Aufgabe Disabled, Password-Logon, Limited, Startup-Trigger, PT1M-Wiederholung ohne Duration, RestartCount 999, ExecutionTimeLimit PT0S, IgnoreNew.
+- Separate NAS-Prüfaufgabe mit Password-Logon und Limited: nichtinteraktive Ausführung, Auflisten des NAS-Testhauptordners sowie Anlegen, Lesen und Entfernen einer Prüfdatei erfolgreich, Rückgabecode 0. Keine Prüfung sämtlicher Unterordner unter diesem Ausführungskonto und kein tatsächlicher Neustart ohne Anmeldung.
+- NAS-Prüfaufgabe entfernt; drei verbleibende Testaufgaben deaktiviert. Kein DHL-Worker gestartet, keine Versandbuchung. Produktivserver unverändert.
+
 ## Offen
 
 - Automatischer Start nach tatsächlicher Windows-Anmeldung.
