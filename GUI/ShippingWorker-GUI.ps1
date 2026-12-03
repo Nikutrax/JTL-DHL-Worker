@@ -265,8 +265,19 @@ $ui.Save.Add_Click({
             New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling ([string]$r.Scale.SelectedItem)
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
+        if($ui.SharedQueue.IsChecked){
+            $q=Get-QueueSelection
+            $domestic=@($routes|Where-Object Product -CEQ 'DHL Paket DE')
+            if($domestic.Count -ne 1){throw 'DHL Paket DE Druckprofil fehlt.'}
+            $serverPlan=New-GuiServerPrintPlan -Route $domestic[0] -QueuePath $q.Path -Client $q.Client
+            foreach($property in $serverPlan.PSObject.Properties){$candidate|Add-Member -NotePropertyName $property.Name -NotePropertyValue $property.Value -Force}
+        }else{
+            $candidate|Add-Member -NotePropertyName SharedPrintEnabled -NotePropertyValue $false -Force
+            $candidate|Add-Member -NotePropertyName SharedPrintQueuePath -NotePropertyValue '' -Force
+            $candidate|Add-Member -NotePropertyName SharedPrintRoutes -NotePropertyValue @() -Force
+        }
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName="config.gui-draft.$([guid]::NewGuid().ToString('N')).json"
-        if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf gespeichert. Keine laufende Konfiguration geändert.'}
+        if($d.ShowDialog() -eq $true){Save-GuiDraft -Config $candidate -Path $d.FileName;$ui.Message.Text='Gesperrter Entwurf mit Druckplan gespeichert. Keine laufende Konfiguration geändert.'}
     } catch {$ui.Message.Text='Speichern nicht möglich. Pfade, Druckerauswahl und neuen Entwurfsdateinamen prüfen.'}
 })
 
