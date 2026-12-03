@@ -14,6 +14,17 @@ Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Ship
 
 ZIP vollständig entpacken und `Start-Setup.vbs` starten. Alle 33 PowerShell-Dateien des abschließenden Programmstands wurden syntaktisch fehlerfrei geprüft. Client- und Server-Einrichtung in früheren Beta-Ständen erprobt, Einzelplatz-Praxistest ausgelassen. GLS bleibt gesperrt. Keine allgemeine Produktionsfreigabe. Bestehende produktive Installationen nicht überschreiben.
 
+## Screenshots – JTL Shipping Worker v1.18 Beta
+
+### Benutzeroberfläche – Dark Mode
+<img width="1024" height="728" alt="01-dark-mode" src="https://github.com/user-attachments/assets/f4c15806-7423-4e4e-8855-5756dcee0e26" />
+
+### Benutzeroberfläche – Light Mode
+<img width="1032" height="729" alt="02-light-mode" src="https://github.com/user-attachments/assets/6d15640d-e77b-49ff-9ca3-71bb147b20b6" />
+
+### Grafischer Installationsassistent
+<img width="799" height="747" alt="03-installationsassistent" src="https://github.com/user-attachments/assets/9ffd0d7f-9e05-4009-927a-f876cfacae99" />
+
 ## Community und Downloads
 
 - [Aktuelles Release herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/releases/latest)
