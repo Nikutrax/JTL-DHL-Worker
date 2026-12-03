@@ -425,11 +425,23 @@ $ui.SamplePrint.Add_Click({
 $ui.SampleProduct.SelectedIndex=0
 Update-SampleCount
 
+function Update-HeaderStatus {
+    $dark=($ui.DarkMode.IsChecked -eq $true)
+    $environment=[string]$script:config.Environment
+    $label='Konfiguration: unbekannt'
+    $color=if($dark){'#B6C5D8'}else{'#526579'}
+    switch ($environment) {
+        'Sandbox' {$label='Testbetrieb (Sandbox)';$color=if($dark){'#FACC15'}else{'#8A6100'}}
+        'Production' {$label='Produktivkonfiguration';$color=if($dark){'#86EFAC'}else{'#166534'}}
+    }
+    $ui.HeaderStatus.Text="Community Edition | v1.18 Beta | $label"
+    $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
+}
 function Refresh-Summary {
     foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
     try {
         $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $($script:config.Environment)"
-        $ui.HeaderStatus.Text="Community Edition | v1.18 Beta | Konfiguration: $($script:config.Environment)"
+        Update-HeaderStatus
         $s=Get-GuiShipmentSummary -StatePath $boxes.StatePath.Text -Environment $script:config.Environment
         if($s.Available){$ui.MetricToday.Text=[string]$s.Today;$ui.MetricPending.Text=[string]$s.Unconfirmed;$ui.MetricReview.Text=[string]$s.Review;$ui.MetricUnreadable.Text=[string]$s.Unreadable}
         $ui.Summary.Text=if($s.Available){"Heute bereitgestellt (Buchungsdatum): $($s.Today)`nJTL-Import unbestätigt (alle): $($s.Unconfirmed)`nAndere Status zur Prüfung: $($s.Review)`nNicht lesbar: $($s.Unreadable)"}else{'Keine Statusablage gefunden. Keine Versandstatistik verfügbar.'}
@@ -691,6 +703,7 @@ function Set-GuiTheme([bool]$Dark){
     $colors=if($Dark){@{Canvas='#182536';Surface='#223248';Ink='#F1F5F9';Muted='#B6C5D8';Line='#42536A';Accent='#356DA5'}}else{@{Canvas='#F3F6FA';Surface='#FFFFFF';Ink='#17263D';Muted='#526579';Line='#D6DEE8';Accent='#215B97'}}
     $converter=[Windows.Media.BrushConverter]::new()
     foreach($key in $colors.Keys){$window.Resources[$key]=$converter.ConvertFromString($colors[$key])}
+    Update-HeaderStatus
 }
 $ui.DarkMode.Add_Checked({Set-GuiTheme $true})
 $ui.DarkMode.Add_Unchecked({Set-GuiTheme $false})
