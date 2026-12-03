@@ -1,6 +1,6 @@
 # PrintAgent v1.18 – Teststatus
 
-Stand: 01.12.2026
+Stand: 03.12.2026
 
 ## Erfolgreich getestet
 
@@ -14,11 +14,20 @@ Stand: 01.12.2026
 - Zweiter Durchlauf: kein erneuter Ausdruck; Status unverändert.
 - Watch-Modus: neu eingestellter eigener Auftrag automatisch submitted, fremder Auftrag weiterhin pending. Physischer Ausdruck dieses zusätzlichen Auftrags noch nicht separat bestätigt.
 
+## Weitere erfolgreiche Tests am 03.12.2026
+
+- Vorhandene SumatraPDF-Installation über GUI erkannt und Pfad gespeichert; NAS-Konfiguration nach Neustart erhalten. File.Replace mit explizitem Sicherungspfad korrigiert.
+- Windows-Aufgabe installiert und erfolgreich gestartet; physischer A5-Druck von NAS-TEST-004 bestätigt.
+- Fensterloser Start über WScript bestätigt; wiederkehrender Auslöser und automatischer Wiederanlauf nach erzwungenem Prozessabbruch anhand neuer PID und Protokoll bestätigt.
+- Zwei konkurrierende Agent-Prozesse auf demselben Windows-Client: NAS-TEST-005 genau einmal physisch gedruckt; fremder Client-Auftrag blieb pending.
+- NAS-Testordner vorübergehend umbenannt: Queue unavailable protokolliert, Agent blieb Running, bestehende Aufträge erhalten. Nach Wiederherstellung genau ein physischer Ausdruck des neuen Testauftrags bestätigt. Kein vollständiger Netzwerkausfall simuliert.
+
 ## Offen
 
-- NAS-Konfiguration war in der lokalen JSON-Datei zunächst nicht vorhanden; manuell ergänzt und Werte überprüft. Ursache der GUI-Speicherung noch untersuchen.
-- Installation, Start und Anmeldungstest der optionalen Windows-Aufgabe.
-- Gleichzeitiger Zugriff von zwei tatsächlichen Clients und NAS-Ausfalltest.
+- Automatischer Start nach tatsächlicher Windows-Anmeldung.
+- SumatraPDF-Erstinstallation auf sauberem Testsystem.
+- Gleichzeitiger Zugriff von zwei tatsächlichen PCs und vollständiger Netzwerkausfall.
+- Vollständiger Installationsassistent und Druckerfehler-/Recovery-Tests.
 - Automatische Anbindung an den Versandworker, produktionsreife Freigabe und Dokumentation.
 
 ## Sicherheit
