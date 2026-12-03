@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
+Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
 function Get-GuiPrinterCapabilities {
     param([Parameter(Mandatory)][string]$PrinterName)
     Add-Type -AssemblyName System.Drawing
@@ -86,22 +87,27 @@ function New-GuiServerPrintPlan {
     param([Parameter(Mandatory)]$Route,[Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$Client)
     if($QueuePath -notmatch '^\\\\[^\\]+\\[^\\]+\\[^\\]+' -or $QueuePath -match '(^|\\)\.\.?($|\\)' -or $QueuePath.StartsWith('\\?\') -or $QueuePath.StartsWith('\\.\')){throw 'Dedizierten UNC-Druckordner angeben.'}
     if($Client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungueltige Client-ID.'}
-    if($Route.Product -cne 'DHL Paket DE'){throw 'Nur DHL Paket DE ist fuer den Pilot freigegeben.'}
-    if($Route.OutputMode -cnotin @('SaveOnly','SaveAndAutoPrint','SaveAndManualPrint')){throw 'Ungueltiger Ausgabemodus.'}
-    if($Route.OutputMode -ne 'SaveOnly' -and [string]::IsNullOrWhiteSpace($Route.PrinterName)){throw 'Drucker fehlt.'}
+    $mapped=@(foreach($mapping in Get-DhlPrintProducts){
+        $selected=@($Route|Where-Object Product -CEQ $mapping.GuiProduct)
+        if($selected.Count -ne 1){throw "Missing or ambiguous route: $($mapping.GuiProduct)"}
+        $r=$selected[0]
+        if($r.OutputMode -cnotin @('SaveOnly','SaveAndAutoPrint','SaveAndManualPrint')){throw 'Ungueltiger Ausgabemodus.'}
+        if($r.OutputMode -ne 'SaveOnly' -and [string]::IsNullOrWhiteSpace($r.PrinterName)){throw 'Drucker fehlt.'}
+        [pscustomobject]@{
+            Product=$mapping.Product
+            ShippingMethod=$mapping.ShippingMethod
+            Client=$Client
+            OutputMode=$r.OutputMode
+            PrinterName=$r.PrinterName
+            PaperFormat=$r.PaperFormat
+            PaperSource=$r.PaperSource
+            Scaling=$r.Scaling
+        }
+    })
     [pscustomobject]@{
         SharedPrintEnabled=$false
         SharedPrintQueuePath=$QueuePath
-        SharedPrintRoutes=@([pscustomobject]@{
-            Product='V01PAK'
-            ShippingMethod='Versicherter Versand DHL'
-            Client=$Client
-            OutputMode=$Route.OutputMode
-            PrinterName=$Route.PrinterName
-            PaperFormat=$Route.PaperFormat
-            PaperSource=$Route.PaperSource
-            Scaling=$Route.Scaling
-        })
+        SharedPrintRoutes=$mapped
         AutoPrintPdf=$false
     }
 }
