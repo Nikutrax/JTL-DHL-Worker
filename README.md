@@ -1,8 +1,18 @@
 # JTL DHL Worker – Community
 
-**Aktuelle Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
+**Aktuelle stabile Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
+
+## Neu: JTL Shipping Worker v1.18 Beta – Community Edition
+
+**Seit 03.12.2026 öffentlich verfügbar:** grafische Windows-Oberfläche mit Light/Dark Mode, Installations- und Wartungsassistent für Einzelplatz, Server und Client, produktbezogenen Druckerprofilen, NAS-Druckwarteschlange und buchungsfreier Server-Diagnose.
+
+- **[v1.18.0-beta.1 – Release und Download](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.18.0-beta.1)**
+- [ZIP herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/archive/refs/tags/v1.18.0-beta.1.zip)
+- [Installationsanleitung](https://github.com/Nikutrax/JTL-DHL-Worker/blob/v1.18.0-beta.1/GUI/INSTALLATION-DE.md) · [Testprotokoll](https://github.com/Nikutrax/JTL-DHL-Worker/blob/v1.18.0-beta.1/GUI/PRINT-TEST-STATUS.md)
+
+ZIP vollständig entpacken und `Start-Setup.vbs` starten. Alle 33 PowerShell-Dateien des abschließenden Programmstands wurden syntaktisch fehlerfrei geprüft. Client- und Server-Einrichtung in früheren Beta-Ständen erprobt, Einzelplatz-Praxistest ausgelassen. GLS bleibt gesperrt. Keine allgemeine Produktionsfreigabe. Bestehende produktive Installationen nicht überschreiben.
 
 ## Community und Downloads
 
@@ -45,8 +55,8 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 | Thema | Status |
 |---|---|
 | [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
-| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Geplant |
-| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Geplant, inklusive sicherer Update-Migration |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Öffentliche v1.18 Beta verfügbar; weitere Abnahme offen |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Grafischer Skript-Installer als Beta verfügbar; Setup.exe und vollständige Migration offen |
 | [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
 | [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
 | DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
