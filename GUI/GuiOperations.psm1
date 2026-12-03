@@ -103,4 +103,40 @@ function Get-GuiReleaseInfo {
     if([string]$r.tag_name -notmatch '^v[0-9]+\.[0-9]+(?:\.[0-9]+)?$' -or $r.draft -ne $false -or $r.prerelease -ne $false){throw 'Kein eindeutiges stabiles Release.'}
     [pscustomobject]@{Version=[string]$r.tag_name;Published=[string]$r.published_at}
 }
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo
+function Add-GuiPrintStatus {
+    param([AllowEmptyCollection()][object[]]$Rows,[AllowEmptyCollection()][object[]]$Jobs,[bool]$QueueAvailable)
+    $index=@{}
+    foreach($job in $Jobs){
+        $key=[string]$job.Reference
+        if(-not $key){continue}
+        if(-not $index.ContainsKey($key)){$index[$key]=[Collections.Generic.List[object]]::new()}
+        $index[$key].Add($job)
+    }
+    foreach($row in $Rows){
+        $status='Nicht zutreffend'
+        $count=0
+        if($row.Umgebung -ceq 'Production' -and $row.Carrier -ceq 'DHL' -and $row.Tracking){
+            if(-not $QueueAvailable){$status='Warteschlange nicht erreichbar'}
+            else{
+                $key='DHL-'+$row.Paket+'-'+$row.Tracking
+                $jobsForRow=@()
+                if($index.ContainsKey($key)){$jobsForRow+=@($index[$key].ToArray())}
+                # Older manual reprints used the package reference only.
+                $legacy='DHL-'+$row.Paket
+                if($index.ContainsKey($legacy)){$jobsForRow+=@($index[$legacy].ToArray())}
+                $count=$jobsForRow.Count
+                if($count -eq 0){$status='Kein Auftrag in dieser Queue'}
+                elseif(@($jobsForRow|Where-Object Status -CNOTIN @('pending','inflight','submitted','review')).Count -gt 0){$status='Unklar - pruefen'}
+                elseif(@($jobsForRow|Where-Object Status -CIN @('inflight','review')).Count -gt 0){$status='Pruefen (inflight/review)'}
+                elseif($count -gt 1){$status='Mehrere Auftraege - pruefen'}
+                elseif($jobsForRow[0].Status -ceq 'pending'){$status='Wartend'}
+                else{$status='Uebergeben (kein Drucknachweis)'}
+            }
+        }
+        $row|Add-Member -NotePropertyName Druckstatus -NotePropertyValue $status -Force
+        $row|Add-Member -NotePropertyName Druckauftraege -NotePropertyValue $count -Force
+        $row
+    }
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
