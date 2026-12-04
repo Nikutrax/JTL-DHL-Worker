@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$FileName,
-    [ValidateSet('','disconnect-after-booking','500','429','scalar-pdf')][string]$Scenario='',
+    [ValidateSet('','disconnect-after-booking','500','429','scalar-pdf','malformed-after-booking')][string]$Scenario='',
     [switch]$StopAfterCreated,
     [switch]$StopBeforePublish
 )
@@ -86,15 +86,7 @@ try {
         $fixture=[pscustomobject]@{items=@([pscustomobject]@{sstatus=[pscustomobject]@{status=201};shipmentNo=$number;label=[pscustomobject]@{b64=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('%PDF-1.4 MOCK DHL - NOT FOR SHIPPING'))}})}
         $result=ConvertFrom-DhlBookingResponse -PaketRef $ref -Environment Mock -Response $fixture
     }
-    if ($result.SchemaVersion -ne 1 -or $result.Carrier -cne $carrier -or $result.PaketRef -cne $ref -or $result.Environment -cne 'Mock' -or $result.Operation -cne 'Book' -or $result.Outcome -cne 'Confirmed' -or $result.AutomaticRetryAllowed -ne $false -or $result.RequiresReconciliation -ne $false) { throw 'Unconfirmed carrier result; reservation retained.' }
-    if (($carrier -ceq 'GLS' -and ($result.Tracking -cnotmatch '^MOCKPARCEL[0-9]+$' -or $result.CarrierTrackingId -cnotmatch '^MOCKTRACK[0-9]+$')) -or ($carrier -ceq 'DHL' -and $result.Tracking -cnotmatch '^MOCKDHL[0-9]+$')) { throw 'Not mock response.' }
-    $out=[IO.File]::Open($label,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-    try { $out.Write($result.LabelBytes,0,$result.LabelBytes.Length);$out.Flush($true) } finally { $out.Dispose() }
-    $state.Tracking=$result.Tracking
-    $state.TrackID=if($carrier -ceq 'DHL'){$result.Tracking}else{$result.CarrierTrackingId}
-    $state.LabelHash=(Get-FileHash -LiteralPath $label -Algorithm SHA256).Hash
-    $state.Status='CREATED_PENDING_CSV'
-    Save-State $state
+    Save-MockCarrierBooking -State $state -Result $result -StatePath $statePath -LabelPath $label
     if ($StopAfterCreated) { return }
     Publish-Tracking $state
 } finally { $lock.Dispose() }
