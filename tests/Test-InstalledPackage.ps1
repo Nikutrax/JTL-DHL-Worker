@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Isolated installer regression; never starts the worker or registers tasks.
+$ErrorActionPreference='Stop'
+$root=Join-Path ([IO.Path]::GetTempPath()) ('JtlInstalledTest-'+[guid]::NewGuid().ToString('N'))
+$installer=Join-Path $PSScriptRoot '../Install-ShippingProgram.ps1'
+try{
+    & $installer -Destination $root | Out-Null
+    if(Test-Path -LiteralPath $root){throw 'Plan unexpectedly installed files.'}
+    & $installer -Destination $root -Apply | Out-Null
+    $manifest=Get-Content -LiteralPath (Join-Path $root 'installation.manifest.json') -Raw | ConvertFrom-Json
+    foreach($entry in $manifest.Files){
+        $p=Join-Path $root $entry.Path
+        if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}
+    }
+    foreach($rel in @('JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
+        if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed file: $rel"}
+    }
+    foreach($rel in @('config.json','production-credentials.json','gls-credentials.json')){
+        if(Test-Path -LiteralPath (Join-Path $root $rel)){throw 'Installer included runtime configuration or credentials.'}
+    }
+    Import-Module (Join-Path $root 'Carriers\CarrierRouting.psm1') -Force
+    $config=Get-Content -LiteralPath (Join-Path $root 'config.example.json') -Raw|ConvertFrom-Json
+    if($config.Environment -cne 'Sandbox' -or $config.ProductionEnabled -or $config.AutoProductionEnabled -or $config.CsvAutomationEnabled -or $config.SharedPrintEnabled){throw 'Unsafe installed defaults.'}
+    if((Get-ShippingCarrier -ShippingMethod 'GLS Paket' -Config $config) -cne 'GLS'){throw 'Installed GLS route missing.'}
+    $blocked=$false
+    try{Assert-CarrierDispatchAllowed -Carrier GLS}catch{$blocked=$true}
+    if(-not $blocked){throw 'Installed GLS dispatch is not blocked.'}
+    & powershell.exe -NoProfile -STA -File (Join-Path $root 'GUI\ShippingWorker-GUI.ps1') -SmokeTest
+    if($LASTEXITCODE -ne 0){throw 'Installed GUI smoke test failed.'}
+    $blocked=$false
+    try{& $installer -Destination $root -Apply | Out-Null}catch{$blocked=$true}
+    if(-not $blocked){throw 'Installer allowed overwriting existing directory.'}
+}finally{if(Test-Path -LiteralPath $root){Remove-Item -LiteralPath $root -Recurse -Force}}
+Write-Host 'Isolated installed package regression passed.'
