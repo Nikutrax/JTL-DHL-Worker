@@ -105,6 +105,9 @@ class Handler(BaseHTTPRequestHandler):
                 if scenario == "disconnect-after-booking":
                     self.close_connection = True
                     return
+                if scenario == "malformed-after-booking":
+                    self.reply(200, {"CreatedShipment": {"ParcelData": [{"ParcelNumber": f"MOCKPARCEL{serial:06}", "TrackID": track}], "PrintData": []}})
+                    return
                 data = mock_pdf()
                 self.reply(200, {"CreatedShipment": {"CustomerID": "MOCK", "PickupLocation": "MOCK",
                     "ParcelData": [{"ParcelNumber": f"MOCKPARCEL{serial:06}", "TrackID": track}],
