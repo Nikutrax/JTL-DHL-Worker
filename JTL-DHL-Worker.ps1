@@ -11,6 +11,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Import-Module (Join-Path $PSScriptRoot 'Carriers/CarrierRouting.psm1') -Force
 
 function Write-Log {
     param([string]$Message, [string]$Level = 'INFO')
@@ -271,7 +272,7 @@ function Convert-WeightKg {
     if (-not [double]::TryParse($normalized, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$value)) {
         throw "Gewicht '$Text' ist ungültig."
     }
-    if ($value -le 0) { throw 'Gewicht muss größer als 0 kg sein.' }
+    if ($value -le 0 -or [double]::IsNaN($value) -or [double]::IsInfinity($value)) { throw 'Gewicht muss eine endliche Zahl größer als 0 kg sein.' }
     return $value
 }
 
@@ -670,7 +671,7 @@ function Invoke-DhlOrder {
             $warningResponse = $null
         }
 
-        if ($warningResponse) {
+        if ($Validate -and $warningResponse) {
             Write-Log "DHL meldet HTTP 400, aber ausschliesslich Soft-Warnings. Verarbeitung wird fortgesetzt. $detail" 'WARN'
             return $warningResponse
         }
@@ -688,9 +689,9 @@ function Assert-DhlResponseOK {
     if (-not $Response) { throw "DHL ${Phase}: leere Antwort." }
     $items = @()
     if ($Response.PSObject.Properties['items']) { $items = @($Response.items) }
-    if ($items.Count -lt 1) {
+    if ($items.Count -ne 1) {
         if ($Response.PSObject.Properties['status'] -and $Response.status) { throw "DHL ${Phase}: $($Response.status | ConvertTo-Json -Compress)" }
-        throw "DHL ${Phase}: keine items in Antwort."
+        throw "DHL ${Phase}: genau ein item in Antwort erwartet."
     }
     $item = $items[0]
     $status = $null
@@ -707,7 +708,7 @@ function Assert-DhlResponseOK {
             $onlyWarnings = ($nonWarnings.Count -eq 0)
         }
 
-        if ($onlyWarnings) {
+        if ($onlyWarnings -and $Phase -ceq 'Validierung') {
             $msgs = ($messages | ConvertTo-Json -Compress)
             Write-Log "DHL ${Phase}: nur Soft-Warnings trotz Status $status. $msgs" 'WARN'
             return $item
@@ -739,7 +740,11 @@ function Save-Label {
     } else {
         throw 'Label enthält weder b64 noch URL.'
     }
-    if ((Get-Item -LiteralPath $tempLabel).Length -lt 5) { throw "Leeres Label; Reservierung bleibt erhalten." }
+    $pdfStream = [IO.File]::OpenRead($tempLabel)
+    try {
+        $magic = New-Object byte[] 5
+        if ($pdfStream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-') { throw 'Ungueltiges PDF-Label; Reservierung bleibt erhalten.' }
+    } finally { $pdfStream.Dispose() }
     [IO.File]::Move($tempLabel,$labelPath)
     if (-not $ReturnLabel -and [bool]$script:Config.AutoPrintPdf) {
         try { Start-Process -FilePath $labelPath -Verb Print | Out-Null } catch { Write-Log "Automatischer PDF-Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
@@ -954,6 +959,33 @@ END CATCH;
     } finally { $cn.Dispose() }
 }
 
+# Explicit opt-in for each regular shipping method. OTTO keeps its separate approval path.
+function Get-CsvAutomationShippingMethods {
+    param($Config)
+    $known = @('Versicherter Versand DHL','DHL Kleinpaket','Versicherter Versand DHL EU','DHL Warenpost International','Warenpost International')
+    if (-not $Config.PSObject.Properties['CsvAutomationAllowedShippingMethods']) {
+        return 'Versicherter Versand DHL'
+    }
+    $configured = $Config.CsvAutomationAllowedShippingMethods
+    if ($configured -isnot [array]) {
+        throw 'CsvAutomationAllowedShippingMethods muss ein JSON-Array sein.'
+    }
+    foreach ($method in $configured) {
+        if ($method -isnot [string] -or $known -cnotcontains $method) {
+            throw 'CsvAutomationAllowedShippingMethods enthaelt eine unbekannte Versandart. OTTO separat konfigurieren.'
+        }
+    }
+    return $configured
+}
+
+function Assert-CsvAutomationShippingMethod {
+    param([string]$Versandart, $Config)
+    $allowed = @(Get-CsvAutomationShippingMethods $Config)
+    if ($allowed -cnotcontains $Versandart) {
+        throw "CSV-Automatik: Versandart '$Versandart' nicht freigegeben. CsvAutomationAllowedShippingMethods pruefen; keine Buchung."
+    }
+}
+
 function Process-Row {
     param($Row, [string]$SourceFile)
 
@@ -965,6 +997,8 @@ function Process-Row {
     if ([string]::IsNullOrWhiteSpace($ls)) { throw 'Lieferschein fehlt.' }
     if ([string]::IsNullOrWhiteSpace($versandart)) { throw 'Versandart fehlt.' }
 
+    $carrier = Get-ShippingCarrier -ShippingMethod $versandart -Config $script:Config
+    Assert-CarrierDispatchAllowed -Carrier $carrier
     $weight = Convert-WeightKg ([string]$Row.Gewicht)
     $productInfo = Get-ProductInfo $versandart $weight ([string]$Row.LandISO)
 
@@ -975,8 +1009,8 @@ function Process-Row {
 
     if ($paketRef -cnotmatch '^P[1-9][0-9]*$') { throw 'PaketRef muss P gefolgt von der internen Paketnummer sein.' }
     if ($isOtto) { Assert-OttoApproval $paketRef $ls; Invoke-OttoReturnStep $paketRef $ls }
-    if ($AutoProduction -and -not $isOtto -and $versandart -cne 'Versicherter Versand DHL') {
-        throw 'CSV-Automatik: nur getesteter DHL Paket DE Versand freigegeben. Andere Versandarten manuell pruefen; keine Buchung.'
+    if ($AutoProduction -and -not $isOtto) {
+        Assert-CsvAutomationShippingMethod $versandart $script:Config
     }
     if (-not $ValidateOnly) {
         Assert-NoBookingEvidence $paketRef $ls $stateFile
@@ -1042,7 +1076,7 @@ function Process-Row {
     if ($isOtto) { Write-CsvPilotState ($stateFile + '.dhl-response') $created -Create }
     $item = Assert-DhlResponseOK $created 'Erstellung'
     $tracking = [string]$item.shipmentNo
-    if ([string]::IsNullOrWhiteSpace($tracking)) { throw 'DHL hat keine Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
+    if ($tracking -cnotmatch '^[A-Za-z0-9-]+$') { throw 'DHL hat keine gueltige Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
     $pendingState.tracking = $tracking
     if ($isOtto) {
         $pendingState.returnTracking = [string]$item.returnShipmentNo
@@ -1160,6 +1194,7 @@ if ($AutoProduction) {
         throw 'CSV-Automatik gesperrt: CsvAutomationEnabled muss true sein.'
     }
     if (-not $script:Config.PSObject.Properties['CsvAutomationNotBefore']) { throw 'CsvAutomationNotBefore fehlt. Altdateien vor Freigabe pruefen.' }
+    [void]@(Get-CsvAutomationShippingMethods $script:Config)
     $script:Cutoff = [DateTimeOffset]::ParseExact([string]$script:Config.CsvAutomationNotBefore,'o',[Globalization.CultureInfo]::InvariantCulture)
     if ($script:Cutoff -gt [DateTimeOffset]::Now) { throw 'CsvAutomationNotBefore liegt in der Zukunft.' }
 } elseif ([string]::IsNullOrWhiteSpace($SpecificFile)) {
@@ -1173,7 +1208,7 @@ try {
     # Cross-user / cross-host lock for this version; old worker must remain stopped.
     $nasLockPath = Join-Path $script:Config.StatePath 'csv-production-worker.lock'
     $script:NasLock = [IO.File]::Open($nasLockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    Write-Log "NikuTRAX DHL Worker v1.16.0 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
+    Write-Log "NikuTRAX DHL Worker v1.16.1 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
     Write-Log "Export: $($script:Config.ExportPath)"
     if (-not $AutoProduction) {
         $resolved = $SpecificFile

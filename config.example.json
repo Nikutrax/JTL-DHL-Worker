@@ -58,5 +58,11 @@
     "postalCode": "",
     "city": "",
     "country": "DEU"
-  }
+  },
+  "CsvAutomationAllowedShippingMethods": [
+    "Versicherter Versand DHL"
+  ],
+  "GlsShippingMethods": [
+    "GLS Paket"
+  ]
 }

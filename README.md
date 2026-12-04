@@ -1,8 +1,15 @@
 # JTL DHL Worker – Community
 
-**Entwicklungsstand: v1.16.0 (in Vorbereitung; optionaler experimenteller OTTO-Hybridmodus)**
+**Aktuelle Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
+
+## Community und Downloads
+
+- [Aktuelles Release herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/releases/latest)
+- [GitHub Discussions – Fragen, Ideen und Erfahrungen](https://github.com/Nikutrax/JTL-DHL-Worker/discussions)
+- [Willkommen in der Community](https://github.com/Nikutrax/JTL-DHL-Worker/discussions/18)
+- [Issues – konkrete Fehler und Entwicklungsaufgaben](https://github.com/Nikutrax/JTL-DHL-Worker/issues)
 
 ## Was ist neu?
 
@@ -26,12 +33,29 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 
 ## Aktuell unterstützter Pilotumfang
 
-- Automatik: genau ein Paket je Exportdatei, Versandart `Versicherter Versand DHL`, Deutschland (V01PAK).
-- Andere Versandarten, internationale Sendungen, Kleinpaket, Premium und Mehrpaketverarbeitung sind nicht für den unbeaufsichtigten Betrieb freigegeben.
+- Automatik: genau ein Paket je Exportdatei. Standardmäßig nur `Versicherter Versand DHL` (V01PAK). Weitere reguläre Versandarten lassen sich nach Einzelvalidierung über `CsvAutomationAllowedShippingMethods` freigeben.
+- DHL Kleinpaket, DHL Paket EU und Warenpost International Premium (EU) sind optional freigebbar. Zollpflichtige Ziele, unbekannte Versandarten und Mehrpaketverarbeitung bleiben gesperrt. OTTO hat weiterhin eine separate experimentelle Freigabe.
 - Optional: DHL Otto mit Hinversand und Beilegeretoure für Deutschland, eigener Retourenabrechnungsnummer und separat hinterlegter Retourennummer. Die lokale Vorversion wurde am 30.11.2026 unter JTL-Wawi Start 2.1.2 einschließlich OTTO-Portal produktiv getestet. Die öffentliche Anpassung muss erneut geprüft werden. Der Modus ist standardmäßig deaktiviert und nicht vollständig SQL-frei.
 - [OTTO-Hybridmodus einrichten](docs/OTTO-Hybrid.md).
 - Das vorhandene PrintAgent-Zubehör bleibt erhalten. Retourenetiketten werden unter Labels/Retouren abgelegt, damit ein nicht rekursiver PrintAgent nur Hinversandetiketten druckt. Bei PrintAgent-Nutzung AutoPrintPdf deaktivieren.
 - Der Worker hat keine technische Importquittung von JTL. Das Verschwinden einer CSV allein ist kein Erfolgsnachweis; Trackingnummer, Versanddatum und gegebenenfalls Marktplatzstatus kontrollieren.
+
+## v1.17 – unveröffentlichter Entwicklungsstand
+
+GLS bleibt im Hauptworker gesperrt. Die getrennten Mocktests simulieren DHL und GLS ohne Versandkosten. Die echte API, der gemeinsame produktive Buchungskern, NAS-Sperren und JTL-Import sind noch nicht abgenommen. Siehe [GLS-Entwicklungsanleitung](docs/GLS-Setup.md) und [Review/Freigabecheckliste](docs/v1.17-Review.md). Für den produktiven DHL-Betrieb weiterhin das freigegebene Release verwenden.
+
+## Entwicklungsplanung
+
+| Thema | Status |
+|---|---|
+| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Experimenteller v1.17-Entwurf: Mocktests, Carrier-Auswahl und DPAPI; echte GLS-Abnahme offen |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Geplant |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Geplant, inklusive sicherer Update-Migration |
+| [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
+| [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
+| DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
+
+Die Reihenfolge ist eine Orientierung, keine verbindliche Release-Zusage. Beiträge und Tests verschiedener Wawi-Versionen sind willkommen. Die lokale Warenpost-Pilotinstallation war erfolgreich; die öffentliche konfigurierbare Variante sowie Kleinpaket und Paket EU benötigen weitere praktische Tests. OTTO bleibt experimentell.
 
 ## Bisherige SQL-Version
 
