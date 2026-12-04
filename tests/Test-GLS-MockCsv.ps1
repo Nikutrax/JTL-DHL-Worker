@@ -126,6 +126,28 @@ try {
     [IO.File]::AppendAllText((Join-Path (Join-Path $root 'Labels') 'P9900016-MOCK.pdf'),'corrupt')
     Reject { & $worker -Workspace $root -FileName 'mock-corrupt-label.csv' } 'Label hash mismatch'
     Assert (-not (Test-Path -LiteralPath (Tracking P9900016))) 'Corrupt label published tracking'
+    # End-to-end mock CSV evidence -> isolated print intent -> read-only status.
+    Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierPrintIntent.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierPrintStatus.psm1') -Force
+    $printRoot=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PRINT-MOCK-'+[guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($printRoot)
+    try{
+        foreach($case in @(@{Ref='P9900011';Carrier='GLS';Product='GLS-MOCK-PARCEL';Method='GLS Test'},@{Ref='P9900012';Carrier='DHL';Product='V01PAK';Method='Versicherter Versand DHL'})){
+            $s=State $case.Ref
+            $pdf=Join-Path (Join-Path $root 'Labels') ($case.Ref+'-MOCK.pdf')
+            Assert ((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ieq $s.LabelHash) 'Mock print label hash mismatch'
+            $route=[pscustomobject]@{Carrier=$case.Carrier;Product=$case.Product;ShippingMethod=$case.Method;OutputMode='SaveAndAutoPrint';PrinterName='Synthetic printer';Client='TEST';PaperFormat='A5';PaperSource='Default';Scaling='noscale'}
+            $intent=New-MockCarrierPrintIntent -State $s -Product $case.Product -ShippingMethod $case.Method -Routes @($route)
+            $first=Save-MockCarrierPrintIntent -Intent $intent -Workspace $printRoot
+            $second=Save-MockCarrierPrintIntent -Intent $intent -Workspace $printRoot
+            Assert ($first -ceq $second) 'Mock print duplicate'
+            $intent.PrinterName='Different printer'
+            Reject {Save-MockCarrierPrintIntent -Intent $intent -Workspace $printRoot} 'Existing print intent differs'
+        }
+        $rows=@(Get-MockCarrierPrintStatus -Workspace $printRoot)
+        Assert ($rows.Count -eq 2 -and @($rows|Where-Object {$_.Status -cne 'PreparedMock' -or $_.DispatchAllowed}).Count -eq 0) 'Mixed print intent status mismatch'
+        Assert (@(Get-ChildItem -LiteralPath $printRoot -Force).Count -eq 2) 'Unexpected print queue artifacts'
+    }finally{Remove-Item -LiteralPath $printRoot -Recurse -Force}
     Write-Host 'GLS and DHL synthetic CSV mock pipeline tests passed.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
