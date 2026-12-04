@@ -25,6 +25,7 @@ jobs:
           .\tests\Test-GLS-Adapter.ps1
           .\tests\Test-CarrierPrintProfiles.ps1
           .\tests\Test-CarrierPrintIntent.ps1
+          .\tests\Test-CarrierPrintStatus.ps1
           .\tests\Test-GLS-Credentials.ps1
           .\tests\Test-GLS-Token.ps1
       - uses: actions/setup-python@v6
