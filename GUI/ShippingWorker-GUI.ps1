@@ -558,6 +558,9 @@ $ui.Save.Add_Click({
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $candidate|Add-Member -NotePropertyName GlsShippingMethods -NotePropertyValue (Get-GuiGlsMethods) -Force
+        $draftClient=$ui.PrintClientId.Text.Trim()
+        $glsDraft=New-GuiGlsPrintDraft -Route $routes -ShippingMethods $candidate.GlsShippingMethods -Client $draftClient
+        $candidate|Add-Member -NotePropertyName GuiGlsPrintDraft -NotePropertyValue $glsDraft -Force
         $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
         $candidate|Add-Member -NotePropertyName ReturnPrintFormat -NotePropertyValue ([string]$ui.DhlReturnFormat.SelectedValue) -Force
         if($ui.SharedQueue.IsChecked){
