@@ -83,3 +83,34 @@ Test-ShippingMethod 'invalid-scalar' 'Versicherter Versand DHL' ('{"CsvAutomatio
 Test-ShippingMethod 'invalid-entry' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":["Versicherter Versand DHL","GLS"]}' | ConvertFrom-Json) $false
 Test-ShippingMethod 'invalid-null' 'Versicherter Versand DHL' ('{"CsvAutomationAllowedShippingMethods":null}' | ConvertFrom-Json) $false
 Write-Host 'Shipping-method allowlist tests completed; no DHL or SQL calls made.'
+
+# Exercise actual worker functions without starting the worker or sending HTTP requests.
+foreach ($name in @('Convert-WeightKg','Assert-DhlResponseOK','Save-Label')) {
+    $def=$ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name},$true)
+    . ([scriptblock]::Create($def.Extent.Text))
+}
+function Write-Log { param($Message,$Level) }
+function Assert-Rejected([scriptblock]$Action) {
+    $failed=$false
+    try { & $Action | Out-Null } catch { $failed=$true }
+    if (-not $failed) { throw 'Expected rejection.' }
+}
+foreach($bad in @('NaN','Infinity','-Infinity','0','-1','1e999')) { Assert-Rejected { Convert-WeightKg $bad } }
+if ((Convert-WeightKg '0,50') -ne 0.5) { throw 'Legacy decimal weight broken.' }
+$warning=[pscustomobject]@{sstatus=[pscustomobject]@{status=400};validationMessages=@([pscustomobject]@{validationState='Warning'})}
+$reply=[pscustomobject]@{items=@($warning)}
+Assert-DhlResponseOK $reply 'Validierung' | Out-Null
+Assert-Rejected { Assert-DhlResponseOK $reply 'Erstellung' }
+Assert-Rejected { Assert-DhlResponseOK ([pscustomobject]@{items=@($warning,$warning)}) 'Validierung' }
+$dir=Join-Path ([IO.Path]::GetTempPath()) ('JtlPdfReview-'+[guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($dir)|Out-Null
+try {
+    $script:Config=[pscustomobject]@{LabelPath=$dir;AutoPrintPdf=$false}
+    $bad=[pscustomobject]@{label=[pscustomobject]@{b64=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('not a PDF'))}}
+    Assert-Rejected { Save-Label $bad 'P1001' 'TEST' }
+    if (Test-Path -LiteralPath (Join-Path $dir 'TEST_P1001.pdf')) { throw 'Invalid PDF published.' }
+    $good=[pscustomobject]@{label=[pscustomobject]@{b64=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('%PDF-1.4 fixture'))}}
+    $label=Save-Label $good 'P1002' 'TEST'
+    if (-not (Test-Path -LiteralPath $label)) { throw 'Valid PDF signature rejected.' }
+} finally { Remove-Item -LiteralPath $dir -Recurse -Force }
+Write-Host 'DHL review regression tests passed; no API calls.'
