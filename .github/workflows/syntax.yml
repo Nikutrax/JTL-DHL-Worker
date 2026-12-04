@@ -1,15 +1,22 @@
 name: PowerShell syntax
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop, feature/v1.18-multicarrier-integration]
+  pull_request:
+permissions:
+  contents: read
 jobs:
   parse:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Parse scripts without executing
         shell: powershell
         run: |
           $failed = $false
-          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+          Get-ChildItem -Recurse -File | Where-Object { $_.Extension -in @('.ps1','.psm1') } | ForEach-Object {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
