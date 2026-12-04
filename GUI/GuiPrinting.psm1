@@ -2,6 +2,8 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
+Import-Module (Join-Path (Split-Path $PSScriptRoot -Parent) 'Carriers/CarrierRouting.psm1') -Force
+Import-Module (Join-Path (Split-Path $PSScriptRoot -Parent) 'Carriers/CarrierPrintProfiles.psm1') -Force
 function Get-GuiPrinterCapabilities {
     param([Parameter(Mandatory)][string]$PrinterName)
     Add-Type -AssemblyName System.Drawing
@@ -112,6 +114,22 @@ function New-GuiServerPrintPlan {
     }
 }
 
+# Separate draft only: never consumed by the production print bridge.
+function New-GuiGlsPrintDraft {
+    param([Parameter(Mandatory)]$Route,[Parameter(Mandatory)][AllowEmptyCollection()][object[]]$ShippingMethods,[Parameter(Mandatory)][string]$Client)
+    $cfg=[pscustomobject]@{GlsShippingMethods=$ShippingMethods}
+    [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $cfg)
+    $selected=@($Route | Where-Object Product -CEQ 'GLS Paket (gesperrt)')
+    if($selected.Count -ne 1){throw 'Missing or ambiguous GLS draft profile.'}
+    $r=$selected[0]
+    $profiles=@(foreach($method in $ShippingMethods){
+        if((Get-ShippingCarrier -ShippingMethod $method -Config $cfg) -cne 'GLS'){throw 'Invalid GLS mapping.'}
+        $candidate=[pscustomobject]@{Carrier='GLS';Product='GLS-MOCK-PARCEL';ShippingMethod=$method;OutputMode=$r.OutputMode;PrinterName=$r.PrinterName;Client=$Client;PaperFormat=$r.PaperFormat;PaperSource=$r.PaperSource;Scaling=$r.Scaling}
+        Resolve-CarrierPrintProfile -Carrier GLS -Product 'GLS-MOCK-PARCEL' -ShippingMethod $method -Routes @($candidate)
+    })
+    [pscustomobject]@{SchemaVersion=1;Environment='Mock';DispatchAllowed=$false;Routes=$profiles}
+}
+
 function Get-DhlLabelFormats {
     # API identifiers, not Windows media names. Aliases with identical dimensions
     # are kept separate; actual carrier/product acceptance requires validation.
@@ -129,4 +147,4 @@ function Get-DhlLabelFormats {
     [pscustomobject]@{Code='100x70mm';Name='100 x 70 mm (nur geeignete Versandprodukte)'}
 }
 
-Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan,Get-DhlLabelFormats
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan,New-GuiGlsPrintDraft,Get-DhlLabelFormats
