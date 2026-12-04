@@ -150,7 +150,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -910,7 +910,16 @@ $timer.Add_Tick({if($ui.MainTabs.SelectedIndex -eq 0){Refresh-Summary}})
 $ui.AutoRefresh.Add_Checked({$timer.Start()})
 $ui.AutoRefresh.Add_Unchecked({$timer.Stop()})
 $window.Add_Closed({$timer.Stop()})
-if($SmokeTest){foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
+if($SmokeTest){
+    $ui.GlsMethods.Text="GLS Paket`nGLS Test"
+    $methods=Get-GuiGlsMethods
+    if($methods.Count -ne 2 -or $methods[1] -cne 'GLS Test'){throw 'GLS methods roundtrip failed.'}
+    $ui.GlsMethods.Text='Versicherter Versand DHL'
+    $blocked=$false
+    try{Get-GuiGlsMethods|Out-Null}catch{$blocked=$true}
+    if(-not $blocked){throw 'GLS mapping accepted DHL collision.'}
+    $ui.GlsMethods.Text='GLS Paket'
+    foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
 Set-SampleProfile
 Set-SampleDefaultFormat
 Refresh-Summary
