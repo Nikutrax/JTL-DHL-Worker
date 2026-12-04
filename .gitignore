@@ -28,3 +28,9 @@ production.credentials.json*
 Verarbeitet/
 Fehler/
 Status/
+
+# GLS local credentials and configuration
+!config.gls.example.json
+gls-sandbox-credentials.json*
+gls-production-credentials.json*
+__pycache__/
