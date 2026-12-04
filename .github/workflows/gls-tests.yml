@@ -21,6 +21,7 @@ jobs:
         run: |
           .\tests\Test-CarrierRouting.ps1
           .\tests\Test-CarrierContract.ps1
+          .\tests\Test-DHL-Adapter.ps1
           .\tests\Test-GLS-Credentials.ps1
           .\tests\Test-GLS-Token.ps1
       - uses: actions/setup-python@v6
