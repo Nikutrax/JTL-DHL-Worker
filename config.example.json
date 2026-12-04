@@ -64,5 +64,8 @@
   },
   "CsvAutomationAllowedShippingMethods": [
     "Versicherter Versand DHL"
+  ],
+  "GlsShippingMethods": [
+    "GLS Paket"
   ]
 }
