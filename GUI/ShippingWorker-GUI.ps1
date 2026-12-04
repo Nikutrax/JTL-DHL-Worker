@@ -9,6 +9,7 @@ Import-Module (Join-Path $PSScriptRoot 'DhlPrintProducts.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
+Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 [xml]$xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Beta" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
@@ -64,7 +65,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 <TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
 <TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Gesperrt bis zur API-Abnahme."/></StackPanel></TabItem>
+<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten fuer GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline pruefen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></TabItem>
 <TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
@@ -507,6 +508,7 @@ $ui.Load.Add_Click({
             $ui.LayoutMode.SelectedIndex=1
             $script:config=$candidate
             Set-DhlFormatControls $candidate
+            $ui.GlsMethods.Text=if($candidate.PSObject.Properties['GlsShippingMethods']){ @($candidate.GlsShippingMethods) -join "`n" }else{'GLS Paket'}
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             $standardRoot=Get-GuiStandardRoot -Config $candidate
             if($standardRoot){
@@ -532,6 +534,14 @@ $ui.Load.Add_Click({
         }
     } catch {$ui.Message.Text='Konfiguration konnte nicht geladen werden.'}
 })
+function Get-GuiGlsMethods {
+    $methods=@($ui.GlsMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})
+    $probe=[pscustomobject]@{GlsShippingMethods=$methods}
+    [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $probe)
+    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'GLS'){throw 'Invalid GLS mapping.'}}
+    return ,$methods
+}
+$ui.CheckGlsMethods.Add_Click({try{$m=Get-GuiGlsMethods;$ui.Message.Text="GLS: $($m.Count) Versandarten offline geprueft. Buchungen gesperrt."}catch{$ui.Message.Text='Ungueltige oder kollidierende GLS-Versandart.'}})
 $ui.Save.Add_Click({
     try {
         $candidate=$script:config|ConvertTo-Json -Depth 50|ConvertFrom-Json
@@ -547,6 +557,7 @@ $ui.Save.Add_Click({
             New-GuiPrintRoute -Product $product -ModeIndex $r.Mode.SelectedIndex -PrinterName ([string]$r.Printer.SelectedItem) -PaperFormat ([string]$r.Format.SelectedItem) -PaperSource ([string]$r.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$r.Scale.SelectedItem))
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
+        $candidate|Add-Member -NotePropertyName GlsShippingMethods -NotePropertyValue (Get-GuiGlsMethods) -Force
         $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
         $candidate|Add-Member -NotePropertyName ReturnPrintFormat -NotePropertyValue ([string]$ui.DhlReturnFormat.SelectedValue) -Force
         if($ui.SharedQueue.IsChecked){
