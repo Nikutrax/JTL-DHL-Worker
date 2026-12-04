@@ -1,0 +1,53 @@
+name: GLS offline tests
+on:
+  push:
+    branches: [main, develop, feature/v1.17-gls-shipit, feature/v1.18-multicarrier-integration]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gls-offline:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run GLS fixture tests with Windows PowerShell
+        shell: powershell
+        run: .\tests\Test-GLS.ps1
+      - name: Test carrier routing and GLS DPAPI credentials
+        shell: powershell
+        run: |
+          .\tests\Test-CarrierRouting.ps1
+          .\tests\Test-CarrierContract.ps1
+          .\tests\Test-DHL-Adapter.ps1
+          .\tests\Test-GLS-Adapter.ps1
+          .\tests\Test-CarrierPrintProfiles.ps1
+          .\tests\Test-CarrierPrintIntent.ps1
+          .\tests\Test-CarrierPrintStatus.ps1
+          .\tests\Test-CarrierLifecycle.ps1
+          .\tests\Test-GLS-Credentials.ps1
+          .\tests\Test-GLS-Token.ps1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run isolated GLS mock HTTP tests
+        shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList 'tests/gls_mock_server.py','--port','18765' -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 20; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:18765/health' -TimeoutSec 2
+                if ($health.mock -eq $true) { $ready=$true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $ready) { throw 'Mock server startup failed.' }
+            .\tests\Test-GLS-Mock.ps1
+            .\tests\Test-GLS-MockCsv.ps1
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
