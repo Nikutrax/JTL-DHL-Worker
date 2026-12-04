@@ -45,6 +45,12 @@ try{
         if($i -eq 0){Assert ($route.PrinterName -ceq '') 'Save-only route must not select printer'}
     }
     Reject {New-GuiPrintRoute -Product 'GLS' -ModeIndex 1 -PrinterName '' -PaperFormat A5}
+    $gls=New-GuiPrintRoute -Product 'GLS Paket (gesperrt)' -ModeIndex 1 -PrinterName 'Synthetic printer' -PaperFormat A5
+    $draft=New-GuiGlsPrintDraft -Route @($gls) -ShippingMethods @('GLS Paket','GLS Test') -Client 'TEST'
+    Assert ($draft.Environment -ceq 'Mock' -and -not $draft.DispatchAllowed -and $draft.Routes.Count -eq 2 -and $draft.Routes[0].Carrier -ceq 'GLS' -and $draft.Routes[0].Client -ceq 'TEST') 'GLS print draft mismatch'
+    Reject {New-GuiGlsPrintDraft -Route @($gls) -ShippingMethods @('Versicherter Versand DHL') -Client 'TEST'}
+    Reject {New-GuiGlsPrintDraft -Route @($gls) -ShippingMethods @('GLS Paket') -Client 'bad client'}
+
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Nur PDF speichern';RequestedAutoPrint=$true})) -eq 0) 'Legacy save-only mode'
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$false})) -eq 2) 'Legacy manual mode'
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$true})) -eq 1) 'Legacy auto mode'
