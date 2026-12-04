@@ -11,6 +11,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Import-Module (Join-Path $PSScriptRoot 'Carriers/CarrierRouting.psm1') -Force
 
 function Write-Log {
     param([string]$Message, [string]$Level = 'INFO')
@@ -274,7 +275,7 @@ function Convert-WeightKg {
     if (-not [double]::TryParse($normalized, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$value)) {
         throw "Gewicht '$Text' ist ungültig."
     }
-    if ($value -le 0) { throw 'Gewicht muss größer als 0 kg sein.' }
+    if ($value -le 0 -or [double]::IsNaN($value) -or [double]::IsInfinity($value)) { throw 'Gewicht muss eine endliche Zahl größer als 0 kg sein.' }
     return $value
 }
 
@@ -676,7 +677,7 @@ function Invoke-DhlOrder {
             $warningResponse = $null
         }
 
-        if ($warningResponse) {
+        if ($Validate -and $warningResponse) {
             Write-Log "DHL meldet HTTP 400, aber ausschliesslich Soft-Warnings. Verarbeitung wird fortgesetzt. $detail" 'WARN'
             return $warningResponse
         }
@@ -694,9 +695,9 @@ function Assert-DhlResponseOK {
     if (-not $Response) { throw "DHL ${Phase}: leere Antwort." }
     $items = @()
     if ($Response.PSObject.Properties['items']) { $items = @($Response.items) }
-    if ($items.Count -lt 1) {
+    if ($items.Count -ne 1) {
         if ($Response.PSObject.Properties['status'] -and $Response.status) { throw "DHL ${Phase}: $($Response.status | ConvertTo-Json -Compress)" }
-        throw "DHL ${Phase}: keine items in Antwort."
+        throw "DHL ${Phase}: genau ein item in Antwort erwartet."
     }
     $item = $items[0]
     $status = $null
@@ -713,7 +714,7 @@ function Assert-DhlResponseOK {
             $onlyWarnings = ($nonWarnings.Count -eq 0)
         }
 
-        if ($onlyWarnings) {
+        if ($onlyWarnings -and $Phase -ceq 'Validierung') {
             $msgs = ($messages | ConvertTo-Json -Compress)
             Write-Log "DHL ${Phase}: nur Soft-Warnings trotz Status $status. $msgs" 'WARN'
             return $item
@@ -745,7 +746,11 @@ function Save-Label {
     } else {
         throw 'Label enthält weder b64 noch URL.'
     }
-    if ((Get-Item -LiteralPath $tempLabel).Length -lt 5) { throw "Leeres Label; Reservierung bleibt erhalten." }
+    $pdfStream = [IO.File]::OpenRead($tempLabel)
+    try {
+        $magic = New-Object byte[] 5
+        if ($pdfStream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-') { throw 'Ungueltiges PDF-Label; Reservierung bleibt erhalten.' }
+    } finally { $pdfStream.Dispose() }
     [IO.File]::Move($tempLabel,$labelPath)
     if (-not $ReturnLabel -and [bool]$script:Config.AutoPrintPdf) {
         try { Start-Process -FilePath $labelPath -Verb Print | Out-Null } catch { Write-Log "Automatischer PDF-Druck fehlgeschlagen: $($_.Exception.Message)" 'WARN' }
@@ -998,6 +1003,8 @@ function Process-Row {
     if ([string]::IsNullOrWhiteSpace($ls)) { throw 'Lieferschein fehlt.' }
     if ([string]::IsNullOrWhiteSpace($versandart)) { throw 'Versandart fehlt.' }
 
+    $carrier = Get-ShippingCarrier -ShippingMethod $versandart -Config $script:Config
+    Assert-CarrierDispatchAllowed -Carrier $carrier
     $weight = Convert-WeightKg ([string]$Row.Gewicht)
     $productInfo = Get-ProductInfo $versandart $weight ([string]$Row.LandISO)
 
@@ -1075,7 +1082,7 @@ function Process-Row {
     if ($isOtto) { Write-CsvPilotState ($stateFile + '.dhl-response') $created -Create }
     $item = Assert-DhlResponseOK $created 'Erstellung'
     $tracking = [string]$item.shipmentNo
-    if ([string]::IsNullOrWhiteSpace($tracking)) { throw 'DHL hat keine Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
+    if ($tracking -cnotmatch '^[A-Za-z0-9-]+$') { throw 'DHL hat keine gueltige Sendungsnummer zurueckgegeben; Reservierung bleibt bestehen.' }
     $pendingState.tracking = $tracking
     if ($isOtto) {
         $pendingState.returnTracking = [string]$item.returnShipmentNo
