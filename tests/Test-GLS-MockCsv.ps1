@@ -110,6 +110,22 @@ try {
         Assert (@($results|Where-Object { $_ -ceq 'SUCCESS' }).Count -eq 1 -and @($results|Where-Object { $_ -ceq 'BLOCKED' }).Count -eq 1) 'Race allowed duplicate or blocked both'
         Assert ((State P9900013).Status -ceq 'CSV_PUBLISHED_UNCONFIRMED') 'Race winner did not publish'
     } finally { $jobs|Remove-Job -Force }
+    Fixture 'mock-malformed.csv' P9900014
+    Reject { & $worker -Workspace $root -FileName 'mock-malformed.csv' -Scenario 'malformed-after-booking' } 'Unconfirmed carrier result'
+    Assert ((State P9900014).Status -ceq 'BOOKING_UNKNOWN') 'Malformed response not quarantined'
+    Reject { & $worker -Workspace $root -FileName 'mock-malformed.csv' } 'Already reserved'
+    Assert (-not (Test-Path -LiteralPath (Tracking P9900014))) 'Malformed booking published tracking'
+    Assert (-not (Test-Path -LiteralPath (Join-Path (Join-Path $root 'Labels') 'P9900014-MOCK.pdf'))) 'Malformed booking published label'
+    Fixture 'mock-existing-import.csv' P9900015 'DHL Test'
+    & $worker -Workspace $root -FileName 'mock-existing-import.csv' -StopBeforePublish
+    [IO.File]::Copy((Backup P9900015),(Tracking P9900015))
+    Reject { & $worker -Workspace $root -FileName 'mock-existing-import.csv' } 'Existing import CSV'
+    Assert ((State P9900015).Status -ceq 'CREATED_PENDING_CSV') 'Unexpected state for existing import'
+    Fixture 'mock-corrupt-label.csv' P9900016 'DHL Test'
+    & $worker -Workspace $root -FileName 'mock-corrupt-label.csv' -StopAfterCreated
+    [IO.File]::AppendAllText((Join-Path (Join-Path $root 'Labels') 'P9900016-MOCK.pdf'),'corrupt')
+    Reject { & $worker -Workspace $root -FileName 'mock-corrupt-label.csv' } 'Label hash mismatch'
+    Assert (-not (Test-Path -LiteralPath (Tracking P9900016))) 'Corrupt label published tracking'
     Write-Host 'GLS and DHL synthetic CSV mock pipeline tests passed.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
