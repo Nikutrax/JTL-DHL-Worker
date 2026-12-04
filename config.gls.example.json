@@ -1,0 +1,9 @@
+{
+  "Enabled": false,
+  "Environment": "Sandbox",
+  "ContactID": "",
+  "TemplateSet": "NONE",
+  "ShippingMethod": "GLS Test",
+  "ProductionEnabled": false,
+  "BookingEnabled": false
+}
