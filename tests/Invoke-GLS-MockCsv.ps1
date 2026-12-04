@@ -12,6 +12,8 @@ Set-StrictMode -Version 2.0
 Import-Module (Join-Path $PSScriptRoot '../Carriers/GLS.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot '../Carriers/MockShippingCore.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierRouting.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Carriers/DHL-Adapter.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Carriers/GLS-Adapter.psm1') -Force
 $root=[IO.Path]::GetFullPath($Workspace)
 $temp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
 if (-not (([IO.Path]::GetDirectoryName($root).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar) -ieq $temp) -or (Split-Path $root -Leaf) -notmatch '^JTL-GLS-MOCK-[a-f0-9]{32}$') { throw 'Only dedicated temporary mock workspace allowed.' }
@@ -77,17 +79,19 @@ try {
     if ($carrier -ceq 'GLS') {
     $headers['X-Mock-Scenario']=$Scenario
     $response=Invoke-RestMethod -Uri $api -Method Post -Headers $headers -ContentType 'application/glsVersion1+json' -Body ($request|ConvertTo-Json -Depth 15 -Compress) -TimeoutSec 5
-    $result=ConvertFrom-GlsCreatedShipment -Response $response
-    if ($result.ParcelNumber -cnotmatch '^MOCKPARCEL[0-9]+$' -or $result.TrackID -cnotmatch '^MOCKTRACK[0-9]+$') { throw 'Not mock response.' }
+    $result=ConvertFrom-GlsBookingResponse -PaketRef $ref -Environment Mock -Response $response
     } else {
-        # Synthetic DHL adapter, no API or live DHL worker. Minimal non-shipping fixture.
+        # Synthetic DHL response; never calls a carrier API.
         $number="MOCKDHL$($ref.Substring(1))"
-        $result=[pscustomobject]@{ParcelNumber=$number;TrackID=$number;LabelBytes=[Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n% MOCK DHL - NICHT VERSENDEN`n%%EOF")}
+        $fixture=[pscustomobject]@{items=@([pscustomobject]@{sstatus=[pscustomobject]@{status=201};shipmentNo=$number;label=[pscustomobject]@{b64=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('%PDF-1.4 MOCK DHL - NOT FOR SHIPPING'))}})}
+        $result=ConvertFrom-DhlBookingResponse -PaketRef $ref -Environment Mock -Response $fixture
     }
+    if ($result.SchemaVersion -ne 1 -or $result.Carrier -cne $carrier -or $result.PaketRef -cne $ref -or $result.Environment -cne 'Mock' -or $result.Operation -cne 'Book' -or $result.Outcome -cne 'Confirmed' -or $result.AutomaticRetryAllowed -ne $false -or $result.RequiresReconciliation -ne $false) { throw 'Unconfirmed carrier result; reservation retained.' }
+    if (($carrier -ceq 'GLS' -and ($result.Tracking -cnotmatch '^MOCKPARCEL[0-9]+$' -or $result.CarrierTrackingId -cnotmatch '^MOCKTRACK[0-9]+$')) -or ($carrier -ceq 'DHL' -and $result.Tracking -cnotmatch '^MOCKDHL[0-9]+$')) { throw 'Not mock response.' }
     $out=[IO.File]::Open($label,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try { $out.Write($result.LabelBytes,0,$result.LabelBytes.Length);$out.Flush($true) } finally { $out.Dispose() }
-    $state.Tracking=$result.ParcelNumber
-    $state.TrackID=$result.TrackID
+    $state.Tracking=$result.Tracking
+    $state.TrackID=if($carrier -ceq 'DHL'){$result.Tracking}else{$result.CarrierTrackingId}
     $state.LabelHash=(Get-FileHash -LiteralPath $label -Algorithm SHA256).Hash
     $state.Status='CREATED_PENDING_CSV'
     Save-State $state
