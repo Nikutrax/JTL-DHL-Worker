@@ -27,3 +27,7 @@ jobs:
         run: |
           powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Installed package regression
+        shell: powershell
+        run: .\tests\Test-InstalledPackage.ps1
