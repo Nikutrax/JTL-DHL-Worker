@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 # Isolated installer regression; never starts the worker or registers tasks.
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('JtlInstalledTest-'+[guid]::NewGuid().ToString('N'))
@@ -12,7 +12,7 @@ try{
         $p=Join-Path $root $entry.Path
         if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}
     }
-    foreach($rel in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
+    foreach($rel in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','Carriers\GLS-Validation.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
         if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed file: $rel"}
     }
     foreach($rel in @('config.json','production-credentials.json','gls-credentials.json')){
@@ -25,6 +25,61 @@ try{
     $blocked=$false
     try{Assert-CarrierDispatchAllowed -Carrier GLS}catch{$blocked=$true}
     if(-not $blocked){throw 'Installed GLS dispatch is not blocked.'}
+
+    # GLS sandbox validation must remain disabled by default.
+    if(
+        -not $config.PSObject.Properties['GlsSandboxValidationEnabled'] -or
+        $config.GlsSandboxValidationEnabled -isnot [bool] -or
+        $config.GlsSandboxValidationEnabled
+    ){
+        throw 'Unsafe GLS sandbox validation default.'
+    }
+
+    if(
+        -not $config.PSObject.Properties['GlsSandboxContactID'] -or
+        $config.GlsSandboxContactID -cne ''
+    ){
+        throw 'Installed GLS ContactID must be empty.'
+    }
+
+    if(
+        -not $config.PSObject.Properties['GlsSandboxCredentialFile'] -or
+        $config.GlsSandboxCredentialFile -cne 'gls-sandbox-credentials.json'
+    ){
+        throw 'Unexpected GLS credential filename.'
+    }
+
+    if(Test-Path -LiteralPath (Join-Path $root 'gls-sandbox-credentials.json')){
+        throw 'Installer included GLS sandbox credentials.'
+    }
+
+    Import-Module (Join-Path $root 'Carriers\GLS-Validation.psm1') -Force
+
+    if(-not (Get-Command Invoke-GlsWorkerValidation -ErrorAction SilentlyContinue)){
+        throw 'Installed GLS validation command missing.'
+    }
+
+    $blocked=$false
+    try{
+        Assert-GlsSandboxValidationAllowed -Config $config -ValidateOnly
+    }catch{
+        $blocked=$true
+    }
+
+    if(-not $blocked){
+        throw 'Installed GLS sandbox validation enabled by default.'
+    }
+
+    foreach($entry in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1')){
+        $command=Get-Command (Join-Path $root $entry)
+
+        if(-not $command.Parameters.ContainsKey('GlsSandboxValidationOnly')){
+            throw "GLS startup parameter missing: $entry"
+        }
+    }
+
+    Write-Host 'Installed GLS module and safety defaults passed.'
+
     & powershell.exe -NoProfile -STA -File (Join-Path $root 'GUI\ShippingWorker-GUI.ps1') -SmokeTest
     if($LASTEXITCODE -ne 0){throw 'Installed GUI smoke test failed.'}
     $blocked=$false
