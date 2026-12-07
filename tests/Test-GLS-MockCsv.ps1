@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('JTL-GLS-MOCK-'+[guid]::NewGuid().ToString('N'))
 $worker=Join-Path $PSScriptRoot 'Invoke-GLS-MockCsv.ps1'
@@ -99,7 +99,22 @@ try {
     $jobs=@()
     try {
         foreach($f in @('mock-race-gls.csv','mock-race-dhl.csv')) {
-            $jobs+=Start-Job -ScriptBlock { param($w,$r,$f) $ErrorActionPreference='Stop'; try { & $w -Workspace $r -FileName $f; 'SUCCESS' } catch { if ($_.Exception.Message -notmatch 'Cross-carrier|being used|sharing violation|already reserved') { throw }; 'BLOCKED' } } -ArgumentList $worker,$root,$f
+            $jobs+=Start-Job -ScriptBlock { param($w,$r,$f) $ErrorActionPreference='Stop'; try { & $w -Workspace $r -FileName $f; 'SUCCESS' } catch { $ex = $_.Exception
+$lockConflict = $false
+while ($null -ne $ex) {
+    if ($ex -is [System.IO.IOException]) {
+        $code = $ex.HResult -band 0xFFFF
+        if ($code -in @(32,33)) {
+            $lockConflict = $true
+            break
+        }
+    }
+    $ex = $ex.InnerException
+}
+if (-not $lockConflict -and $_.Exception.Message -notmatch 'Cross-carrier|already reserved') {
+    throw
+}
+'BLOCKED' } } -ArgumentList $worker,$root,$f
         }
         $jobs|Wait-Job -Timeout 45|Out-Null
         $results=@()
