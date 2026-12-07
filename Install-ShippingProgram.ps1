@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding(SupportsShouldProcess=$true)]
 param([string]$Destination=(Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker'),[switch]$Apply,[switch]$Shortcuts)
 $ErrorActionPreference='Stop'
@@ -10,7 +10,7 @@ if($target.StartsWith($source.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnore
 # Explicit allowlist: never copy credentials, config.json, shipment data or logs.
 $files=@('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','config.example.json','Setup-ShippingWorker.ps1','Install-ShippingProgram.ps1','Setup-ShippingWorker-GUI.ps1','Maintain-ShippingProgram.ps1','Maintain-ShippingProgram-GUI.ps1','LICENSE','README.md','Start-ShippingWorker.vbs','Start-Setup.cmd','Start-Setup.vbs','New-ShippingIcon.ps1',
 'GUI\DhlPrintProducts.psm1','GUI\GuiCore.psm1','GUI\GuiOperations.psm1','GUI\GuiPrinting.psm1','GUI\PrintAgent.psm1','GUI\ClientPrinting.psm1','GUI\WorkerPrintBridge.psm1','GUI\ShippingWorker-GUI.ps1','GUI\Setup-PrintClient.ps1','GUI\Install-PrintClientTask.ps1','GUI\Install-ServerWorkerTask.ps1','GUI\Invoke-ServerDiagnostic.ps1','GUI\Start-PrintClientHidden.vbs','GUI\Invoke-PrintAgent.ps1','GUI\Recover-WorkerPrintJob.ps1','GUI\Test-WorkerPrintBridge.ps1','GUI\Test-PrintAgent.ps1',
-'Carriers\CarrierRouting.psm1','Carriers\CarrierContract.psm1','Carriers\DHL-Adapter.psm1','Carriers\GLS-Adapter.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','Carriers\CarrierLifecycle.psm1','Carriers\CarrierPrintProfiles.psm1','config.gls.example.json','GLS-Sandbox-Zugang-Einrichten.ps1')
+'Carriers\CarrierRouting.psm1','Carriers\CarrierContract.psm1','Carriers\DHL-Adapter.psm1','Carriers\GLS-Adapter.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','Carriers\GLS-Validation.psm1','Carriers\CarrierLifecycle.psm1','Carriers\CarrierPrintProfiles.psm1','config.gls.example.json','GLS-Sandbox-Zugang-Einrichten.ps1')
 foreach($rel in $files){
     $item=Get-Item -LiteralPath (Join-Path $source $rel)
     if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Invalid source: $rel"}

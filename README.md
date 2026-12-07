@@ -83,3 +83,18 @@ Beiträge sind willkommen: [Anleitung zur Mitarbeit](CONTRIBUTING.md), [Issues](
 ### Entwicklungszweig v1.18.0-beta.2
 
 Der neue Worker-Einstieg ist `JTL-Shipping-Worker.ps1`. `JTL-DHL-Worker.ps1` bleibt als Kompatibilitätsstarter erhalten. Beide Dateien müssen zusammen im Programmverzeichnis liegen. Bestehende stabile Installationen nicht überschreiben.
+
+### GLS-Sandbox-Validierung v1.18
+
+- Dedizierter GLS-Validierungsmodus im gemeinsamen Worker.
+- Ausschliesslich synthetische Testdaten.
+- OAuth2 und Windows-DPAPI-Zugangsdaten.
+- Keine GLS-Versandbuchung oder Produktionsfreigabe.
+- Keine Verarbeitung echter JTL-Exportdateien.
+- Lokale technische Regression erfolgreich abgeschlossen.
+- Reale GLS-Schnittstellenabnahme steht noch aus.
+
+Weitere Informationen:
+
+- [GLS-Einrichtung](docs/GLS-Setup.md)
+- [Technisches Abnahmeprotokoll](ACCEPTANCE-v1.18-GLS-Validation.md)

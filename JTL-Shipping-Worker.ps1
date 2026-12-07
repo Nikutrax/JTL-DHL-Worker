@@ -5,7 +5,8 @@
     [switch]$ApproveProductionShipment,
     [switch]$AutoProduction,
     [string]$SpecificFile = '',
-    [switch]$CheckDuplicateOnly
+    [switch]$CheckDuplicateOnly,
+    [switch]$GlsSandboxValidationOnly
 )
 
 Set-StrictMode -Version 2.0
@@ -70,6 +71,16 @@ function Assert-Config {
                 }
             }
         }
+    }
+
+    if ($GlsSandboxValidationOnly) {
+        Assert-GlsSandboxValidationAllowed `
+            -Config $script:Config `
+            -ValidateOnly:$ValidateOnly `
+            -AutoProduction:$AutoProduction `
+            -ApproveProductionShipment:$ApproveProductionShipment
+
+        return
     }
 
     if ($script:Config.Environment -eq 'Sandbox') {
@@ -1025,6 +1036,58 @@ function Process-Row {
     if ([string]::IsNullOrWhiteSpace($versandart)) { throw 'Versandart fehlt.' }
 
     $carrier = Get-ShippingCarrier -ShippingMethod $versandart -Config $script:Config
+    if ($GlsSandboxValidationOnly -and $carrier -cne 'GLS') {
+        throw 'GLS-Modus: Nur GLS-Versandarten erlaubt.'
+    }
+
+    if ($carrier -ceq 'GLS') {
+        if (-not $GlsSandboxValidationOnly) {
+            throw 'GLS: Expliziter Startparameter erforderlich.'
+        }
+        Assert-GlsSandboxValidationAllowed `
+            -Config $script:Config `
+            -ValidateOnly:$ValidateOnly `
+            -AutoProduction:$AutoProduction `
+            -ApproveProductionShipment:$ApproveProductionShipment
+
+        if ($paketRef -cnotmatch '^P[1-9][0-9]*$') {
+            throw 'GLS: Ungueltige PaketRef.'
+        }
+
+        $glsWeight = Convert-WeightKg ([string]$Row.Gewicht)
+
+        Import-Module (
+            Join-Path $PSScriptRoot 'Carriers/GLS-Validation.psm1'
+        ) -ErrorAction Stop
+
+        Write-Log "${paketRef}: GLS Sandbox-Validierung gestartet."
+
+        $glsResult = Invoke-GlsWorkerValidation `
+            -Row $Row `
+            -Config $script:Config `
+            -WeightKg $glsWeight `
+            -ValidateOnly:$ValidateOnly `
+            -AutoProduction:$AutoProduction `
+            -ApproveProductionShipment:$ApproveProductionShipment
+
+        if (
+            $glsResult.Success -isnot [bool] -or
+            -not $glsResult.Success -or
+            $glsResult.BookingPerformed -isnot [bool] -or
+            $glsResult.BookingPerformed -or
+            $glsResult.Carrier -cne 'GLS' -or
+            $glsResult.Environment -cne 'Sandbox' -or
+            $glsResult.Operation -cne 'Validate' -or
+            $glsResult.PaketRef -cne $paketRef
+        ) {
+            throw 'GLS: Unerwartetes Validierungsergebnis.'
+        }
+
+        Write-Log "${paketRef}: GLS SANDBOX-VALIDIERUNG OK. Keine Sendung erzeugt."
+
+        return
+    }
+
     Assert-CarrierDispatchAllowed -Carrier $carrier
     $weight = Convert-WeightKg ([string]$Row.Gewicht)
     $productInfo = Get-ProductInfo $versandart $weight ([string]$Row.LandISO)
@@ -1223,6 +1286,62 @@ function Acquire-AutoProductionLock {
 
 # Separate opt-in: the existing AutoProductionEnabled alone is insufficient.
 $script:Config = Read-Config
+
+if ($GlsSandboxValidationOnly) {
+    if ($CheckDuplicateOnly -or $Once) {
+        throw 'GLS-Modus: Unzulaessige Startparameter.'
+    }
+
+    if ([string]::IsNullOrWhiteSpace($SpecificFile)) {
+        throw 'GLS-Modus: Einzelne Test-CSV erforderlich.'
+    }
+
+    Assert-GlsSandboxValidationAllowed `
+        -Config $script:Config `
+        -ValidateOnly:$ValidateOnly `
+        -AutoProduction:$AutoProduction `
+        -ApproveProductionShipment:$ApproveProductionShipment
+
+    # Dedicated synthetic GLS sandbox run.
+    # Never enter the normal DHL directory or locking logic.
+
+    if ($SpecificFile -cne 'GLS-SANDBOX-TEST.csv') {
+        throw 'GLS-Modus: Nur GLS-SANDBOX-TEST.csv als Testkennung erlaubt.'
+    }
+
+    $testRow = [pscustomobject]@{
+        PaketRef = 'P999999991'
+        Lieferschein = 'GLS-SANDBOX-TEST'
+        Versandart = 'GLS Paket'
+        Vorname = 'Max'
+        Nachname = 'Mustermann'
+        Firma = ''
+        Strasse = 'Musterstrasse'
+        Hausnummer = '10'
+        Adresszusatz = ''
+        PLZ = '33602'
+        Ort = 'Bielefeld'
+        LandISO = 'DE'
+        Gewicht = '1'
+    }
+
+    # Prevent writes to configured DHL log directories.
+    $script:Config | Add-Member `
+        -NotePropertyName LogPath `
+        -NotePropertyValue '' `
+        -Force
+
+    Write-Host 'GLS SANDBOX: Ausschliesslich Validierung.'
+    Write-Host 'GLS SANDBOX: Synthetische Testdaten.'
+    Write-Host 'GLS SANDBOX: Keine JTL-Exportdatei wird gelesen.'
+
+    Process-Row $testRow 'GLS-SANDBOX-TEST.csv'
+
+    Write-Host 'GLS SANDBOX: Testlauf erfolgreich abgeschlossen.'
+    Write-Host 'GLS SANDBOX: Keine Sendung erzeugt.'
+
+    exit 0
+}
 if ($CheckDuplicateOnly) {
     if ($AutoProduction -or $ApproveProductionShipment -or $ValidateOnly -or $Once -or $SpecificFile -cnotmatch '^P[1-9][0-9]*$') {
         throw 'Nur -CheckDuplicateOnly -SpecificFile P1234 (PaketRef), ohne weitere Modi.'

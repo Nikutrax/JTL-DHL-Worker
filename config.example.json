@@ -65,6 +65,10 @@
   "CsvAutomationAllowedShippingMethods": [
     "Versicherter Versand DHL"
   ],
+  "GlsSandboxValidationEnabled": false,
+  "GlsSandboxContactID": "",
+  "GlsSandboxTemplateSet": "NONE",
+  "GlsSandboxCredentialFile": "gls-sandbox-credentials.json",
   "GlsShippingMethods": [
     "GLS Paket"
   ]
