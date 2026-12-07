@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## v1.18.0-beta.2 (Entwurf)
+
+- DHL Packstation und Postfiliale aus bestehenden JTL-CSV-Feldern.
+- Lokale Stationsprüfung und Buchungssperre bei DHL-Stationswarnungen.
+- GUI: Offline-Adressprüfung für DHL Stationen.
+- Offline-Regressionstest und separate Release-Dokumentation.
+- Öffentlicher Entwicklungsstand: Windows-/Sandbox-Abnahme noch ausstehend.
+
+
 ## v1.17 – unveröffentlicht, experimentell
 - GLS-Sandbox-Adapter (Authentifizierung, Validierung, PDF-Antwortparser), DPAPI-Zugangseinrichtung und Token-Cache.
 - Carrier-Auswahl vor DHL-Produktwahl; GLS-Buchungen im Hauptworker gesperrt.
