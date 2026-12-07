@@ -84,7 +84,7 @@ if($Action -eq 'Activate'){
             $staged+=$tmp
             $sc=$shell.CreateShortcut($tmp)
             $sc.TargetPath=$wscript;$sc.Arguments='"'+$launcher+'"';$sc.WorkingDirectory=$target
-            $sc.IconLocation=$icon+',0';$sc.Description='JTL Shipping Worker v1.18 Beta';$sc.Save()
+            $sc.IconLocation=$icon+',0';$sc.Description='JTL Shipping Worker v1.18.0-beta.2';$sc.Save()
         }
         [IO.File]::WriteAllText((Join-Path $backup 'restore.json'),($saved|ConvertTo-Json -Depth 4),[Text.Encoding]::UTF8)
         foreach($entry in $plan){
