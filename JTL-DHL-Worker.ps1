@@ -507,6 +507,27 @@ function Build-Consignee {
     $name1 = if ($company) { $company } else { $person }
     if ([string]::IsNullOrWhiteSpace($name1)) { throw 'Empfängername/Firma fehlt.' }
 
+    # DHL station addresses use dedicated API fields, not street/house.
+    $street = ([string]$Row.Strasse).Trim()
+    if ($street -match '^(?:DHL\s+)?(?:Packstation|Postfiliale|Paketshop)(?:\s|$)') {
+        if ($street -notmatch '^(?:DHL\s+)?(Packstation|Postfiliale|Paketshop)(?:\s+(\d{3}))?$') { throw 'DHL Station: Strassenformat ungueltig.' }
+        $kind = $Matches[1]
+        $inline = if ($Matches.ContainsKey(2)) { $Matches[2] } else { '' }
+        $house = ([string]$Row.Hausnummer).Trim()
+        if ($inline -and $house -and $inline -ne $house) { throw 'DHL Station: widerspruechliche Stationsnummern.' }
+        $number = if ($inline) { $inline } else { $house }
+        if ($number -notmatch '^\d{3}$' -or [int]$number -lt 100 -or ($kind -ne 'Packstation' -and [int]$number -lt 401)) { throw 'DHL Station: Stationsnummer ungueltig.' }
+        $post = (([string]$Row.Adresszusatz).Trim() -replace '^Postnummer\s*:\s*','')
+        if ($post -notmatch '^\d{6,10}$') { throw 'DHL Station: Postnummer im Adresszusatz fehlt oder ist ungueltig.' }
+        if (-not $first -or -not $last) { throw 'DHL Station: Vor- und Nachname erforderlich.' }
+        $zip = ([string]$Row.PLZ).Trim()
+        $city = Clean-OptionalText ([string]$Row.Ort) 40
+        if ((Convert-CountryToAlpha3 ([string]$Row.LandISO)) -ne 'DEU' -or $zip -notmatch '^\d{5}$' -or -not $city) { throw 'DHL Station: deutsche PLZ und Ort erforderlich.' }
+        $station = [ordered]@{name1=$person;postNumber=$post;postalCode=$zip;city=$city;country='DEU'}
+        if ($kind -eq 'Packstation') { $station['lockerID'] = [int]$number } else { $station['retailID'] = [int]$number }
+        return $station
+    }
+
     $consignee = [ordered]@{
         name1         = $name1
         addressStreet = (Clean-OptionalText ([string]$Row.Strasse) 50)
@@ -1046,14 +1067,24 @@ function Process-Row {
 
     Write-Log "$paketRef / ${ls}: validiere $($productInfo.Name), $weight kg, Environment=$($script:Config.Environment) ..."
     $validation = Invoke-DhlOrder $body $true
+    $recipient = $body.shipments[0].consignee
+    if ($recipient.Contains('lockerID') -or $recipient.Contains('retailID')) {
+        foreach ($vi in @($validation.items)) {
+            if ($vi.PSObject.Properties['validationMessages']) {
+                $warnings = @($vi.validationMessages | Where-Object { $_.validationState -eq 'Warning' })
+                if ($warnings.Count -gt 0) { throw ('DHL Station: Manuelle Pruefung erforderlich. Keine Buchung. ' + ($warnings | ConvertTo-Json -Compress)) }
+            }
+            if ($vi.PSObject.Properties['sstatus'] -and $vi.sstatus -and [int]$vi.sstatus.status -ge 400) { throw 'DHL Station: Validierung fehlgeschlagen. Keine Buchung.' }
+        }
+    }
     [void](Assert-DhlResponseOK $validation 'Validierung')
 
     if ($ValidateOnly) {
         Test-CsvPilotStateStorage $stateFile
         if ($isOtto) {
-            Write-Log "$paketRef / ${ls}: OTTO PRODUCTION-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
+            Write-Log "$paketRef / ${ls}: OTTO $($script:Config.Environment.ToUpperInvariant())-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
         } else {
-            Write-Log "$paketRef / ${ls}: PRODUCTION-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
+            Write-Log "$paketRef / ${ls}: $($script:Config.Environment.ToUpperInvariant())-VALIDIERUNG OK. Keine Sendung erzeugt." 'INFO'
         }
         return
     }
@@ -1172,7 +1203,8 @@ function Acquire-AutoProductionLock {
         New-Item -ItemType Directory -Path $lockDir -Force | Out-Null
     }
 
-    $lockPath = Join-Path $lockDir 'production-worker.lock'
+    $lockName = if ($script:Config.Environment -eq 'Sandbox') { 'sandbox-worker.lock' } else { 'production-worker.lock' }
+    $lockPath = Join-Path $lockDir $lockName
     try {
         $script:ProductionLockStream = [IO.File]::Open(
             $lockPath,
@@ -1223,7 +1255,7 @@ try {
     # Cross-user / cross-host lock for this version; old worker must remain stopped.
     $nasLockPath = Join-Path $script:Config.StatePath 'csv-production-worker.lock'
     $script:NasLock = [IO.File]::Open($nasLockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    Write-Log "NikuTRAX DHL Worker v1.16.1 CSV/OTTO-Hybrid gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
+    Write-Log "NikuTRAX DHL Worker v1.18.0-beta.2 CSV/OTTO-Hybrid Stationen gestartet. Environment=$($script:Config.Environment), ValidateOnly=$ValidateOnly, AutoProduction=$AutoProduction"
     Write-Log "Export: $($script:Config.ExportPath)"
     if (-not $AutoProduction) {
         $resolved = $SpecificFile
