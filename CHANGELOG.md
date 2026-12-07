@@ -5,11 +5,11 @@
 - Einheitlicher Programmname JTL Shipping Worker; bisheriger Skriptname bleibt als Kompatibilitätsstarter.
 
 - DHL Packstation und Postfiliale aus bestehenden JTL-CSV-Feldern.
-- Sandbox-Befund: Stations-Namensfeld von `name1` auf `name` korrigiert; Offline-Regression erweitert. Erneute API-Abnahme offen.
+- Sandbox-Befund: Stations-Namensfeld von `name1` auf `name` korrigiert; Offline-Regression erweitert. Erneute API-Abnahme bestanden (4/4).
 - Lokale Stationsprüfung und Buchungssperre bei DHL-Stationswarnungen.
 - GUI: Offline-Adressprüfung für DHL Stationen.
 - Offline-Regressionstest und separate Release-Dokumentation.
-- Öffentlicher Entwicklungsstand: Windows-Client-Abnahme am 07.12.2026 bestanden; DHL-Sandbox-Abnahme noch ausstehend. Siehe docs/ACCEPTANCE-v1.18.0-beta.2-DE.md.
+- Öffentlicher Entwicklungsstand: Windows-Client-Abnahme am 07.12.2026 bestanden; DHL-Sandbox-Abnahme des korrigierten öffentlichen Workers bestanden; fünf CI-Testgruppen bestanden. Siehe docs/ACCEPTANCE-v1.18.0-beta.2-DE.md.
 
 
 ## v1.17 – unveröffentlicht, experimentell

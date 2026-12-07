@@ -26,7 +26,6 @@ Am 07.12.2026 erfolgreiche echte DHL-Packstation-Buchung mit privatem Hybrid-Wor
 
 ## Offene Freigabepunkte
 
-- Öffentlicher Worker: isolierte DHL-Sandbox-Validierung der drei gültigen Testfälle und einer ungültigen Station, keine Buchung.
 - OTTO-End-to-End-Test der neuen Version (separat, kein unkontrollierter SQL-Zugriff).
 - Reale GLS-API-Abnahme; GLS-Buchungen bleiben gesperrt.
 - Veröffentlichung als Vorabversion erst nach Freigabe. Stabile Installationen unverändert lassen.
@@ -35,4 +34,17 @@ Keine Kundendaten, Originaletiketten, produktiven Konfigurationen oder privaten 
 
 ## Sandbox-Befund 07.12.2026
 
-Der öffentliche Stand `fffb447` erhielt HTTP 400 (`consignee.name` erforderlich). Ursache: Stationsobjekt übermittelte `name1` statt `name`. Korrektur und erweiterte Offline-Tests eingearbeitet; erneute Sandbox-Abnahme ausstehend. Keine Sendung gebucht. Normale Straßenadressen behalten `name1`.
+Der öffentliche Stand `fffb447` erhielt HTTP 400 (`consignee.name` erforderlich). Ursache: Stationsobjekt übermittelte `name1` statt `name`. Korrektur und erweiterte Offline-Tests eingearbeitet; erneute Sandbox-Abnahme bestanden. Keine Sendung gebucht. Normale Straßenadressen behalten `name1`.
+
+## Abschließende DHL-Sandbox-Abnahme (07.12.2026)
+
+Korrigierter Worker: Commit `f5c6aa66b7633510d324cb046bacf2d85a8d5fbf`; vorhandene Carrier-Module unverändert zum vorherigen Teststand. Ausführung ausschließlich mit Environment=Sandbox, ValidateOnly=True, AutoProduction=False.
+
+| Test | ExitCode | Ergebnis |
+| --- | ---: | --- |
+| Packstation | 0 | API-Validierung erfolgreich |
+| Postfiliale | 0 | API-Validierung erfolgreich |
+| Standardadresse | 0 | API-Validierung erfolgreich |
+| Fehlerhafte Postfiliale | 1 | Erwartete Warnungssperre: manuelle Prüfung erforderlich, keine Buchung |
+
+Alle vier erwarteten Ergebnisse erreicht. Keine Sendung erzeugt. GitHub Actions: fünf von fünf Testgruppen für den korrigierten Commit erfolgreich. Keine allgemeine Produktionsfreigabe; reale GLS-Buchungen gesperrt, öffentlicher OTTO-End-to-End-Test offen.

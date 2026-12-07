@@ -23,9 +23,9 @@ Die private Pilotversion v1.12e wurde am 27.11.2026 mit JTL-Wawi 2.1.2 im DHL-In
 
 ## v1.18.0-beta.2 – JTL Shipping Worker (Release-Kandidat)
 
-[Früherer Offline-Teststand (ZIP)](https://github.com/Nikutrax/JTL-DHL-Worker/archive/fffb4470292005eef0c1813ddad89146fc482931.zip) | [Release Notes](RELEASE-v1.18.0-beta.2.md) | [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md).
+[Geprüfter Beta-Kandidat (ZIP)](https://github.com/Nikutrax/JTL-DHL-Worker/archive/f5c6aa66b7633510d324cb046bacf2d85a8d5fbf.zip) | [Release Notes](RELEASE-v1.18.0-beta.2.md) | [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md).
 
-Neu: Packstation/Postfiliale, lokale Stationsprüfung in der GUI, gemeinsamer Carrier-Unterbau für DHL und vorbereitete GLS-Anbindung, einheitlicher Worker-Name mit Kompatibilitätsstarter. Windows-Client-Abnahme am 07.12.2026 erfolgreich (62 PowerShell-Dateien ohne Syntaxfehler, Offline-Regressionen, Installation und WPF-Themenwechsel). Erste öffentliche DHL-Sandbox-Validierung deckte einen Fehler im Stations-Namensfeld auf; Korrektur eingearbeitet, erneute Abnahme offen. Reale GLS-API-Abnahme steht aus; GLS-Buchungen gesperrt. Kein veröffentlichtes beta.2-Release und keine allgemeine Produktionsfreigabe.
+Neu: Packstation/Postfiliale, lokale Stationsprüfung in der GUI, gemeinsamer Carrier-Unterbau für DHL und vorbereitete GLS-Anbindung, einheitlicher Worker-Name mit Kompatibilitätsstarter. Windows-Client-Abnahme am 07.12.2026 erfolgreich (62 PowerShell-Dateien ohne Syntaxfehler, Offline-Regressionen, Installation und WPF-Themenwechsel). Öffentliche DHL-Sandbox-Abnahme nach Korrektur des Stations-Namensfeldes am 07.12.2026 bestanden (4/4 Testfälle, keine Buchung); alle fünf CI-Testgruppen des korrigierten Codes bestanden. Reale GLS-API-Abnahme steht aus; GLS-Buchungen gesperrt. Noch kein veröffentlichtes beta.2-Release und keine allgemeine Produktionsfreigabe.
 
 ## v1.18.0-beta.1 – grafische Community Edition (Vorabversion)
 

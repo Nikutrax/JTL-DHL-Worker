@@ -26,7 +26,7 @@ Vor- und Nachname des registrierten Empfängers sind erforderlich. Die Beispiele
 
 Die zugrunde liegende private Hybrid-Implementierung wurde am 07.12.2026 mit einer echten Packstation-Sendung einschließlich Label und JTL-Trackingimport erfolgreich erprobt. Postfiliale, Standardadresse und Warnungssperre wurden in deren Sandbox geprüft. Keine echten Kundendaten oder Labels werden veröffentlicht.
 
-Der öffentliche Port wurde am 07.12.2026 auf einem Windows-Client offline geprüft: 62 PowerShell-Dateien ohne Syntaxfehler, sieben Stationsadressfälle, Buchungs-/Reservierungsschutz und Kompatibilitätsstarter, Versandartenfreigaben, WPF- und Installationstest sowie DHL-/GLS-Adapter- und Carrier-Mocktests bestanden. Siehe [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md). Die isolierte DHL-Sandbox-Abnahme dieses öffentlichen Stands sowie OTTO-End-to-End- und reale GLS-API-Tests stehen aus. GLS bleibt gesperrt. Kein allgemeiner Produktionsnachweis für diesen öffentlichen Stand.
+Der öffentliche Port wurde am 07.12.2026 auf einem Windows-Client offline geprüft: 62 PowerShell-Dateien ohne Syntaxfehler, sieben Stationsadressfälle, Buchungs-/Reservierungsschutz und Kompatibilitätsstarter, Versandartenfreigaben, WPF- und Installationstest sowie DHL-/GLS-Adapter- und Carrier-Mocktests bestanden. Siehe [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md). Die isolierte DHL-Sandbox-Abnahme des korrigierten öffentlichen Stands ist bestanden. OTTO-End-to-End- und reale GLS-API-Tests stehen aus. GLS bleibt gesperrt. Kein allgemeiner Produktionsnachweis für diesen öffentlichen Stand.
 
 ## Installation und Freigabe
 
@@ -38,4 +38,17 @@ Entwicklungsstand, noch kein veröffentlichtes Release. Stabile Installation nic
 
 ## Sandbox-Befund 07.12.2026
 
-Der öffentliche Stand `fffb447` erhielt HTTP 400 (`consignee.name` erforderlich). Ursache: Stationsobjekt übermittelte `name1` statt `name`. Korrektur und erweiterte Offline-Tests eingearbeitet; erneute Sandbox-Abnahme ausstehend. Keine Sendung gebucht. Normale Straßenadressen behalten `name1`.
+Der öffentliche Stand `fffb447` erhielt HTTP 400 (`consignee.name` erforderlich). Ursache: Stationsobjekt übermittelte `name1` statt `name`. Korrektur und erweiterte Offline-Tests eingearbeitet; erneute Sandbox-Abnahme bestanden. Keine Sendung gebucht. Normale Straßenadressen behalten `name1`.
+
+## Abschließende DHL-Sandbox-Abnahme (07.12.2026)
+
+Korrigierter Worker: Commit `f5c6aa66b7633510d324cb046bacf2d85a8d5fbf`; vorhandene Carrier-Module unverändert zum vorherigen Teststand. Ausführung ausschließlich mit Environment=Sandbox, ValidateOnly=True, AutoProduction=False.
+
+| Test | ExitCode | Ergebnis |
+| --- | ---: | --- |
+| Packstation | 0 | API-Validierung erfolgreich |
+| Postfiliale | 0 | API-Validierung erfolgreich |
+| Standardadresse | 0 | API-Validierung erfolgreich |
+| Fehlerhafte Postfiliale | 1 | Erwartete Warnungssperre: manuelle Prüfung erforderlich, keine Buchung |
+
+Alle vier erwarteten Ergebnisse erreicht. Keine Sendung erzeugt. GitHub Actions: fünf von fünf Testgruppen für den korrigierten Commit erfolgreich. Keine allgemeine Produktionsfreigabe; reale GLS-Buchungen gesperrt, öffentlicher OTTO-End-to-End-Test offen.
