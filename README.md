@@ -1,4 +1,4 @@
-# JTL DHL Worker – Community
+# JTL Shipping Worker – Community
 
 **Aktuelle Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
@@ -51,8 +51,8 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 | Thema | Status |
 |---|---|
 | [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
-| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | In v1.18 Beta implementiert |
-| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | In v1.18 Beta implementiert; parallele Installation und Wartung |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | In v1.18.0-beta.2 implementiert |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | In v1.18.0-beta.2 implementiert; parallele Installation und Wartung |
 | [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
 | [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
 | DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
@@ -72,3 +72,8 @@ Keine Zugangsdaten, echte Abrechnungsnummern, privaten Konfigurationen, Kunden-C
 [GNU GPL v3.0 (GPL-3.0-only)](LICENSE). Rechte an externen Produkten und Marken bleiben unberührt.
 
 Beiträge sind willkommen: [Anleitung zur Mitarbeit](CONTRIBUTING.md), [Issues](../../issues) und Pull Requests gegen `develop`.
+
+
+### Entwicklungszweig v1.18.0-beta.2
+
+Der neue Worker-Einstieg ist `JTL-Shipping-Worker.ps1`. `JTL-DHL-Worker.ps1` bleibt als Kompatibilitätsstarter erhalten. Beide Dateien müssen zusammen im Programmverzeichnis liegen. Bestehende stabile Installationen nicht überschreiben.

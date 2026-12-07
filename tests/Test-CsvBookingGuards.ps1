@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-DHL-Worker.ps1'
+$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-Shipping-Worker.ps1'
 $root = Join-Path ([IO.Path]::GetTempPath()) ('JtlCsvTest-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $root | Out-Null
 try {

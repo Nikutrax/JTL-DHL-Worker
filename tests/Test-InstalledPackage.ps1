@@ -12,7 +12,7 @@ try{
         $p=Join-Path $root $entry.Path
         if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}
     }
-    foreach($rel in @('JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
+    foreach($rel in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
         if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed file: $rel"}
     }
     foreach($rel in @('config.json','production-credentials.json','gls-credentials.json')){

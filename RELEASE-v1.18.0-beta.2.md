@@ -31,3 +31,7 @@ Der öffentliche Port auf den Multicarrier-Entwicklungszweig ist separat zu test
 ## Installation und Freigabe
 
 Entwicklungsstand, noch kein veröffentlichtes Release. Stabile Installation nicht überschreiben. Erst nach bestandenen Tests als Vorabversion freigeben. Siehe GUI/INSTALLATION-DE.md. Kostenloses Community-Projekt, keine offizielle Software von DHL oder JTL.
+
+## Programmname
+
+`JTL-Shipping-Worker.ps1` ist der neue Einstieg. `JTL-DHL-Worker.ps1` bleibt als Kompatibilitätsstarter im Paket. Beide Dateien gemeinsam bereitstellen; bestehende Produktionsaufgaben nicht automatisch ändern.

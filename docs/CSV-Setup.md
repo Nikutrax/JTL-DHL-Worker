@@ -144,13 +144,13 @@ Sandbox nur zur Validierung, niemals Sandbox-Tracking in den produktiven JTL-Imp
 Im Worker-Verzeichnis, bei weiterhin gestoppter Automatik:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-DHL-Worker.ps1 -ConfigPath .\config.json -ValidateOnly -SpecificFile 'TESTDATEI.csv'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-Shipping-Worker.ps1 -ConfigPath .\config.json -ValidateOnly -SpecificFile 'TESTDATEI.csv'
 ```
 
 Erst nach erfolgreicher Validierung, Abgleich mit JTL und DHL-Portal und ausdrücklicher Freigabe ProductionEnabled=true setzen und einen tatsächlich zu versendenden Auftrag buchen (kostenpflichtig):
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-DHL-Worker.ps1 -ConfigPath .\config.json -ApproveProductionShipment -SpecificFile 'ECHTE_DATEI.csv'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-Shipping-Worker.ps1 -ConfigPath .\config.json -ApproveProductionShipment -SpecificFile 'ECHTE_DATEI.csv'
 ```
 
 PDF, Status-JSON, CSV-Sicherung, Archivierung, Trackingnummer und Versanddatum in JTL kontrollieren. Bei Fehler nach einer möglichen DHL-Buchung nicht wiederholen. Der Modus `-CheckDuplicateOnly -SpecificFile P1234` (Paket-ID, nicht Dateiname) ist ein reiner lokaler Nachweistest ohne API-Aufruf.
@@ -160,7 +160,7 @@ PDF, Status-JSON, CSV-Sicherung, Archivierung, Trackingnummer und Versanddatum i
 Exportordner prüfen und alte Dateien archivieren. Die drei Schalter ProductionEnabled, AutoProductionEnabled, CsvAutomationEnabled ausdrücklich auf true setzen und CsvAutomationNotBefore auf die aktuelle Zeit setzen. Freigabe ausschließlich für genau ein Paket je Datei, Versandart `Versicherter Versand DHL`, Deutschland. Start:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-DHL-Worker.ps1 -ConfigPath .\config.json -AutoProduction
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\JTL-Shipping-Worker.ps1 -ConfigPath .\config.json -AutoProduction
 ```
 
 Ersten automatischen Auftrag überwachen. Für Aufgabenplanung das Konto der DPAPI-Datei verwenden; keine parallelen Instanzen. PrintAgent und Druck separat prüfen. Mehrpaketsendungen nicht automatisch buchen. Andere reguläre Versandarten erst nach Einzeltest freigeben; OTTO separat gemäß OTTO-Hybrid.md konfigurieren. Die Marktplatzmeldung separat kontrollieren.

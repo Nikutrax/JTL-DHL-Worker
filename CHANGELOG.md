@@ -2,6 +2,8 @@
 
 ## v1.18.0-beta.2 (Entwurf)
 
+- Einheitlicher Programmname JTL Shipping Worker; bisheriger Skriptname bleibt als Kompatibilitätsstarter.
+
 - DHL Packstation und Postfiliale aus bestehenden JTL-CSV-Feldern.
 - Lokale Stationsprüfung und Buchungssperre bei DHL-Stationswarnungen.
 - GUI: Offline-Adressprüfung für DHL Stationen.
