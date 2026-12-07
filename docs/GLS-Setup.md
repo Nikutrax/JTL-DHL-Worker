@@ -1,6 +1,6 @@
-# GLS ShipIT – experimenteller Entwicklungsstand v1.17
+# GLS ShipIT - Entwicklungsstand v1.18
 
-Dieser Entwurf ist **kein produktiv nutzbarer Versandworker**. Das Modul arbeitet isoliert; der bestehende DHL-Worker bindet es noch nicht ein. Die Beispielkonfiguration ist ein Entwurf und wird noch nicht automatisch geladen. Es gibt keinen Buchungsaufruf und keine Produktions-URL.
+Dieser Entwurf ist **kein produktiv nutzbarer Versandworker**. Der gemeinsame Worker bindet die GLS-Sandbox-Validierung inzwischen ueber einen dedizierten Testmodus ein. Die Beispielkonfiguration ist ein Entwurf und wird noch nicht automatisch geladen. Es gibt keinen Buchungsaufruf und keine Produktions-URL.
 
 ## Voraussetzungen
 - Windows PowerShell 5.1, GLS Developer App mit Authentication API v2 und ShipIT-Farm API v1.
@@ -38,13 +38,13 @@ python .\tests\gls_mock_server.py --port 18765
 ```powershell
 powershell.exe -NoProfile -File .\tests\Test-GLS-Mock.ps1
 ```
-Der Server bindet ausschliesslich an 127.0.0.1 und leitet keine Requests weiter. Nur synthetische Zugangsdaten und Adressen verwenden. Zum Neustart und Zuruecksetzen der Testsendungen Strg+C im Serverfenster und erneut starten. PDF-Dateien tragen MOCK - NICHT VERSENDEN und enthalten keine echten Versandbarcodes. Buchungen bleiben im Arbeitsspeicher, keine echten Versandkosten. Die simulierten HTTP-Fehler, Duplikatantworten und Stornierungen bilden Testverhalten ab, keine garantierte GLS-API-Semantik. Der Verbindungsabbruch nach simulierter Buchung demonstriert ein unklares Buchungsergebnis. Er ersetzt nicht die spaeter erforderliche dauerhafte clientseitige Buchungssperre. Die Testskripte verwenden feste lokale URLs und keine JTL-Importordner. Die Integration in den echten Worker und der JTL-Rueckimport sind noch nicht implementiert.
+Der Server bindet ausschliesslich an 127.0.0.1 und leitet keine Requests weiter. Nur synthetische Zugangsdaten und Adressen verwenden. Zum Neustart und Zuruecksetzen der Testsendungen Strg+C im Serverfenster und erneut starten. PDF-Dateien tragen MOCK - NICHT VERSENDEN und enthalten keine echten Versandbarcodes. Buchungen bleiben im Arbeitsspeicher, keine echten Versandkosten. Die simulierten HTTP-Fehler, Duplikatantworten und Stornierungen bilden Testverhalten ab, keine garantierte GLS-API-Semantik. Der Verbindungsabbruch nach simulierter Buchung demonstriert ein unklares Buchungsergebnis. Er ersetzt nicht die spaeter erforderliche dauerhafte clientseitige Buchungssperre. Die Testskripte verwenden feste lokale URLs und keine JTL-Importordner. Die Buchungsintegration in den echten Worker und der GLS-JTL-Rueckimport sind noch nicht implementiert.
 
 ## Isolierter CSV-End-to-End-Prototyp
 Bei laufendem frischem Mockserver kann `powershell.exe -NoProfile -File .\tests\Test-GLS-MockCsv.ps1` ausgeführt werden. Der Test legt einen eigenen temporären JTL-GLS-MOCK-Ordner an, verarbeitet synthetische CSVs im vorhandenen JTL-Format und räumt danach auf. Das Skript Invoke-GLS-MockCsv.ps1 reserviert PaketRefs carrierübergreifend vor der simulierten Buchung, speichert PDF, ParcelNumber, TrackID und Status und erzeugt eine synthetische JTL-Tracking-CSV. Wiederanlauf nach CREATED_PENDING_CSV publiziert ausschließlich die vorhandene Sendungsnummer. Unklare Buchungsergebnisse bleiben gesperrt, auch wenn der Import verschwindet. DHL Test und Versicherter Versand DHL verwenden ausschließlich einen synthetischen lokalen Adapter; der DHL-Produktionscode wird nicht ausgeführt. Kein echter Wawi-Import, kein Druck, keine Produktionsanbindung. Zustände, Nummernwahl und Storage-Verhalten müssen vor Freigabe mit GLS, JTL und NAS geprüft werden. Der Test simuliert Wiederanlauf durch getrennte Skriptaufrufe, keinen physischen Stromausfall.
 
 ## Gemeinsame Carrier-Auswahl und Windows-Zugangsdaten (Entwicklungsstand)
-Der Worker erkennt die sechs vorhandenen DHL-Versandarten unverändert und optional konfigurierte GLS-Namen aus GlsShippingMethods (Array; Standard: GLS Paket). Namenskollisionen, unbekannte Versandarten und GLS-Dispatch werden vor Produktwahl oder Carrier-Aufruf abgelehnt. GLS bleibt bewusst hart gesperrt; die Sandbox-Validierung erfolgt weiterhin separat. Eine GLS-Buchungsfunktion ist noch nicht angebunden. Bestehende Statusdateien bleiben unverändert.
+Der Worker erkennt die sechs vorhandenen DHL-Versandarten unverändert und optional konfigurierte GLS-Namen aus GlsShippingMethods (Array; Standard: GLS Paket). Namenskollisionen, unbekannte Versandarten und GLS-Dispatch werden vor Produktwahl oder Carrier-Aufruf abgelehnt. GLS-Buchungen bleiben gesperrt. Die Sandbox-Validierung ist ausschliesslich im dedizierten Testmodus erlaubt. Eine GLS-Buchungsfunktion ist noch nicht angebunden. Bestehende Statusdateien bleiben unverändert.
 Mit GLS-Sandbox-Zugang-Einrichten.ps1 können Sandbox-Zugangsdaten getrennt von DHL verschlüsselt im lokalen Windows-Benutzerprofil gespeichert werden. Die Einrichtung erzeugt keine API-Anfrage und überschreibt keine vorhandene Datei. DPAPI ist an Benutzerkonto und Rechner gebunden; Einrichtung unter dem später vorgesehenen Konto. Zum separaten OAuth-Test:
 ```powershell
 Import-Module .\Carriers\GLS-Credentials.psm1 -Force
@@ -77,3 +77,81 @@ Tracking-CSV wird vor Veröffentlichung separat unter Import/backup gespeichert.
 6. JTL-Import einschließlich richtiger Carrier-Zuordnung, Versanddatum, Marktplatzmeldung und Druck separat abnehmen. GLS erst nach expliziter Freigabe aktivieren. Bei Problemen GLS deaktivieren, offene Buchungen abgleichen, keine automatische Rückfallbuchung über DHL.
 
 Diese Freigabeschritte sind Voraussetzungen, keine bereits erfolgte Abnahme. Die Produktionsintegration bleibt gesperrt.
+
+## GLS-Sandbox-Validierung v1.18
+
+Stand: 07.12.2026
+
+Der gemeinsame Worker unterstuetzt einen expliziten,
+isolierten GLS-Sandbox-Validierungsmodus.
+
+### Konfiguration
+
+Eine separate Sandbox-Konfiguration verwenden.
+
+    Environment: Sandbox
+    ProductionEnabled: false
+    AutoProductionEnabled: false
+    GlsSandboxValidationEnabled: true
+    GlsSandboxContactID: von GLS bestaetigte ContactID
+    GlsSandboxTemplateSet: von GLS bestaetigtes Template
+    GlsSandboxCredentialFile: gls-sandbox-credentials.json
+
+Die Validierung ist standardmaessig deaktiviert.
+NONE ist kein bestaetigtes Vertragsdruckformat.
+
+### Zugangsdaten
+
+    powershell.exe -NoProfile -File ".\GLS-Sandbox-Zugang-Einrichten.ps1"
+
+Die Zugangsdaten werden per Windows DPAPI verschluesselt.
+Die Einrichtung muss unter dem vorgesehenen Windows-Konto
+auf dem vorgesehenen Rechner erfolgen.
+
+### Dedizierter Validierungsstart
+
+    powershell.exe -NoProfile -File ".\JTL-Shipping-Worker.ps1" -ConfigPath ".\config.gls.sandbox.json" -GlsSandboxValidationOnly -ValidateOnly -SpecificFile "GLS-SANDBOX-TEST.csv"
+
+Die separate Konfigurationsdatei muss zuvor erstellt werden.
+GLS-SANDBOX-TEST.csv ist eine feste Testkennung,
+keine physische CSV-Datei.
+
+Der Worker erzeugt ausschliesslich synthetische Testdaten.
+Auch der Kompatibilitaetsstarter JTL-DHL-Worker.ps1
+unterstuetzt diesen Modus.
+
+### Sicherheitsgrenzen
+
+- Keine GLS-Buchung.
+- Keine GLS-Produktionsverarbeitung.
+- Keine automatische GLS-Verarbeitung.
+- Keine echten Kunden-CSV-Dateien.
+- Keine DHL-Laufzeitverzeichnisse.
+- Keine DHL-Sperrdateien oder Laufzeitprotokolle.
+- Keine automatische Carrier-Ersatzbuchung.
+- DHL-Stationsadressen werden durch GLS abgelehnt.
+
+Bei HTTP 401 sofort stoppen und GLS kontaktieren.
+
+### Lokale technische Abnahme
+
+| Pruefung | Ergebnis |
+| --- | --- |
+| PowerShell-Syntax | 69/69 |
+| Funktionale Testgruppen | 19/19 |
+| GLS-Sicherheitstests | 16/16 |
+| Simulierte API-Antworten | 8/8 |
+| Start- und Isolationstests | 22/22 |
+| GLS-Stationsadressenschutz | 8/8 |
+| End-to-End-Simulation | 4/4 |
+| Mock-Regression | 4/4 |
+| CSV-Stabilitaet | 3/3 |
+| GUI und Installation | 4/4 |
+
+Die Testgruppen ueberschneiden sich teilweise.
+
+Siehe [Abnahmeprotokoll](../ACCEPTANCE-v1.18-GLS-Validation.md).
+
+Die reale GLS-API-Abnahme bleibt offen.
+Die lokale Simulation ersetzt keine GLS-Freigabe.
+Die GLS-Versandbuchung bleibt gesperrt.
