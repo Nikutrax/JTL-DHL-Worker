@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-DHL-Worker.ps1'
+$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-Shipping-Worker.ps1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($worker,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw 'Worker syntax error' }

@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-DHL-Worker.ps1'
+$worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-Shipping-Worker.ps1'
 $root = Join-Path ([IO.Path]::GetTempPath()) ('JtlCsvTest-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $root | Out-Null
 try {
@@ -43,6 +43,15 @@ try {
     Set-Content -LiteralPath (Join-Path $returnDir 'TEST_P1007_Retoure.pdf') -Value 'dummy'
     Invoke-TestMode 'return-label' '-CheckDuplicateOnly -SpecificFile P1007' 'Vorhandenes Retourenlabel' $false
     Invoke-TestMode 'disabled-automation' '-AutoProduction' 'CSV-Automatik gesperrt' $false
+    # Exercise the actual compatibility entry point in a separate process.
+    $canonicalWorker = $worker
+    try {
+        $worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'JTL-DHL-Worker.ps1'
+        Invoke-TestMode 'legacy-empty' '-CheckDuplicateOnly -SpecificFile P1091' 'KEIN LOKALER BUCHUNGSNACHWEIS' $true
+        Invoke-TestMode 'legacy-reserved' '-CheckDuplicateOnly -SpecificFile P1002' 'BUCHUNG GESPERRT' $true
+        Invoke-TestMode 'legacy-label' '-CheckDuplicateOnly -SpecificFile P1004' 'Vorhandenes Label' $false
+        Invoke-TestMode 'legacy-disabled-automation' '-AutoProduction' 'CSV-Automatik gesperrt' $false
+    } finally { $worker = $canonicalWorker }
     Write-Host 'CSV guard tests completed; no DHL calls made.'
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force

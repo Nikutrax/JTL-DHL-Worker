@@ -1,4 +1,4 @@
-# JTL Shipping Worker v1.18 Beta – Einrichtung und Test
+# JTL Shipping Worker v1.18.0-beta.2 – Einrichtung und Test
 
 Entwicklungszweig, keine Produktionsfreigabe. Stabiles Release bleibt unverändert.
 

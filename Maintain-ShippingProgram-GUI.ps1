@@ -3,7 +3,7 @@ param([switch]$SmokeTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 [xml]$x=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker | v1.18 Beta - Wartung" Width="760" Height="580" MinWidth="580" MinHeight="480" WindowStartupLocation="CenterScreen" Background="#F3F6FA" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker | v1.18.0-beta.2 - Wartung" Width="760" Height="580" MinWidth="580" MinHeight="480" WindowStartupLocation="CenterScreen" Background="#F3F6FA" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources><Style TargetType="Button"><Setter Property="Background" Value="#215B97"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/></Style></Window.Resources><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <Border Background="#172D47" CornerRadius="6" Padding="12"><TextBlock Text="JTL SHIPPING WORKER | Wartung" FontSize="23" FontWeight="Bold" Foreground="White"/></Border>
 <TextBlock Text="Vorhandener Programmordner" Margin="0,12,0,4"/><DockPanel><Button x:Name="BrowseOld" Content="Ordner wählen" DockPanel.Dock="Right" Padding="8,4"/><TextBox x:Name="Old"/></DockPanel>

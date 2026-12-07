@@ -3,7 +3,7 @@ param([switch]$SmokeTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 [xml]$xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker v1.18 Beta - Einrichtung" Width="820" Height="760" MinWidth="580" MinHeight="480" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F3F6FA" Foreground="#17263D">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker v1.18.0-beta.2 - Einrichtung" Width="820" Height="760" MinWidth="580" MinHeight="480" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F3F6FA" Foreground="#17263D">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Background" Value="#215B97"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="12,7"/><Setter Property="BorderThickness" Value="0"/></Style>
 <Style TargetType="TextBox"><Setter Property="Padding" Value="6,4"/><Setter Property="BorderBrush" Value="#D6DEE8"/></Style>
@@ -11,7 +11,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 </Window.Resources>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24">
 <Border Background="#172D47" CornerRadius="6" Padding="14"><TextBlock Text="JTL SHIPPING WORKER | Einrichtung" Foreground="White" FontSize="24" FontWeight="Bold"/></Border>
-<TextBlock Text="Community Edition | v1.18 Beta" Margin="0,4,0,20"/>
+<TextBlock Text="Community Edition | v1.18.0-beta.2" Margin="0,4,0,20"/>
 <TextBlock Text="Installationsart" FontWeight="SemiBold"/>
 <ComboBox x:Name="Role" SelectedIndex="2" Margin="0,4,0,12"><ComboBoxItem Content="Einzelplatz"/><ComboBoxItem Content="Server"/><ComboBoxItem Content="Client"/></ComboBox>
 <TextBlock x:Name="RoleInfo" TextWrapping="Wrap" Margin="0,0,0,12"/>

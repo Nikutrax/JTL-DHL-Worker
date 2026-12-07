@@ -11,7 +11,7 @@ Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 [xml]$xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18 Beta" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18.0-beta.2" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
 <SolidColorBrush x:Key="Canvas" Color="#F3F6FA"/><SolidColorBrush x:Key="Surface" Color="#FFFFFF"/><SolidColorBrush x:Key="Ink" Color="#17263D"/><SolidColorBrush x:Key="Muted" Color="#526579"/><SolidColorBrush x:Key="Line" Color="#D6DEE8"/><SolidColorBrush x:Key="Accent" Color="#215B97"/>
 <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
@@ -30,7 +30,7 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <Window.Icon><DrawingImage><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="#172B44" Geometry="M 0,0 L 32,0 32,32 0,32 Z"/><GeometryDrawing Brush="#FFFFFF" Geometry="M 5,10 L 16,5 27,10 27,23 16,28 5,23 Z"/><GeometryDrawing Brush="#215B97" Geometry="M 7,12 L 15,16 15,25 7,21 Z M 17,16 L 25,12 25,21 17,25 Z"/></DrawingGroup></DrawingImage.Drawing></DrawingImage></Window.Icon><DockPanel Margin="18">
 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
 <CheckBox x:Name="DarkMode" Content="Dark Mode" HorizontalAlignment="Right"/><TextBlock Text="JTL SHIPPING WORKER" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource Ink}"/>
-<TextBlock x:Name="HeaderStatus" Text="Community Edition | v1.18 Beta | Konfiguration: nicht geladen" Foreground="{DynamicResource Muted}"/>
+<TextBlock x:Name="HeaderStatus" Text="Community Edition | v1.18.0-beta.2 | Konfiguration: nicht geladen" Foreground="{DynamicResource Muted}"/>
 </StackPanel>
 <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
 <TabControl x:Name="MainTabs" TabStripPlacement="Left">
@@ -496,7 +496,7 @@ function Update-HeaderStatus {
         'Sandbox' {$label='Testbetrieb (Sandbox)';$color=if($dark){'#FACC15'}else{'#8A6100'}}
         'Production' {$label='Produktivkonfiguration';$color=if($dark){'#86EFAC'}else{'#166534'}}
     }
-    $ui.HeaderStatus.Text="Community Edition | v1.18 Beta | $label"
+    $ui.HeaderStatus.Text="Community Edition | v1.18.0-beta.2 | $label"
     $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
 }
 function Refresh-Summary {
@@ -904,7 +904,7 @@ if(-not $SmokeTest){$serverTimer.Start()}
 
 $ui.OpenScheduler.Add_Click({Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\taskschd.msc')})
 $ui.CheckRelease.Add_Click({
-    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI: v1.18 Beta. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
+    try{$r=Get-GuiReleaseInfo;$ui.ReleaseInfo.Text="Stabiles GitHub-Release: $($r.Version). GUI: v1.18.0-beta.2. Keine automatische Installation."}catch{$ui.ReleaseInfo.Text='Release-Abfrage fehlgeschlagen.'}
 })
 $ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
 $ui.SaveCredential.Add_Click({
