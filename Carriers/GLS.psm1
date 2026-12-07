@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 # Experimental sandbox-only adapter. No booking or production endpoint in this module.
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -13,6 +13,12 @@ function New-GlsShipmentRequest {
     $person = ("$($Row.Vorname) $($Row.Nachname)").Trim()
     $company = ([string]$Row.Firma).Trim()
     $name = if ($company) { $company } else { $person }
+    # DHL-Stationsadressen nicht ueber GLS versenden.
+    $stationStreet = ([string]$Row.Strasse).Trim()
+    if ($stationStreet -match '^(?:DHL\s+)?(?:Packstation|Postfiliale|Paketshop)(?:\s|$)') {
+        throw 'GLS_DHL_STATION_NOT_SUPPORTED: DHL-Packstationen, Postfilialen und DHL-Paketshops sind fuer GLS nicht zugelassen.'
+    }
+
     $address = [ordered]@{ Name1=$name; CountryCode='DE'; City=([string]$Row.Ort).Trim(); Street=([string]$Row.Strasse).Trim(); StreetNumber=([string]$Row.Hausnummer).Trim(); Zipcode=([string]$Row.PLZ).Trim() }
     foreach ($key in @('Name1','City','Street','StreetNumber','Zipcode')) {
         if ([string]::IsNullOrWhiteSpace($address[$key])) { throw "GLS Adressfeld fehlt: $key" }
