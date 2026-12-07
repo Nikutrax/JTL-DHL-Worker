@@ -1,16 +1,26 @@
-# JTL DHL Worker – Community
+# JTL Shipping Worker – Community
 
-**Aktuelle stabile Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
+**Aktuelle stabile Version: [v1.16.1](https://github.com/Nikutrax/JTL-Shipping-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
 
-## Neu: JTL Shipping Worker v1.18 Beta – Community Edition
+## Neu: JTL Shipping Worker v1.18.0-beta.2 – Community Edition
+
+**Seit 07.12.2026 öffentlich verfügbar (Pre-release).** Packstation und Postfiliale, automatische Postnummernverarbeitung, Stationswarnungssperre, Offline-Adressprüfung in der GUI, neuer Hauptworker mit Kompatibilitätsstarter und vorbereitete GLS-Anbindung.
+
+- **[v1.18.0-beta.2 – Release und Download](https://github.com/Nikutrax/JTL-Shipping-Worker/releases/tag/v1.18.0-beta.2)**
+- [ZIP herunterladen](https://github.com/Nikutrax/JTL-Shipping-Worker/archive/refs/tags/v1.18.0-beta.2.zip)
+- [Installationsanleitung](https://github.com/Nikutrax/JTL-Shipping-Worker/blob/v1.18.0-beta.2/GUI/INSTALLATION-DE.md) · [Abnahmeprotokoll](https://github.com/Nikutrax/JTL-Shipping-Worker/blob/v1.18.0-beta.2/docs/ACCEPTANCE-v1.18.0-beta.2-DE.md)
+
+Windows-Client-Abnahme: 62 PowerShell-Dateien syntaktisch fehlerfrei, Installation, GUI und Offline-Regressionen bestanden. Nach Korrektur des Stations-Namensfelds: alle fünf CI-Testgruppen und vier DHL-Sandbox-Testfälle erfolgreich. Keine allgemeine Produktionsfreigabe. GLS-Buchungen gesperrt; öffentliche OTTO-End-to-End-Abnahme offen. Stabile Installationen nicht überschreiben.
+
+## Frühere Vorabversion v1.18.0-beta.1
 
 **Seit 03.12.2026 öffentlich verfügbar:** grafische Windows-Oberfläche mit Light/Dark Mode, Installations- und Wartungsassistent für Einzelplatz, Server und Client, produktbezogenen Druckerprofilen, NAS-Druckwarteschlange und buchungsfreier Server-Diagnose.
 
-- **[v1.18.0-beta.1 – Release und Download](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.18.0-beta.1)**
-- [ZIP herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/archive/refs/tags/v1.18.0-beta.1.zip)
-- [Installationsanleitung](https://github.com/Nikutrax/JTL-DHL-Worker/blob/v1.18.0-beta.1/GUI/INSTALLATION-DE.md) · [Testprotokoll](https://github.com/Nikutrax/JTL-DHL-Worker/blob/v1.18.0-beta.1/GUI/PRINT-TEST-STATUS.md)
+- **[v1.18.0-beta.1 – Release und Download](https://github.com/Nikutrax/JTL-Shipping-Worker/releases/tag/v1.18.0-beta.1)**
+- [ZIP herunterladen](https://github.com/Nikutrax/JTL-Shipping-Worker/archive/refs/tags/v1.18.0-beta.1.zip)
+- [Installationsanleitung](https://github.com/Nikutrax/JTL-Shipping-Worker/blob/v1.18.0-beta.1/GUI/INSTALLATION-DE.md) · [Testprotokoll](https://github.com/Nikutrax/JTL-Shipping-Worker/blob/v1.18.0-beta.1/GUI/PRINT-TEST-STATUS.md)
 
 ZIP vollständig entpacken und `Start-Setup.vbs` starten. Alle 33 PowerShell-Dateien des abschließenden Programmstands wurden syntaktisch fehlerfrei geprüft. Client- und Server-Einrichtung in früheren Beta-Ständen erprobt, Einzelplatz-Praxistest ausgelassen. GLS bleibt gesperrt. Keine allgemeine Produktionsfreigabe. Bestehende produktive Installationen nicht überschreiben.
 
@@ -27,10 +37,10 @@ ZIP vollständig entpacken und `Start-Setup.vbs` starten. Alle 33 PowerShell-Dat
 
 ## Community und Downloads
 
-- [Aktuelles Release herunterladen](https://github.com/Nikutrax/JTL-DHL-Worker/releases/latest)
-- [GitHub Discussions – Fragen, Ideen und Erfahrungen](https://github.com/Nikutrax/JTL-DHL-Worker/discussions)
-- [Willkommen in der Community](https://github.com/Nikutrax/JTL-DHL-Worker/discussions/18)
-- [Issues – konkrete Fehler und Entwicklungsaufgaben](https://github.com/Nikutrax/JTL-DHL-Worker/issues)
+- [Aktuelles Release herunterladen](https://github.com/Nikutrax/JTL-Shipping-Worker/releases/latest)
+- [GitHub Discussions – Fragen, Ideen und Erfahrungen](https://github.com/Nikutrax/JTL-Shipping-Worker/discussions)
+- [Willkommen in der Community](https://github.com/Nikutrax/JTL-Shipping-Worker/discussions/18)
+- [Issues – konkrete Fehler und Entwicklungsaufgaben](https://github.com/Nikutrax/JTL-Shipping-Worker/issues)
 
 ## Was ist neu?
 
@@ -65,11 +75,11 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 
 | Thema | Status |
 |---|---|
-| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
-| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | Öffentliche v1.18 Beta verfügbar; weitere Abnahme offen |
-| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | Grafischer Skript-Installer als Beta verfügbar; Setup.exe und vollständige Migration offen |
-| [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |
-| [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-DHL-Worker/issues/2) | Weitere Praxistests gesucht |
+| [GLS-Integration #10](https://github.com/Nikutrax/JTL-Shipping-Worker/issues/10) | Adapter und Offline-Tests vorhanden; echte API-Abnahme offen, Buchungen gesperrt |
+| [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-Shipping-Worker/issues/7) | v1.18.0-beta.2 veröffentlicht; Windows-GUI-Abnahme bestanden |
+| [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-Shipping-Worker/issues/6) | Grafischer Skript-Installer als Beta verfügbar; Setup.exe und vollständige Migration offen |
+| [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-Shipping-Worker/issues/5) | Fortlaufende Verbesserung |
+| [JTL-Kompatibilität #2](https://github.com/Nikutrax/JTL-Shipping-Worker/issues/2) | Weitere Praxistests gesucht |
 | DPD und weitere Carrier | Perspektivisch, abhängig von Schnittstellen und Testzugängen |
 
 Die Reihenfolge ist eine Orientierung, keine verbindliche Release-Zusage. Beiträge und Tests verschiedener Wawi-Versionen sind willkommen. Die lokale Warenpost-Pilotinstallation war erfolgreich; die öffentliche konfigurierbare Variante sowie Kleinpaket und Paket EU benötigen weitere praktische Tests. OTTO bleibt experimentell.
