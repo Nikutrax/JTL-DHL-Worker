@@ -19,3 +19,9 @@ jobs:
       - name: Test DHL station address mapping without API
         shell: powershell
         run: .\tests\Test-DhlStationAddresses.ps1
+      - name: Test extended DHL station address mapping
+        shell: powershell
+        run: .\tests\Test-DhlStationAddressesExtended.ps1
+      - name: Test GLS rejection of DHL station addresses
+        shell: powershell
+        run: .\tests\Test-GLS-StationGuard.ps1
