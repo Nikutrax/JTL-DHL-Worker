@@ -8,7 +8,7 @@ permissions:
 jobs:
   guards:
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,3 +25,15 @@ jobs:
       - name: Test GLS rejection of DHL station addresses
         shell: powershell
         run: .\tests\Test-GLS-StationGuard.ps1
+      - name: Test GLS sandbox validation safety guards
+        shell: powershell
+        run: .\tests\Test-GLS-ValidationGuards.ps1
+      - name: Test GLS worker validation with simulated API
+        shell: powershell
+        run: .\tests\Test-GLS-WorkerValidation.ps1
+      - name: Test GLS startup and directory isolation
+        shell: powershell
+        run: .\tests\Test-GLS-WorkerStartup.ps1
+      - name: Test GLS end-to-end with simulated HTTP
+        shell: powershell
+        run: .\tests\Test-GLS-WorkerEndToEnd.ps1
