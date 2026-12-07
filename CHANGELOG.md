@@ -1,6 +1,6 @@
 # Änderungsverlauf
 
-## v1.18.0-beta.2 (Entwurf)
+## v1.18.0-beta.2 (Release-Kandidat, noch unveröffentlicht)
 
 - Einheitlicher Programmname JTL Shipping Worker; bisheriger Skriptname bleibt als Kompatibilitätsstarter.
 
@@ -8,7 +8,7 @@
 - Lokale Stationsprüfung und Buchungssperre bei DHL-Stationswarnungen.
 - GUI: Offline-Adressprüfung für DHL Stationen.
 - Offline-Regressionstest und separate Release-Dokumentation.
-- Öffentlicher Entwicklungsstand: Windows-/Sandbox-Abnahme noch ausstehend.
+- Öffentlicher Entwicklungsstand: Windows-Client-Abnahme am 07.12.2026 bestanden; DHL-Sandbox-Abnahme noch ausstehend. Siehe docs/ACCEPTANCE-v1.18.0-beta.2-DE.md.
 
 
 ## v1.17 – unveröffentlicht, experimentell

@@ -1,6 +1,6 @@
 # JTL Shipping Worker – Community
 
-**Aktuelle Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
+**Aktuelle stabile Version: [v1.16.1](https://github.com/Nikutrax/JTL-DHL-Worker/releases/tag/v1.16.1) – veröffentlicht am 30.11.2026**
 
 Kostenlose Open-Source-Versandanbindung zwischen JTL-Wawi und DHL Paket API Shipping V2 (Windows PowerShell 5.1). Kein offizielles Produkt von JTL oder DHL.
 
@@ -20,6 +20,12 @@ Die private Pilotversion v1.12e wurde am 27.11.2026 mit JTL-Wawi 2.1.2 im DHL-In
 **Amazon-Praxistest (27.11.2026):** Für die private SQL-freie Pilotversion v1.12e unter JTL-Wawi 2.1.2 wurde die erfolgreiche Amazon-Versandbestätigung vom Betreiber gemeldet. Die Marktplatzmeldung erfolgt über JTL, nicht durch einen direkten Amazon-Aufruf des Workers. Dies ist kein separater Praxistest der öffentlichen v1.15-beta.1.
 
 **Versionshinweis (27.11.2026):** In der privaten Pilotinstallation v1.12e mit JTL-Wawi 2.1.2 funktionierten der automatische Versanddatenimport und die Amazon-Versandbestätigung. Bei der anschließenden Prozessprüfung auf Server und Arbeitsplatz waren JTL-Worker bzw. JTL-SharpWawi aktiv, jedoch keine eigenständigen Packtisch+- oder WMS-Prozesse erkennbar. Ein Anwender berichtet für Wawi 1.11 mit seiner eigenen Versandlösung, dass Packtisch+ oder WMS dauerhaft laufen muss. Eine generelle Änderung in Wawi 2.x ist damit nicht nachgewiesen. Welche Komponente den Import ausführt und ob die Wawi geöffnet bleiben muss, ist noch zu testen. Für jede Installation den automatischen Rückimport vor Produktivfreigabe prüfen; gegebenenfalls Packtisch+ oder WMS mit eingerichtetem Versanddatenaustausch betreiben.
+
+## v1.18.0-beta.2 – JTL Shipping Worker (Release-Kandidat)
+
+[Geprüftes Entwicklungspaket (ZIP)](https://github.com/Nikutrax/JTL-DHL-Worker/archive/fffb4470292005eef0c1813ddad89146fc482931.zip) | [Release Notes](RELEASE-v1.18.0-beta.2.md) | [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md).
+
+Neu: Packstation/Postfiliale, lokale Stationsprüfung in der GUI, gemeinsamer Carrier-Unterbau für DHL und vorbereitete GLS-Anbindung, einheitlicher Worker-Name mit Kompatibilitätsstarter. Windows-Client-Abnahme am 07.12.2026 erfolgreich (62 PowerShell-Dateien ohne Syntaxfehler, Offline-Regressionen, Installation und WPF-Themenwechsel). Öffentliche DHL-Sandbox-Abnahme und reale GLS-API-Abnahme stehen noch aus; GLS-Buchungen gesperrt. Kein veröffentlichtes beta.2-Release und keine allgemeine Produktionsfreigabe.
 
 ## v1.18.0-beta.1 – grafische Community Edition (Vorabversion)
 
@@ -50,7 +56,7 @@ Die Beispielkonfiguration erlaubt keine Production-Buchungen und keine Automatik
 
 | Thema | Status |
 |---|---|
-| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Geplant, technische Anbindung in Klärung |
+| [GLS-Integration #10](https://github.com/Nikutrax/JTL-DHL-Worker/issues/10) | Adapter und Offline-Mocktests vorhanden; echte API-Abnahme offen, Buchungen gesperrt |
 | [Grafische Konfigurationsoberfläche #7](https://github.com/Nikutrax/JTL-DHL-Worker/issues/7) | In v1.18.0-beta.2 implementiert |
 | [Windows-Installationspaket #6](https://github.com/Nikutrax/JTL-DHL-Worker/issues/6) | In v1.18.0-beta.2 implementiert; parallele Installation und Wartung |
 | [Fehlerbehandlung #5](https://github.com/Nikutrax/JTL-DHL-Worker/issues/5) | Fortlaufende Verbesserung |

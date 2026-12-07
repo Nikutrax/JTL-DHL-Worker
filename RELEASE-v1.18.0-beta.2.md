@@ -1,4 +1,4 @@
-# JTL Shipping Worker v1.18.0-beta.2 – Release-Entwurf
+# JTL Shipping Worker v1.18.0-beta.2 – Release-Kandidat
 
 ## DHL Packstation und Postfiliale
 
@@ -26,7 +26,7 @@ Vor- und Nachname des registrierten Empfängers sind erforderlich. Die Beispiele
 
 Die zugrunde liegende private Hybrid-Implementierung wurde am 07.12.2026 mit einer echten Packstation-Sendung einschließlich Label und JTL-Trackingimport erfolgreich erprobt. Postfiliale, Standardadresse und Warnungssperre wurden in deren Sandbox geprüft. Keine echten Kundendaten oder Labels werden veröffentlicht.
 
-Der öffentliche Port auf den Multicarrier-Entwicklungszweig ist separat zu testen. Offline-Test: `powershell.exe -NoProfile -File tests/Test-DhlStationAddresses.ps1`. Zusätzlich Windows-Syntaxprüfung, GUI-Start in Light/Dark Mode, isolierte DHL-Sandbox und bestehende Carrier-/OTTO-Regressionstests durchführen. GLS bleibt gesperrt. Kein allgemeiner Produktionsnachweis für diesen öffentlichen Stand.
+Der öffentliche Port wurde am 07.12.2026 auf einem Windows-Client offline geprüft: 62 PowerShell-Dateien ohne Syntaxfehler, sieben Stationsadressfälle, Buchungs-/Reservierungsschutz und Kompatibilitätsstarter, Versandartenfreigaben, WPF- und Installationstest sowie DHL-/GLS-Adapter- und Carrier-Mocktests bestanden. Siehe [Abnahmeprotokoll](docs/ACCEPTANCE-v1.18.0-beta.2-DE.md). Die isolierte DHL-Sandbox-Abnahme dieses öffentlichen Stands sowie OTTO-End-to-End- und reale GLS-API-Tests stehen aus. GLS bleibt gesperrt. Kein allgemeiner Produktionsnachweis für diesen öffentlichen Stand.
 
 ## Installation und Freigabe
 
