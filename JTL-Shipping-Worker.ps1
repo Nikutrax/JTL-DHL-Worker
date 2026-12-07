@@ -523,7 +523,7 @@ function Build-Consignee {
         $zip = ([string]$Row.PLZ).Trim()
         $city = Clean-OptionalText ([string]$Row.Ort) 40
         if ((Convert-CountryToAlpha3 ([string]$Row.LandISO)) -ne 'DEU' -or $zip -notmatch '^\d{5}$' -or -not $city) { throw 'DHL Station: deutsche PLZ und Ort erforderlich.' }
-        $station = [ordered]@{name1=$person;postNumber=$post;postalCode=$zip;city=$city;country='DEU'}
+        $station = [ordered]@{name=$person;postNumber=$post;postalCode=$zip;city=$city;country='DEU'}
         if ($kind -eq 'Packstation') { $station['lockerID'] = [int]$number } else { $station['retailID'] = [int]$number }
         return $station
     }

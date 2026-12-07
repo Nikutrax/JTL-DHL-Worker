@@ -5,6 +5,7 @@
 - Einheitlicher Programmname JTL Shipping Worker; bisheriger Skriptname bleibt als Kompatibilitätsstarter.
 
 - DHL Packstation und Postfiliale aus bestehenden JTL-CSV-Feldern.
+- Sandbox-Befund: Stations-Namensfeld von `name1` auf `name` korrigiert; Offline-Regression erweitert. Erneute API-Abnahme offen.
 - Lokale Stationsprüfung und Buchungssperre bei DHL-Stationswarnungen.
 - GUI: Offline-Adressprüfung für DHL Stationen.
 - Offline-Regressionstest und separate Release-Dokumentation.

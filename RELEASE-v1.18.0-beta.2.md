@@ -35,3 +35,7 @@ Entwicklungsstand, noch kein veröffentlichtes Release. Stabile Installation nic
 ## Programmname
 
 `JTL-Shipping-Worker.ps1` ist der neue Einstieg. `JTL-DHL-Worker.ps1` bleibt als Kompatibilitätsstarter im Paket. Beide Dateien gemeinsam bereitstellen; bestehende Produktionsaufgaben nicht automatisch ändern.
+
+## Sandbox-Befund 07.12.2026
+
+Der öffentliche Stand `fffb447` erhielt HTTP 400 (`consignee.name` erforderlich). Ursache: Stationsobjekt übermittelte `name1` statt `name`. Korrektur und erweiterte Offline-Tests eingearbeitet; erneute Sandbox-Abnahme ausstehend. Keine Sendung gebucht. Normale Straßenadressen behalten `name1`.
