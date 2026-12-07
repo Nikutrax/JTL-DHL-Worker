@@ -18,8 +18,8 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <Style TargetType="Button"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,7"/><Setter Property="MinHeight" Value="32"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="White"/></Style></ContentPresenter.Resources></ContentPresenter></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value=".45"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FBBF24"/><Setter TargetName="ButtonBorder" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/><Setter Property="MinHeight" Value="30"/></Style>
 <Style TargetType="PasswordBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="7,5"/></Style>
-<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Padding" Value="8,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Canvas}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="ComboBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="MinHeight" Value="32"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Foreground="{TemplateBinding Foreground}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton><ContentPresenter Margin="9,5,28,5" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Padding" Value="8,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter ContentSource="Content"/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Canvas}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="MinHeight" Value="32"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Foreground="{TemplateBinding Foreground}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton><ContentPresenter Margin="9,5,28,5" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/><Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
 <Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Surface}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="GridLinesVisibility" Value="Horizontal"/></Style>
 <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="8,6"/></Style>
@@ -65,7 +65,7 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
 <TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten fuer GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline pruefen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></TabItem>
+<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten für GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline prüfen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></TabItem>
 <TabItem Header="DHL Stationen"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Packstation und Postfiliale" FontSize="23" FontWeight="SemiBold"/>
 <TextBlock Text="Offline-Adressprüfung. Keine Buchung, keine API-Abfrage, keine Speicherung. Die tatsächliche Stationszuordnung prüft DHL beim Versand." TextWrapping="Wrap" Margin="0,8"/>
@@ -109,7 +109,7 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
 </DockPanel></TabItem>
 <TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
-<TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
+<TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock x:Name="CredUserLabel" Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock x:Name="CredPasswordLabel" Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
 <TabItem Header="System"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="15">
 <TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/>
 <WrapPanel Margin="0,8"><Button x:Name="ReadTasks" Content="Status aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="ServerAutoRefresh" Content="Alle 10 Sekunden aktualisieren" VerticalAlignment="Center" IsChecked="True"/></WrapPanel>
@@ -251,7 +251,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $label=[Windows.Controls.TextBlock]::new();$label.Text=$product;$label.FontWeight=[Windows.FontWeights]::SemiBold
     $mode=[Windows.Controls.ComboBox]::new();$mode.HorizontalAlignment='Stretch';$mode.Margin=[Windows.Thickness]::new(0,4,0,0);$mode.ItemsSource=@('Nur PDF speichern','PDF speichern und automatisch drucken','PDF speichern und manuell drucken');$mode.SelectedIndex=0
     $details=[Windows.Controls.StackPanel]::new();$details.Margin=[Windows.Thickness]::new(0,7,0,0);$details.Visibility='Collapsed'
-    $printerLabel=[Windows.Controls.TextBlock]::new();$printerLabel.Text='Drucker'
+    $printerLabel=[Windows.Controls.TextBlock]::new();$printerLabel.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Ink');$printerLabel.Margin=[Windows.Thickness]::new(0,6,0,3);$printerLabel.Text='Drucker'
     $printer=[Windows.Controls.ComboBox]::new();$printer.HorizontalAlignment='Stretch';$printer.Margin=[Windows.Thickness]::new(0,3,0,3);$printer.ItemsSource=$printers;$printer.SelectedIndex=-1
     $fullName=[Windows.Controls.TextBlock]::new();$fullName.TextWrapping='Wrap';$fullName.FontSize=12;$fullName.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Muted');$fullName.Text='Bitte Drucker auswählen.'
     $printer.Tag=$fullName
@@ -299,9 +299,9 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
     $mode.Tag=$details
     $mode.Add_SelectionChanged({param($sender,$eventArgs) $sender.Tag.Visibility=if($sender.SelectedIndex -gt 0){'Visible'}else{'Collapsed'}})
     foreach($control in @($format,$test)){[void]$line.Children.Add($control)}
-    $paperLabel=[Windows.Controls.TextBlock]::new();$paperLabel.Text='Papierformat'
-    $sourceLabel=[Windows.Controls.TextBlock]::new();$sourceLabel.Text='Papierzufuhr'
-    $scaleLabel=[Windows.Controls.TextBlock]::new();$scaleLabel.Text='Skalierung'
+    $paperLabel=[Windows.Controls.TextBlock]::new();$paperLabel.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Ink');$paperLabel.Margin=[Windows.Thickness]::new(0,6,0,3);$paperLabel.Text='Papierformat'
+    $sourceLabel=[Windows.Controls.TextBlock]::new();$sourceLabel.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Ink');$sourceLabel.Margin=[Windows.Thickness]::new(0,6,0,3);$sourceLabel.Text='Papierzufuhr'
+    $scaleLabel=[Windows.Controls.TextBlock]::new();$scaleLabel.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty,'Ink');$scaleLabel.Margin=[Windows.Thickness]::new(0,6,0,3);$scaleLabel.Text='Skalierung'
     foreach($control in @($printerLabel,$printer,$fullName,$paperLabel,$line,$sourceLabel,$source,$scaleLabel,$scale)){[void]$details.Children.Add($control)}
     foreach($control in @($label,$mode,$details)){[void]$body.Children.Add($control)}
     $printRows[$product]=@{Printer=$printer;Format=$format;Mode=$mode;Test=$test;Details=$details;Source=$source;Scale=$scale}
@@ -564,7 +564,7 @@ $ui.StationCheck.Add_Click({
     if ($zip -notmatch '^\d{5}$' -or -not $city) { $ui.StationResult.Text='Deutsche PLZ und Ort erforderlich.'; return }
     $ui.StationResult.Text="Adressformat plausibel. JTL: Strasse=$kind; Hausnummer=$number; Adresszusatz=$post; PLZ=$zip; Ort=$city; Land=DE. Keine DHL-Bestaetigung."
 })
-$ui.CheckGlsMethods.Add_Click({try{$m=Get-GuiGlsMethods;$ui.Message.Text="GLS: $($m.Count) Versandarten offline geprueft. Buchungen gesperrt."}catch{$ui.Message.Text='Ungueltige oder kollidierende GLS-Versandart.'}})
+$ui.CheckGlsMethods.Add_Click({try{$m=Get-GuiGlsMethods;$ui.Message.Text="GLS: $($m.Count) $(if($m.Count -eq 1){'Versandart'}else{'Versandarten'}) offline geprüft. Buchungen gesperrt."}catch{$ui.Message.Text='Ungültige oder kollidierende GLS-Versandart.'}})
 $ui.Save.Add_Click({
     try {
         $candidate=$script:config|ConvertTo-Json -Depth 50|ConvertFrom-Json
@@ -916,6 +916,55 @@ $ui.SaveCredential.Add_Click({
     }catch{$ui.Message.Text='Zugangsdaten konnten nicht gespeichert werden. Bestehende Dateien werden nicht ersetzt.'}
     finally{foreach($key in @('CredId','CredSecret','CredUser','CredPassword')){$ui[$key].Clear()}}
 })
+function Update-CredentialFields {
+    $isDhl = $ui.CredentialCarrier.SelectedIndex -eq 0
+
+    $visibility = if ($isDhl) {
+        'Visible'
+    } else {
+        'Collapsed'
+    }
+
+    $ui.CredUser.Visibility = $visibility
+    $ui.CredPassword.Visibility = $visibility
+
+    $window.FindName('CredUserLabel').Visibility = $visibility
+    $window.FindName('CredPasswordLabel').Visibility = $visibility
+
+    $valid = (
+        $ui.CredId.SecurePassword.Length -gt 0 -and
+        $ui.CredSecret.SecurePassword.Length -gt 0
+    )
+
+    if ($isDhl) {
+        $valid = $valid -and (
+            $ui.CredUser.SecurePassword.Length -gt 0 -and
+            $ui.CredPassword.SecurePassword.Length -gt 0
+        )
+    }
+
+    $ui.SaveCredential.IsEnabled = $valid
+}
+
+$ui.CredentialCarrier.Add_SelectionChanged({
+    foreach ($key in @(
+        'CredId','CredSecret','CredUser','CredPassword'
+    )) {
+        $ui[$key].Clear()
+    }
+    Update-CredentialFields
+})
+
+foreach ($key in @(
+    'CredId','CredSecret','CredUser','CredPassword'
+)) {
+    $ui[$key].Add_PasswordChanged({
+        Update-CredentialFields
+    })
+}
+
+Update-CredentialFields
+
 function Set-GuiTheme([bool]$Dark){
     $colors=if($Dark){@{Canvas='#182536';Surface='#223248';Ink='#F1F5F9';Muted='#B6C5D8';Line='#42536A';Accent='#356DA5'}}else{@{Canvas='#F3F6FA';Surface='#FFFFFF';Ink='#17263D';Muted='#526579';Line='#D6DEE8';Accent='#215B97'}}
     $converter=[Windows.Media.BrushConverter]::new()
