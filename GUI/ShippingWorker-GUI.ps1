@@ -66,6 +66,18 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten fuer GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline pruefen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></TabItem>
+<TabItem Header="DHL Stationen"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TextBlock Text="Packstation und Postfiliale" FontSize="23" FontWeight="SemiBold"/>
+<TextBlock Text="Offline-Adressprüfung. Keine Buchung, keine API-Abfrage, keine Speicherung. Die tatsächliche Stationszuordnung prüft DHL beim Versand." TextWrapping="Wrap" Margin="0,8"/>
+<TextBlock Text="Stationstyp"/><ComboBox x:Name="StationType" SelectedIndex="0" Margin="0,4,0,10"><ComboBoxItem Content="Packstation"/><ComboBoxItem Content="Postfiliale"/></ComboBox>
+<TextBlock Text="Stationsnummer (JTL: Hausnummer)"/><TextBox x:Name="StationNumber" Margin="0,4,0,10"/>
+<TextBlock Text="Postnummer (JTL: Adresszusatz)"/><TextBox x:Name="StationPost" Margin="0,4,0,10"/>
+<TextBlock Text="PLZ (Deutschland)"/><TextBox x:Name="StationZip" Margin="0,4,0,10"/>
+<TextBlock Text="Ort"/><TextBox x:Name="StationCity" Margin="0,4,0,10"/>
+<Button x:Name="StationCheck" Content="Adressformat offline prüfen" HorizontalAlignment="Left" Padding="12,6"/>
+<TextBlock x:Name="StationResult" TextWrapping="Wrap" Margin="0,10"/>
+<TextBlock Text="In JTL zusätzlich Vor- und Nachname des registrierten Empfängers hinterlegen. Warnungen zur Station verhindern die automatische Buchung." TextWrapping="Wrap"/>
+</StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Drucker"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Druckerzuordnung je Versandprodukt" FontSize="23" FontWeight="SemiBold"/>
 <TextBlock Text="Lokale und Netzwerkdrucker aus Windows. A4, A5, A6, Thermoformate und Original. PDF bleibt immer gespeichert. Druckwarteschlange separat; automatische Worker-Anbindung noch gesperrt." TextWrapping="Wrap" Margin="0,10"/>
@@ -150,7 +162,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -541,6 +553,17 @@ function Get-GuiGlsMethods {
     foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'GLS'){throw 'Invalid GLS mapping.'}}
     return ,$methods
 }
+$ui.StationCheck.Add_Click({
+    $kind = [string]$ui.StationType.SelectedItem.Content
+    $number = $ui.StationNumber.Text.Trim()
+    $post = $ui.StationPost.Text.Trim()
+    $zip = $ui.StationZip.Text.Trim()
+    $city = $ui.StationCity.Text.Trim()
+    if ($number -notmatch '^\d{3}$' -or [int]$number -lt 100 -or ($kind -eq 'Postfiliale' -and [int]$number -lt 401)) { $ui.StationResult.Text='Stationsnummer ungueltig.'; return }
+    if ($post -notmatch '^\d{6,10}$') { $ui.StationResult.Text='Postnummer muss 6 bis 10 Ziffern enthalten.'; return }
+    if ($zip -notmatch '^\d{5}$' -or -not $city) { $ui.StationResult.Text='Deutsche PLZ und Ort erforderlich.'; return }
+    $ui.StationResult.Text="Adressformat plausibel. JTL: Strasse=$kind; Hausnummer=$number; Adresszusatz=$post; PLZ=$zip; Ort=$city; Land=DE. Keine DHL-Bestaetigung."
+})
 $ui.CheckGlsMethods.Add_Click({try{$m=Get-GuiGlsMethods;$ui.Message.Text="GLS: $($m.Count) Versandarten offline geprueft. Buchungen gesperrt."}catch{$ui.Message.Text='Ungueltige oder kollidierende GLS-Versandart.'}})
 $ui.Save.Add_Click({
     try {

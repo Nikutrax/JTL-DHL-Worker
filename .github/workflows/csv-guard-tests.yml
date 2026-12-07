@@ -16,3 +16,6 @@ jobs:
       - name: Test local booking guards without DHL
         shell: powershell
         run: .\tests\Test-CsvBookingGuards.ps1
+      - name: Test DHL station address mapping without API
+        shell: powershell
+        run: .\tests\Test-DhlStationAddresses.ps1
