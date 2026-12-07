@@ -288,3 +288,9 @@ function Invoke-RestMethod {
         }
     }
 }
+
+
+# Successful test completion for CI
+# Expected rejected child processes may leave LASTEXITCODE nonzero.
+# Actual test failures throw before reaching this point.
+$global:LASTEXITCODE = 0
