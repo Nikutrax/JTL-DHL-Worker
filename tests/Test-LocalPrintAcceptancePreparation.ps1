@@ -25,7 +25,10 @@ try{
     Assert ($jobs.Count -eq 1 -and $jobs[0].Status -ceq 'pending' -and $jobs[0].Id -ceq $a.JobId) 'Preparation must not print'
     Assert ((Get-FileHash -LiteralPath $a.Pdf -Algorithm SHA256).Hash -ceq $a.PdfSha256) 'PDF hash'
     Assert ((Get-FileHash -LiteralPath (Join-Path (Join-Path $a.QueuePath $a.JobId) 'label.pdf') -Algorithm SHA256).Hash -ceq $a.PdfSha256) 'Queue PDF matches fixture'
-    $b=& $prepare -Parent $root -PrinterName 'Synthetic only'
+    $b=& $prepare -Parent $root -PrinterName 'Synthetic only' -PaperFormat 'A5' -PaperSource 'Zufuhr 1' -Scaling fit
+    $profile=Get-Content -LiteralPath (Join-Path (Join-Path $b.QueuePath $b.JobId) 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+    Assert ($profile.PaperFormat -ceq 'A5' -and $profile.PaperSource -ceq 'Zufuhr 1' -and $profile.Scaling -ceq 'fit') 'Explicit existing print profile passed to queue'
+    Assert ($b.PaperFormat -ceq 'A5' -and $b.PaperSource -ceq 'Zufuhr 1' -and $b.Scaling -ceq 'fit') 'Acceptance profile evidence'
     Assert ($a.Root -cne $b.Root -and $a.Client -cne $b.Client -and @(Get-PrintQueue -QueuePath $a.QueuePath).Count -eq 1) 'Separate acceptance runs'
     $other=Join-Path $root 'Production'
     [void][IO.Directory]::CreateDirectory($other)
