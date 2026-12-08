@@ -429,4 +429,85 @@ function Update-GuiIncidentHistory {
     }finally{$lock.Dispose()}
 }
 
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiOperationalWarnings,Get-GuiIncidentScopeId,Update-GuiIncidentHistory,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
+# Explicit local exports, never an import CSV. Reject overwrite and spreadsheet formulas.
+function Write-GuiDiagnosticExport {
+    param([string]$Path,[string]$Prefix,[string]$Extension,[byte[]]$Bytes)
+    $full=[IO.Path]::GetFullPath($Path)
+    if($full.StartsWith('\\') -or ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($full))).DriveType -ne [IO.DriveType]::Fixed){throw 'Local fixed drive required.'}
+    if([IO.Path]::GetFileName($full) -cnotmatch ('^'+[regex]::Escape($Prefix)+'[A-Za-z0-9_-]{1,100}'+[regex]::Escape($Extension)+'$')){throw 'Use the dedicated diagnostic filename.'}
+    $parent=[IO.Path]::GetDirectoryName($full)
+    if(-not (Test-Path -LiteralPath $parent -PathType Container)){throw 'Export directory missing.'}
+    while($parent){
+        $item=Get-Item -LiteralPath $parent -Force
+        if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Unsafe export path.'}
+        $parent=[IO.Path]::GetDirectoryName($parent)
+    }
+    $temp=Join-Path ([IO.Path]::GetDirectoryName($full)) ('.diagnostic-'+[guid]::NewGuid().ToString('N')+'.tmp')
+    try{
+        $stream=[IO.File]::Open($temp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try{$stream.Write($Bytes,0,$Bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+        [IO.File]::Move($temp,$full)
+    }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+    return $full
+}
+function Export-GuiIncidentCsv {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path,[AllowEmptyCollection()][object[]]$Rows=@())
+    if($Rows.Count -gt 2000){throw 'Too many incidents.'}
+    $columns=@('Status','Prioritaet','Bereich','Referenz','Meldung','ErstmalsUtc','ZuletztUtc','EndeUtc')
+    $safe=@(foreach($row in $Rows){
+        $fields=[ordered]@{}
+        foreach($key in $columns){
+            $value=Get-Field $row $key
+            if($value.Length -gt 4096){throw 'Export field too long.'}
+            $value=$value -replace '[\x00-\x1f\x7f]',' '
+            if($value -match '^\s*[=+\-@]'){$value="'"+$value}
+            $fields[$key]=$value
+        }
+        [pscustomobject]$fields
+    })
+    $lines=if($safe.Count){@($safe|ConvertTo-Csv -NoTypeInformation -Delimiter ';')}else{($columns|ForEach-Object {'"'+$_+'"'}) -join ';'}
+    $encoding=[Text.UTF8Encoding]::new($true)
+    $bytes=[byte[]]($encoding.GetPreamble()+$encoding.GetBytes((@($lines) -join [Environment]::NewLine)+[Environment]::NewLine))
+    Write-GuiDiagnosticExport -Path $Path -Prefix 'Stoerungsprotokoll-' -Extension '.csv' -Bytes $bytes
+}
+function Export-GuiSupportPackage {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)]$Dashboard,
+        [AllowEmptyCollection()][object[]]$Findings=@(),[datetimeoffset]$Now=[datetimeoffset]::UtcNow)
+    # Strict allowlist of numeric aggregates only. No raw logs, paths, IDs,
+    # printer/host names, messages, credentials, labels or configuration.
+    $data=[ordered]@{Version=1;Program='JTL-Shipping-Worker v1.19-dev';CreatedUtc=$Now.ToUniversalTime().ToString('o')}
+    $environment=Get-Field $Dashboard 'Environment'
+    if($environment -cnotin @('Production','Sandbox')){throw 'Invalid diagnostic environment.'}
+    $data.Environment=$environment
+    foreach($key in @('Today','Unconfirmed','ShipmentReview','ShipmentUnreadable','DateUnknown','PrintPending','PrintBlocked','PrintReview','PrintSubmitted','AgentCount','AgentReview','OfflinePrinters','InvalidReports')){
+        if(-not $Dashboard.PSObject.Properties[$key]){throw 'Missing diagnostic metric.'}
+        $v=$Dashboard.$key
+        if($null -ne $v -and ($v -isnot [int] -and $v -isnot [long] -or $v -lt 0)){throw 'Invalid diagnostic metric.'}
+        $data[$key]=$v
+    }
+    $data.WarningCounts=[ordered]@{}
+    foreach($area in @('Versand','Druck','PrintAgents')){
+        $data.WarningCounts[$area]=[ordered]@{}
+        foreach($priority in @('Kritisch','Warnung','Hinweis')){
+            $data.WarningCounts[$area][$priority]=@($Findings|Where-Object {$_.Bereich -ceq $area -and $_.Prioritaet -ceq $priority}).Count
+        }
+    }
+    Add-Type -AssemblyName System.IO.Compression
+    $mem=[IO.MemoryStream]::new()
+    try{
+        $zip=[IO.Compression.ZipArchive]::new($mem,[IO.Compression.ZipArchiveMode]::Create,$true)
+        try{
+            $items=[ordered]@{'diagnose.json'=($data|ConvertTo-Json -Depth 6);'README.txt'='Nur aggregierte Diagnosewerte der letzten GUI-Abfrage. Nullwert = Quelle nicht verfügbar. Kein Nachweis einer Buchung, eines JTL-Imports oder eines physischen Drucks. Vor Weitergabe Inhalt prüfen. Keine automatische Übermittlung.'}
+            foreach($name in $items.Keys){
+                $entry=$zip.CreateEntry($name)
+                $stream=$entry.Open()
+                try{$bytes=[Text.Encoding]::UTF8.GetBytes($items[$name]);$stream.Write($bytes,0,$bytes.Length)}finally{$stream.Dispose()}
+            }
+        }finally{$zip.Dispose()}
+        Write-GuiDiagnosticExport -Path $Path -Prefix 'JTL-Diagnose-' -Extension '.zip' -Bytes $mem.ToArray()
+    }finally{$mem.Dispose()}
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiOperationalWarnings,Get-GuiIncidentScopeId,Update-GuiIncidentHistory,Export-GuiIncidentCsv,Export-GuiSupportPackage,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
