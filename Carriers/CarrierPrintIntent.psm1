@@ -27,72 +27,8 @@ function Save-MockCarrierPrintIntent {
     if([IO.Path]::GetDirectoryName($root) -ine $temp -or (Split-Path $root -Leaf) -cnotmatch '^JTL-PRINT-MOCK-[a-f0-9]{32}$'){throw 'Dedicated mock directory required.'}
     if(-not (Test-Path -LiteralPath $root -PathType Container) -or ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid mock directory.'}
     if($Intent.Environment -cne 'Mock' -or $Intent.DispatchAllowed -isnot [bool] -or $Intent.DispatchAllowed -or $Intent.Carrier -cnotin @('DHL','GLS','HERMES')){throw 'Invalid mock print intent.'}
-    if($Intent.PaketRef -cnotmatch '^P99[0-9]{5} ($Intent.Reference+'.intent.json')
-    $json=$Intent|ConvertTo-Json -Depth 5 -Compress
-    $stage=Join-Path $root ('.stage-'+[guid]::NewGuid().ToString('N'))
-    try{
-        $bytes=[Text.Encoding]::UTF8.GetBytes($json)
-        $stream=[IO.File]::Open($stage,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-        try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
-        try{[IO.File]::Move($stage,$path)}catch{
-            if(-not (Test-Path -LiteralPath $path -PathType Leaf)){throw}
-            if((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid existing intent.'}
-            if([IO.File]::ReadAllText($path) -cne $json){throw 'Existing print intent differs; manual review required.'}
-        }
-        return $path
-    }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
-}
-Export-ModuleMember -Function New-MockCarrierPrintIntent,Save-MockCarrierPrintIntent
- -or $Intent.Hash -cnotmatch '^[a-f0-9]{64} ($Intent.Reference+'.intent.json')
-    $json=$Intent|ConvertTo-Json -Depth 5 -Compress
-    $stage=Join-Path $root ('.stage-'+[guid]::NewGuid().ToString('N'))
-    try{
-        $bytes=[Text.Encoding]::UTF8.GetBytes($json)
-        $stream=[IO.File]::Open($stage,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-        try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
-        try{[IO.File]::Move($stage,$path)}catch{
-            if(-not (Test-Path -LiteralPath $path -PathType Leaf)){throw}
-            if((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid existing intent.'}
-            if([IO.File]::ReadAllText($path) -cne $json){throw 'Existing print intent differs; manual review required.'}
-        }
-        return $path
-    }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
-}
-Export-ModuleMember -Function New-MockCarrierPrintIntent,Save-MockCarrierPrintIntent
- -or $Intent.Reference -cne ('MOCK-'+$Intent.Carrier+'-'+$Intent.PaketRef+'-'+$Intent.Tracking)){throw 'Invalid mock print identity.'}
-    if(($Intent.Carrier -ceq 'DHL' -and $Intent.Tracking -cnotmatch '^MOCKDHL[0-9]+ ($Intent.Reference+'.intent.json')
-    $json=$Intent|ConvertTo-Json -Depth 5 -Compress
-    $stage=Join-Path $root ('.stage-'+[guid]::NewGuid().ToString('N'))
-    try{
-        $bytes=[Text.Encoding]::UTF8.GetBytes($json)
-        $stream=[IO.File]::Open($stage,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-        try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
-        try{[IO.File]::Move($stage,$path)}catch{
-            if(-not (Test-Path -LiteralPath $path -PathType Leaf)){throw}
-            if((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid existing intent.'}
-            if([IO.File]::ReadAllText($path) -cne $json){throw 'Existing print intent differs; manual review required.'}
-        }
-        return $path
-    }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
-}
-Export-ModuleMember -Function New-MockCarrierPrintIntent,Save-MockCarrierPrintIntent
-) -or ($Intent.Carrier -ceq 'GLS' -and $Intent.Tracking -cnotmatch '^MOCKPARCEL[0-9]+ ($Intent.Reference+'.intent.json')
-    $json=$Intent|ConvertTo-Json -Depth 5 -Compress
-    $stage=Join-Path $root ('.stage-'+[guid]::NewGuid().ToString('N'))
-    try{
-        $bytes=[Text.Encoding]::UTF8.GetBytes($json)
-        $stream=[IO.File]::Open($stage,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-        try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
-        try{[IO.File]::Move($stage,$path)}catch{
-            if(-not (Test-Path -LiteralPath $path -PathType Leaf)){throw}
-            if((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid existing intent.'}
-            if([IO.File]::ReadAllText($path) -cne $json){throw 'Existing print intent differs; manual review required.'}
-        }
-        return $path
-    }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
-}
-Export-ModuleMember -Function New-MockCarrierPrintIntent,Save-MockCarrierPrintIntent
-) -or ($Intent.Carrier -ceq 'HERMES' -and ($Intent.Tracking -cne ('0000000'+$Intent.PaketRef.Substring(1)) -or $Intent.Product -cne 'HERMES-MOCK-PARCEL'))){throw 'Invalid mock print tracking.'}
+    if($Intent.PaketRef -cnotmatch '^P99[0-9]{5}$' -or $Intent.Hash -cnotmatch '^[a-f0-9]{64}$' -or $Intent.Reference -cne ('MOCK-'+$Intent.Carrier+'-'+$Intent.PaketRef+'-'+$Intent.Tracking)){throw 'Invalid mock print identity.'}
+    if(($Intent.Carrier -ceq 'DHL' -and $Intent.Tracking -cnotmatch '^MOCKDHL[0-9]+$') -or ($Intent.Carrier -ceq 'GLS' -and $Intent.Tracking -cnotmatch '^MOCKPARCEL[0-9]+$') -or ($Intent.Carrier -ceq 'HERMES' -and ($Intent.Tracking -cne ('0000000'+$Intent.PaketRef.Substring(1)) -or $Intent.Product -cne 'HERMES-MOCK-PARCEL'))){throw 'Invalid mock print tracking.'}
     $path=Join-Path $root ($Intent.Reference+'.intent.json')
     $json=$Intent|ConvertTo-Json -Depth 5 -Compress
     $stage=Join-Path $root ('.stage-'+[guid]::NewGuid().ToString('N'))
