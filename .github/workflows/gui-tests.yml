@@ -22,6 +22,9 @@ jobs:
       - name: Print queue offline tests
         shell: powershell
         run: .\tests\Test-PrintQueue.ps1
+      - name: Shared PrintAgent offline readiness and retry
+        shell: powershell
+        run: .\tests\Test-PrintAgentReadiness.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
