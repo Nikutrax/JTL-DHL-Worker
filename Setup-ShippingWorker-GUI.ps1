@@ -153,7 +153,14 @@ $ui.OpenInstalled.Add_Click({
 })
 $ui.Close.Add_Click({$window.Close()})
 if($SmokeTest){
-    foreach($i in 0..2){$ui.Role.SelectedIndex=$i;Set-RoleControls;$window.UpdateLayout()}
+    $fixture=Join-Path ([IO.Path]::GetTempPath()) ('JtlPreview-'+[guid]::NewGuid().ToString('N'))
+    $ui.Destination.Text=Join-Path $fixture 'program'
+    $ui.Root.Text=Join-Path $fixture 'data'
+    foreach($i in 0..2){
+        $ui.Role.SelectedIndex=$i;Set-RoleControls;$window.UpdateLayout()
+        Invoke-SetupPreview
+        if($ui.Result.Text -notmatch 'Programmordner' -or $ui.Result.Text -notmatch 'Keine Änderungen vorgenommen' -or (Test-Path -LiteralPath $fixture)){throw 'Setup preview regression failed.'}
+    }
     $window.Close()
     Write-Host 'Setup GUI construction passed.'
     return

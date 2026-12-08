@@ -1,5 +1,6 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-only
-param([switch]$SmokeTest,[string]$PathScreenshot)
+param([switch]$SmokeTest,[string]$PathScreenshot,[switch]$VerifyInitialDraft)
+if($VerifyInitialDraft -and -not $SmokeTest){throw 'Nur im isolierten Smoke-Test zulässig.'}
 if($PathScreenshot -and -not $SmokeTest){throw 'Screenshot nur im isolierten Smoke-Test zulässig.'}
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
@@ -685,7 +686,7 @@ $ui.IncidentOpenOnly.Add_Unchecked({Update-IncidentView})
 $ui.WarningCriticalOnly.Add_Checked({Update-WarningView})
 $ui.WarningCriticalOnly.Add_Unchecked({Update-WarningView})
 $ui.Refresh.Add_Click({Refresh-Summary})
-function Set-LoadedGuiConfig($candidate){
+function Set-LoadedGuiConfig($candidate,[switch]$PreservePrintProfiles){
 
             foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Pfadangabe fehlt: $(Get-GuiPathLabel $key)"}}
             $ui.LayoutMode.SelectedIndex=1
@@ -700,6 +701,7 @@ function Set-LoadedGuiConfig($candidate){
                 $ui.LayoutMode.SelectedIndex=0
             }
 
+            if(-not $PreservePrintProfiles){
             foreach($product in $printRows.Keys){
                 $r=$printRows[$product];$r.Printer.SelectedIndex=-1;$r.Format.SelectedIndex=0;$r.Mode.SelectedIndex=0
                 if($candidate.PSObject.Properties['GuiPrintPlan']){
@@ -713,6 +715,7 @@ function Set-LoadedGuiConfig($candidate){
                         $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
                     }
                 }
+            }
             }
             $ui.Message.Text='Konfiguration geladen, Original unverändert.'
 }
@@ -1291,6 +1294,16 @@ $ui.MainTabs.Add_SelectionChanged({
 })
 
 if($SmokeTest){
+    if($VerifyInitialDraft){
+        $initial=Get-GuiInitialDraft -ProgramRoot $repo
+        if(-not $initial){throw 'Linked test draft missing.'}
+        Set-LoadedGuiConfig $initial -PreservePrintProfiles
+        foreach($key in (Get-GuiPathFields)){
+            if($boxes[$key].Text -ine [string]$initial.$key){throw "Initial GUI path mismatch: $key"}
+        }
+        if($ui.ShippingRoot.Text -ine (Get-GuiStandardRoot -Config $initial) -or $script:config.Environment -cne 'Sandbox'){throw 'Initial GUI root mismatch.'}
+        Write-Host 'Initial setup draft displayed in actual WPF controls.'
+    }
     $ui.AgentAutoRefresh.IsChecked=$true
     if($agentTimer.IsEnabled){throw 'Smoke test must not start agent monitor timer.'}
     $ui.AgentAutoRefresh.IsChecked=$false
@@ -1359,7 +1372,7 @@ Set-SampleProfile
 Set-SampleDefaultFormat
 try{
     $initial=Get-GuiInitialDraft -ProgramRoot $repo
-    if($initial){Set-LoadedGuiConfig $initial;$ui.Message.Text='Einrichtungsentwurf automatisch geladen (Testbetrieb).'}
+    if($initial){Set-LoadedGuiConfig $initial -PreservePrintProfiles;$ui.Message.Text='Einrichtungsentwurf automatisch geladen (Testbetrieb).'}
 }catch{$ui.Message.Text='Einrichtungsentwurf nicht geladen. Bitte JSON manuell prüfen: '+$_.Exception.Message}
 Refresh-Summary
 [void]$window.ShowDialog()

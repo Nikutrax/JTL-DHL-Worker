@@ -50,6 +50,10 @@ try{
     $initial=Get-GuiInitialDraft -ProgramRoot $program
     Assert ($initial.Environment -ceq 'Sandbox' -and $initial.ExportPath -ieq (Join-Path $shipping 'Export')) 'Initial setup draft not loaded.'
     Assert ($null -eq (Get-GuiInitialDraft -ProgramRoot $a)) 'Unlinked program loaded configuration.'
+    $draftHash=(Get-FileHash -LiteralPath $draft -Algorithm SHA256).Hash
+    & powershell.exe -NoProfile -STA -File (Join-Path $program 'GUI\ShippingWorker-GUI.ps1') -SmokeTest -VerifyInitialDraft
+    if($LASTEXITCODE -ne 0){throw 'Initial draft WPF regression failed.'}
+    Assert ((Get-FileHash -LiteralPath $draft -Algorithm SHA256).Hash -ceq $draftHash) 'GUI changed initial draft.'
     $initial.ProductionEnabled=$true
     [IO.File]::WriteAllText($draft,($initial|ConvertTo-Json -Depth 50))
     Reject {Get-GuiInitialDraft -ProgramRoot $program}

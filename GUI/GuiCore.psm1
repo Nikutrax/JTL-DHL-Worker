@@ -214,8 +214,7 @@ function Get-GuiInitialDraft {
     if(-not $m.PSObject.Properties['InitialDraftPath']){return}
     if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Root -ine $root){throw 'Installationskennung ungültig.'}
     $path=[string]$m.InitialDraftPath
-    if($path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $path -match '[*?]' -or [IO.Path]::GetFileName($path) -cnotmatch '^config\.gui-draft\.setup-[a-f0-9]{32}\.json,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
-){throw 'Ungültiger Einrichtungsentwurf.'}
+    if($path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $path -match '[*?]' -or [IO.Path]::GetFileName($path) -cnotmatch '^config\.gui-draft\.setup-[a-f0-9]{32}\.json$'){throw 'Ungültiger Einrichtungsentwurf.'}
     $item=Get-Item -LiteralPath $path -Force
     if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 1048576){throw 'Einrichtungsentwurf nicht sicher lesbar.'}
     $cfg=Read-GuiConfig $path
