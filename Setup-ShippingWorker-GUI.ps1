@@ -43,6 +43,9 @@ $ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v
 $ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Data'
 Import-Module (Join-Path $PSScriptRoot 'GUI\ClientPrinting.psm1') -Force
 $script:rendererFound=Find-PrintRenderer
+$script:offlineRenderer=Join-Path $PSScriptRoot 'SumatraPDF-3.6.1-64.zip'
+$script:offlineAvailable=(Test-Path -LiteralPath $script:offlineRenderer -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -PathType Leaf)
+if($script:offlineAvailable){$ui.InstallRenderer.Content='Fehlendes SumatraPDF 3.6.1 aus dem Offline-Paket bereitstellen'}
 $ui.RendererInfo.Text=if($script:rendererFound){"SumatraPDF vorhanden: $script:rendererFound"}else{'SumatraPDF nicht erkannt.'}
 function Update-Existing {
     $dest=$ui.Destination.Text.Trim()
@@ -82,7 +85,8 @@ function Invoke-SetupPreview {
     $role=@('Single','Server','Client')[$ui.Role.SelectedIndex]
     $mode=if($role -ne 'Server' -and $ui.Print.IsChecked){'Print'}else{'SaveOnly'}
     $installMissing=($mode -eq 'Print' -and $ui.InstallRenderer.IsChecked -eq $true)
-    $setupArgs=@{Role=$role;PrintMode=$mode;InstallMissingRenderer=$installMissing}
+    $useOffline=$installMissing -and $script:offlineAvailable
+    $setupArgs=@{Role=$role;PrintMode=$mode;InstallMissingRenderer=($installMissing -and -not $useOffline)}
     if($role -ne 'Client'){$setupArgs.ShippingRoot=$ui.Root.Text.Trim()}
     $dest=$ui.Destination.Text.Trim()
     if(-not $dest){throw 'Programmordner fehlt.'}
@@ -91,13 +95,18 @@ function Invoke-SetupPreview {
     $preview=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true))
     $preview+=@(& $setup @setupArgs)
     $ui.Result.Text=($preview|Format-List|Out-String)
+    if($useOffline){$ui.Result.Text+="`nOffline-Renderer: SumatraPDF 3.6.1 x64; SHA-256-Pruefung, keine Ueberschreibung."}
     if(-not $Apply){return}
     if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1
     try{
         $log=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true) -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
-         $ui.Progress.Value=2
+        if($useOffline){
+            $renderer=& (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Archive $script:offlineRenderer
+            $ui.Result.Text+=([Environment]::NewLine+"Offline-Renderer: $renderer")
+        }
+        $ui.Progress.Value=2
         $log=@(& (Join-Path $dest 'Setup-ShippingWorker.ps1') @setupArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
         $script:installedGui=Join-Path $dest 'GUI\ShippingWorker-GUI.ps1'

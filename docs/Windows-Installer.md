@@ -33,3 +33,13 @@ Der Compiler muss auf PATH liegen, im Standardordner von Inno Setup 6 installier
 Der Workflow prüft das isolierte installierte Paket vor dem Build, die Ablehnung eines unbeaufsichtigten Setups sowie die eingebettete Installation und GUI über /SMOKETEST. Letzterer Modus erstellt ausschließlich temporäre Testinstallationen und konfiguriert keinen Versand. Die manuelle Abnahme von Installationsdialog, Update, Wartung, PDF-Druck und realen Windows-Systemen bleibt zusätzlich notwendig.
 
 Vor öffentlicher produktiver Bereitstellung Inno-Setup-Lizenzbedingungen (insbesondere kommerzielle Nutzung: https://jrsoftware.org/inno-setup/purchase), digitale Signatur, Renderer-Integration, Windows-Uninstaller-Konzept und die vollständige Freigabe prüfen. Kein automatischer Release-Upload.
+
+## Optionale Offline-Variante (lokaler Build)
+
+SumatraPDF 3.6.1 x64 Portable von https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64.zip beziehen. Fest vorgegebener ZIP-SHA-256 (Scoop Extras, bucket/sumatrapdf.json): `98b33a518d42986856d225064b0cd2d3643ecf78cbf84ab873d26cc51877a544`.
+
+```powershell
+.\installer\Build-WindowsSetup.ps1 -OutputDirectory C:\Temp\JtlOffline -OfflineRendererZip C:\Temp\SumatraPDF-3.6.1-64.zip
+```
+
+Die optionale EXE enthält das unveränderte portable ZIP. Bei ausdrücklicher Auswahl und fehlendem Renderer wird nur die geprüfte EXE in einen separaten versionsbezogenen lokalen Rendererordner kopiert. Vorhandene Renderer werden nicht überschrieben; vorhandene gültige Druckkonfiguration hat Vorrang. Keine automatische Ausführung des PDF-Renderers. Das normale Paket bleibt unverändert ohne Fremdbinärdatei. CI baut und prüft die Offline-Variante, veröffentlicht sie aber noch nicht. Vor Weitergabe vollständige Lizenz-/Quellcodepflichten und Fremdkomponenten prüfen: https://github.com/sumatrapdfreader/sumatrapdf/releases und https://www.sumatrapdfreader.org/docs/Source-code-downloads. Die Offline-Variante ist bis dahin nur zur lokalen Erprobung vorgesehen.

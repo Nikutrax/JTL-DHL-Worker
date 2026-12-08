@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$OutputDirectory,[string]$Compiler)
+param([Parameter(Mandatory)][string]$OutputDirectory,[string]$Compiler,[string]$OfflineRendererZip)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $out=[IO.Path]::GetFullPath($OutputDirectory)
@@ -29,10 +29,17 @@ try{
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Invoke-WindowsSetup.ps1') -Destination $payload
     [void][IO.Directory]::CreateDirectory((Join-Path $payload 'tests'))
     Copy-Item -LiteralPath (Join-Path $repo 'tests\Test-InstalledPackage.ps1') -Destination (Join-Path $payload 'tests')
+    $name='JTL-Shipping-Worker-v1.19-dev-Setup'
+    if($OfflineRendererZip){
+        & (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Archive $OfflineRendererZip -VerifyOnly
+        Copy-Item -LiteralPath $OfflineRendererZip -Destination (Join-Path $payload 'SumatraPDF-3.6.1-64.zip')
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Destination $payload
+        $name='JTL-Shipping-Worker-v1.19-dev-Setup-Offline'
+    }
     [void][IO.Directory]::CreateDirectory($out)
-    & $Compiler ('/DPayloadDir='+$payload) ('/O'+$out) (Join-Path $PSScriptRoot 'WindowsSetup.iss')
+    & $Compiler ('/DPayloadDir='+$payload) ('/O'+$out) ('/F'+$name) (Join-Path $PSScriptRoot 'WindowsSetup.iss')
     if($LASTEXITCODE -ne 0){throw "Inno Setup compiler failed: $LASTEXITCODE"}
-    $exe=Join-Path $out 'JTL-Shipping-Worker-v1.19-dev-Setup.exe'
+    $exe=Join-Path $out ($name+'.exe')
     if(-not (Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Setup EXE missing.'}
     $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
     [IO.File]::WriteAllText((Join-Path $out 'SHA256.txt'),("$hash  "+[IO.Path]::GetFileName($exe)+[Environment]::NewLine),[Text.Encoding]::ASCII)
