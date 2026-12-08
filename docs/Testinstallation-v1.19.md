@@ -131,8 +131,8 @@ Die folgenden Ergebnisse beruhen auf den vom Anwender übermittelten lokalen Pow
 | L04 Offline-Schutz | Reales Netzwerkgerät ausgeschaltet: alter Agent meldete READY trotz nicht erreichbarem LPR-Port. Korrigierter Agent meldete OFFLINE; Auftrag blieb pending mit Wartegrund OFFLINE. |
 | L05 Recovery | Gerät wieder eingeschaltet; Watch-Modus gab Auftrag automatisch frei. Anwender bestätigte genau eine physische Testseite; danach submitted, Wartegrund leer. |
 | L06 Doppeldruckschutz | Erneuter Aufruf eines zuvor übergebenen Testauftrags ließ submitted unverändert. Im Offline-Recovery-Dauerlauf genau eine Ausgabe bestätigt. Parallelität und Neustart zusätzlich automatisiert lokal geprüft. |
-| L07 NAS | Eigener UNC-Testordner, synthetische PDF und Queue-PDF mit identischem SHA-256; physischer A5-Druck über NAS bestätigt. Gleichzeitige konkurrierende Claims auf diesem NAS noch nicht praktisch geprüft. |
-| L08 Watch/Heartbeat | Aktuelle Meldung mit zwölf Druckern über NAS in GUI angezeigt; nach regulärem Stop Beendet gemeldet / NICHT_AKTUELL. Abrupten Prozess-/Netzwerkausfall noch nicht praktisch geprüft. |
+| L07 NAS | Eigener UNC-Testordner, synthetische PDF und Queue-PDF mit identischem SHA-256; physischer A5-Druck über NAS bestätigt. Erweiterungsprüfung mit zwei zeitgleich gestarteten Prozessen auf demselben Rechner und derselben NAS-Warteschlange: beide beendet, genau eine physische Testseite, dauerhafter Claim und SHA-256 bestätigt. |
+| L08 Watch/Heartbeat | Aktuelle Meldung mit zwölf Druckern über NAS in GUI angezeigt; nach regulärem Stop Beendet gemeldet / NICHT_AKTUELL. Abrupter Prozessabbruch und temporär nicht erreichbarer NAS-Testpfad zusätzlich praktisch geprüft (siehe Erweiterungsabnahme). |
 | L09 GUI | Dashboard unterschied fehlende Quelle und leeren Statusordner; 20/20 Verzeichnisprüfungen erfolgreich; Scrollbalken der Navigation sichtbar; NAS-Auftrag als submitted angezeigt. |
 | L10 Diagnose | Zwei erwartete Warnungen aufgezeichnet. CSV: 389 Byte, UTF-8 BOM, acht Spalten, Semikolon, zwei Datensätze mit UTC-Zeiten. ZIP: 758 Byte, CRC-Prüfung fehlerfrei, genau diagnose.json und README.txt; aggregierte Werte: 1 submitted, 0 pending/blocked/review, 1 Agent, 1 Agent-Prüffall, 2 Warnungen. Fehlende Versandquelle als null, nicht als 0. Keine individuellen Client-/Rechnernamen, internen Pfade oder Zugangsdaten im geprüften ZIP; die CSV enthält hingegen eine interne Test-Client-ID und ist für die interne Nutzung vorgesehen. |
 
@@ -140,7 +140,20 @@ Die folgenden Ergebnisse beruhen auf den vom Anwender übermittelten lokalen Pow
 
 - Der ursprüngliche automatische A4-Test verursachte einen Papierformatkonflikt trotz submitted. Windows meldete A4, der Treiber A5. Der erfolgreiche GUI-Druck nutzte A5, Zufuhr 1 und Originalgröße. Die synthetische A4-PDF wurde danach mit dem vorhandenen PrintAgent-Druckprofil A5, Zufuhr 1 und fit ausgegeben; keine produktiven Treibereinstellungen geändert. Diese Skalierung gilt nicht pauschal für Versandetiketten.
 - Die TCP/IP-Prüfung wurde aufgrund des reproduzierten Fehlers ergänzt. Der tatsächliche LPR-Port war bei abgeschaltetem Gerät nicht erreichbar und bei eingeschaltetem Gerät erreichbar. Die korrigierte Version hielt den Auftrag zurück und übergab ihn nach Wiederverbindung automatisch. Die Prüfung ist kein allgemeiner Nachweis physischer Druckbereitschaft und deckt nicht alle Anschlussarten ab.
-- Die reguläre Beendigung des Agents und das anschließende Altern der Meldung wurden beobachtet. Ein harter Ausfall ohne STOPPING-Meldung, eine unterbrochene SMB-Verbindung sowie parallele Claims auf der konkreten NAS-Freigabe bleiben praktische Erweiterungsprüfungen.
+- Die reguläre Beendigung des Agents und das anschließende Altern der Meldung wurden beobachtet. Ein harter Prozessausfall ohne STOPPING-Meldung, ein vorübergehend nicht erreichbarer NAS-Testpfad und konkurrierende Prozesse auf der konkreten NAS-Freigabe wurden anschließend geprüft. Eine tatsächliche Unterbrechung der SMB-Verbindung und konkurrierende Prozesse auf unterschiedlichen Rechnern wurden nicht erprobt.
 - Die reale Carrier-API-Abnahme für GLS und Hermes und die produktive Migration/Freigabe sind nicht Bestandteil dieses Ergebnisses. Die vorhandene produktive DHL-Anbindung wurde nicht durch diesen Entwicklungsstand ersetzt.
 
 **Fazit:** Die bisher vorgesehenen praktischen GUI-, lokalen Druck- und regulären NAS-Druck-/Diagnoseprüfungen sind abgeschlossen. Keine allgemeine Produktionsfreigabe. Die wiederverwendbare Abnahmetabelle oben bleibt als Vorlage für weitere Installationen offen.
+
+
+### Erweiterungsabnahme am selben Tag
+
+| Prüfung | Beobachtung | Ergebnis |
+| --- | --- | --- |
+| Konkurrierende NAS-Zugriffe | Zwei unabhängige PowerShell-Hintergrundprozesse mit gemeinsamem Startzeitpunkt; beide Completed. Zwischenzeitlich pending in einem Prozess, abschließend submitted. Anwender bestätigte eine physische Seite. | Bestanden für diesen Testlauf |
+| Persistenter Claim | claim.json, dispatch.lock, job.json, label.pdf und submitted vorhanden; keine widersprüchlichen Marker. Job-ID, Client-ID, PDF-Hash und Manifest-Hash stimmen überein. | Bestanden |
+| Abrupter Agent-Ausfall | Separater Testprozess beendet ohne STOPPING; letzte Meldung nach 80 Sekunden als veraltet und Druckerstatus als NICHT_AKTUELL angezeigt. | Bestanden |
+| NAS-Pfadausfall | Ausschließlich dedizierten Testordner temporär umbenannt; Queue nicht erreichbar, Agent weiterhin Running. Protokoll meldet Queue unavailable und Ausfall der Statusübertragung; erneute Prüfung ca. alle fünf Sekunden. | Bestanden |
+| NAS-Pfad wiederhergestellt | Ursprünglicher Ordnername wiederhergestellt; identische Agent-Instanz meldet wieder READY und aktuelle Heartbeats. Protokoll: Agent status reporting restored. Auftrag unverändert submitted. Kein Neustart. | Bestanden |
+
+Die NAS-Pfadprüfung simuliert einen fehlenden Ordner bei weiterhin verfügbarer SMB-Freigabe, nicht den Ausfall des NAS-Servers oder einer TCP/SMB-Verbindung. Der gemeinsame Startzeitpunkt allein garantiert keine Überlappung der atomaren Claims. Der Test erfolgte mit einem bereits abgeschlossenen Auftrag während des Pfadausfalls; ein Verbindungsverlust während einer laufenden Druckübergabe wurde nicht erprobt. Eine weitere physische Ausgabe bei der Pfadwiederherstellung wurde nicht separat bestätigt; der Auftragsstatus blieb unverändert. Keine Freigabe für produktive Carrier-Buchungen oder Migration.
