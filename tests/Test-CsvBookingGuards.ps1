@@ -123,3 +123,25 @@ try {
     if (-not (Test-Path -LiteralPath $label)) { throw 'Valid PDF signature rejected.' }
 } finally { Remove-Item -LiteralPath $dir -Recurse -Force }
 Write-Host 'DHL review regression tests passed; no API calls.'
+
+
+# Actual worker row handler must reject Hermes before any DHL mapping or booking.
+Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierRouting.psm1') -Force
+$def=$ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Process-Row'},$true)
+if($null -eq $def){throw 'Missing Process-Row.'}
+. ([scriptblock]::Create($def.Extent.Text))
+$GlsSandboxValidationOnly=$false
+$script:Config=[pscustomobject]@{HermesShippingMethods=@('Hermes Paket','Hermes Test');HermesDispatchEnabled=$true;ProductionEnabled=$true;AutoProductionEnabled=$true}
+$script:unexpectedDhlPath=$false
+function Convert-WeightKg {param($Value) $script:unexpectedDhlPath=$true;throw 'Unexpected DHL path.'}
+function Get-ProductInfo { $script:unexpectedDhlPath=$true;throw 'Unexpected DHL product mapping.' }
+foreach($method in @('Hermes Paket','Hermes Test')){
+    $row=[pscustomobject]@{PaketRef='P9990001';Lieferschein='MOCK-001';Versandart=$method;Gewicht='0,5';LandISO='DE'}
+    $blocked=$false
+    try{Process-Row -Row $row -SourceFile 'mock.csv'}catch{
+        if($_.Exception.Message -notmatch 'Hermes: Alle realen API-Aufrufe und Buchungen sind'){throw}
+        $blocked=$true
+    }
+    if(-not $blocked -or $script:unexpectedDhlPath){throw 'Hermes row reached a shipping path.'}
+}
+Write-Host 'Actual worker Hermes dispatch guard passed; no API calls.'
