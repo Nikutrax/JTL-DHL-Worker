@@ -204,4 +204,69 @@ function Invoke-PrintQueue {
     }
     Get-PrintQueue -QueuePath $QueuePath
 }
-Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness
+# Read-only overview: live Windows status is available only for the selected local client.
+function Get-PrintQueueOverview {
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Jobs,
+        [AllowEmptyCollection()][string[]]$LocalPrinterNames=@(),
+        [string]$LocalClient='',
+        [bool]$QueueAvailable=$true
+    )
+    $groups=@{}
+    foreach($job in $Jobs){
+        $printer=[string]$job.Printer;$client=[string]$job.Client
+        # Length-prefixed identity avoids collisions between client and printer names.
+        $key=('{0}:{1}{2}' -f $client.Length,$client,$printer)
+        if(-not $groups.ContainsKey($key)){
+            $groups[$key]=[pscustomobject]@{Client=$client;Printer=$printer;Pending=0;Waiting=0;Review=0;Submitted=0;WaitReasons=@()}
+        }
+        $g=$groups[$key]
+        switch -CaseSensitive ([string]$job.Status){
+            'pending' {
+                $g.Pending++
+                if($job.PSObject.Properties['PrinterWaitReason'] -and $job.PrinterWaitReason){
+                    $g.Waiting++
+                    $g.WaitReasons+= [string]$job.PrinterWaitReason
+                }
+            }
+            'submitted' {$g.Submitted++}
+            default {$g.Review++}
+        }
+    }
+    foreach($name in $LocalPrinterNames){
+        if([string]::IsNullOrWhiteSpace($name)){continue}
+        $key=('{0}:{1}{2}' -f $LocalClient.Length,$LocalClient,$name)
+        if(-not $groups.ContainsKey($key)){
+            $groups[$key]=[pscustomobject]@{Client=$LocalClient;Printer=$name;Pending=0;Waiting=0;Review=0;Submitted=0;WaitReasons=@()}
+        }
+    }
+    foreach($g in @($groups.Values|Sort-Object Client,Printer)){
+        $status='STATUS_UNKNOWN'
+        if([string]::IsNullOrWhiteSpace($g.Printer)){$status='JOB_UNREADABLE'}
+        elseif($g.Client -cne $LocalClient){$status='REMOTE_NOT_CHECKED'}
+        else{
+            $status=Get-PrintPrinterReadiness -PrinterName $g.Printer
+        }
+        $statusText=switch -CaseSensitive ($status){
+            'READY' {'Bereit (Windows)'}
+            'OFFLINE' {'Offline (Windows)'}
+            'PRINTER_BLOCKED' {'Druckerfehler (Windows)'}
+            'SPOOLER_STOPPED' {'Druckdienst gestoppt'}
+            'PRINTER_UNAVAILABLE' {'Nicht verfuegbar'}
+            'REMOTE_NOT_CHECKED' {'Anderer Client - nicht geprueft'}
+            'JOB_UNREADABLE' {'Auftrag nicht lesbar'}
+            default {'Status unbekannt'}
+        }
+        [pscustomobject]@{
+            Client=if($g.Client){$g.Client}else{'Lokal / ohne ID'}
+            Drucker=$g.Printer;Status=$statusText
+            Wartend=if($QueueAvailable){$g.Pending}else{$null}
+            Blockiert=if($QueueAvailable){$g.Waiting}else{$null}
+            Pruefen=if($QueueAvailable){$g.Review}else{$null}
+            Uebergeben=if($QueueAvailable){$g.Submitted}else{$null}
+            LetzterWartegrund=(@($g.WaitReasons|Sort-Object -Unique) -join ', ')
+        }
+    }
+}
+
+Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness,Get-PrintQueueOverview
