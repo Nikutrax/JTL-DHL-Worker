@@ -114,3 +114,33 @@ Die Prüfung ist nicht durch einen Testlauf auf dem GitHub-Windows-Runner ersetz
 - Nach Abschluss kann der getrennte Testordner manuell archiviert werden; produktive Installation und Daten bleiben bestehen.
 
 Der Installations-Manifestkanal lautet `v1.19-dev`. Die Wartung akzeptiert auch die bekannten v1.18-Kanäle für eine ausdrücklich angeforderte Inspektion/Side-by-side-Migration. Ein Wechsel der aktiven Verknüpfung oder der Aufgaben ist nicht Bestandteil der Testinstallation.
+
+## Dokumentierte praktische Abnahme – 08.12.2026
+
+**Geprüfter Programmstand:** `d869e3a1b4fbd17da33f6fe28c06a15a87683789`. Vorprüfungen erfolgten auch mit dem älteren Entwicklungsstand `77c0d74`; die korrigierte TCP/IP-Erkennung und NAS-Integration wurden mit dem oben genannten neu installierten Paket geprüft.
+
+**Paket:** SHA-256 `F33712A3FA485BA82FEAFC6AE99285D3CE0A7ED856EB8FE5C9498FC6B18E359C`, mit dem mitgelieferten Manifest abgeglichen. [Paketlauf](https://github.com/Nikutrax/JTL-Shipping-Worker/actions/runs/48061241449). Alle sieben CI-Workflows dieses Commits erfolgreich. Testinstallation mit 48 vorgesehenen Dateien; Inspect ohne fehlende oder abweichende Dateien; WPF-SmokeTest erfolgreich.
+
+Die folgenden Ergebnisse beruhen auf den vom Anwender übermittelten lokalen PowerShell-Ausgaben, GUI-Beobachtungen und Bestätigungen der physischen Druckausgabe sowie der direkten Inhaltsprüfung der beiden exportierten Diagnosedateien. Keine produktive Versandbuchung und keine Aktivierung neuer produktiver Aufgaben. Die Test-GUI wurde durch einen prozessbezogen umgeleiteten LOCALAPPDATA-Pfad isoliert; ein eigenes Windows-Konto wurde nicht nachgewiesen. Die Testwarteschlangen waren von produktiven Ordnern getrennt. Es wurden weder echte Labels noch Zugangsdaten veröffentlicht.
+
+| Bereich | Ergebnis / Nachweis |
+| --- | --- |
+| L01 Paket | Commit und SHA-256 stimmen überein. |
+| L02 Installation | Separate Installation, Inspect ohne Abweichungen, WPF-Konstruktion und Themewechsel bestanden. |
+| L03 Testseite | Synthetische PDF lesbar, genau ein pending-Auftrag; keine Buchung. GUI-Testseite physisch gedruckt. |
+| L04 Offline-Schutz | Reales Netzwerkgerät ausgeschaltet: alter Agent meldete READY trotz nicht erreichbarem LPR-Port. Korrigierter Agent meldete OFFLINE; Auftrag blieb pending mit Wartegrund OFFLINE. |
+| L05 Recovery | Gerät wieder eingeschaltet; Watch-Modus gab Auftrag automatisch frei. Anwender bestätigte genau eine physische Testseite; danach submitted, Wartegrund leer. |
+| L06 Doppeldruckschutz | Erneuter Aufruf eines zuvor übergebenen Testauftrags ließ submitted unverändert. Im Offline-Recovery-Dauerlauf genau eine Ausgabe bestätigt. Parallelität und Neustart zusätzlich automatisiert lokal geprüft. |
+| L07 NAS | Eigener UNC-Testordner, synthetische PDF und Queue-PDF mit identischem SHA-256; physischer A5-Druck über NAS bestätigt. Gleichzeitige konkurrierende Claims auf diesem NAS noch nicht praktisch geprüft. |
+| L08 Watch/Heartbeat | Aktuelle Meldung mit zwölf Druckern über NAS in GUI angezeigt; nach regulärem Stop Beendet gemeldet / NICHT_AKTUELL. Abrupten Prozess-/Netzwerkausfall noch nicht praktisch geprüft. |
+| L09 GUI | Dashboard unterschied fehlende Quelle und leeren Statusordner; 20/20 Verzeichnisprüfungen erfolgreich; Scrollbalken der Navigation sichtbar; NAS-Auftrag als submitted angezeigt. |
+| L10 Diagnose | Zwei erwartete Warnungen aufgezeichnet. CSV: 389 Byte, UTF-8 BOM, acht Spalten, Semikolon, zwei Datensätze mit UTC-Zeiten. ZIP: 758 Byte, CRC-Prüfung fehlerfrei, genau diagnose.json und README.txt; aggregierte Werte: 1 submitted, 0 pending/blocked/review, 1 Agent, 1 Agent-Prüffall, 2 Warnungen. Fehlende Versandquelle als null, nicht als 0. Keine individuellen Client-/Rechnernamen, internen Pfade oder Zugangsdaten im geprüften ZIP; die CSV enthält hingegen eine interne Test-Client-ID und ist für die interne Nutzung vorgesehen. |
+
+### Erkenntnisse und Grenzen
+
+- Der ursprüngliche automatische A4-Test verursachte einen Papierformatkonflikt trotz submitted. Windows meldete A4, der Treiber A5. Der erfolgreiche GUI-Druck nutzte A5, Zufuhr 1 und Originalgröße. Die synthetische A4-PDF wurde danach mit dem vorhandenen PrintAgent-Druckprofil A5, Zufuhr 1 und fit ausgegeben; keine produktiven Treibereinstellungen geändert. Diese Skalierung gilt nicht pauschal für Versandetiketten.
+- Die TCP/IP-Prüfung wurde aufgrund des reproduzierten Fehlers ergänzt. Der tatsächliche LPR-Port war bei abgeschaltetem Gerät nicht erreichbar und bei eingeschaltetem Gerät erreichbar. Die korrigierte Version hielt den Auftrag zurück und übergab ihn nach Wiederverbindung automatisch. Die Prüfung ist kein allgemeiner Nachweis physischer Druckbereitschaft und deckt nicht alle Anschlussarten ab.
+- Die reguläre Beendigung des Agents und das anschließende Altern der Meldung wurden beobachtet. Ein harter Ausfall ohne STOPPING-Meldung, eine unterbrochene SMB-Verbindung sowie parallele Claims auf der konkreten NAS-Freigabe bleiben praktische Erweiterungsprüfungen.
+- Die reale Carrier-API-Abnahme für GLS und Hermes und die produktive Migration/Freigabe sind nicht Bestandteil dieses Ergebnisses. Die vorhandene produktive DHL-Anbindung wurde nicht durch diesen Entwicklungsstand ersetzt.
+
+**Fazit:** Die bisher vorgesehenen praktischen GUI-, lokalen Druck- und regulären NAS-Druck-/Diagnoseprüfungen sind abgeschlossen. Keine allgemeine Produktionsfreigabe. Die wiederverwendbare Abnahmetabelle oben bleibt als Vorlage für weitere Installationen offen.
