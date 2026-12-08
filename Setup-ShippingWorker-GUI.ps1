@@ -96,8 +96,8 @@ function Invoke-SetupPreview {
     $preview=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true))
     $preview+=@(& $setup @setupArgs)
     $ui.Result.Text=($preview|Format-List|Out-String)
-    if($useOffline){$ui.Result.Text+="`nOffline-Renderer: SumatraPDF 3.6.1 x64; SHA-256-Pruefung, keine Ueberschreibung."}
-    if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenloeschung."}
+    if($useOffline){$ui.Result.Text+="`nOffline-PDF-Programm: SumatraPDF 3.6.1 x64; SHA-256-Prüfung, keine Überschreibung."}
+    if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenlöschung."}
     if(-not $Apply){return}
     if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1

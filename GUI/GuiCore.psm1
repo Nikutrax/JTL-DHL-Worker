@@ -1,7 +1,42 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 function Get-GuiPathFields { @('ExportPath','ImportPath','LabelPath','ProcessedPath','ErrorPath','StatePath','LogPath') }
+# Presentation only: never translate the configuration keys or directory names.
+function Get-GuiPathLabel([string]$Name) {
+    switch -CaseSensitive ($Name) {
+        'ExportPath' {'JTL-Exportordner'}
+        'ImportPath' {'JTL-Importordner'}
+        'LabelPath' {'Versandetiketten'}
+        'ReturnLabelPath' {'Retourenetiketten'}
+        'ProcessedPath' {'Verarbeitete Aufträge'}
+        'ErrorPath' {'Fehlerhafte Aufträge'}
+        'StatePath' {'Statusordner'}
+        'LogPath' {'Protokollordner'}
+        'TrackingBackupPath' {'Sicherung der Sendungsnummern'}
+        'ConfigPath' {'Konfigurationsordner'}
+        default {$Name}
+    }
+}
+function Get-GuiStatusLabel([string]$Code) {
+    switch ($Code) {
+        'pending' {'Wartet'}
+        'submitted' {'Übergeben (Druck nicht bestätigt)'}
+        'inflight' {'Übergabe läuft / prüfen'}
+        'review' {'Manuell prüfen'}
+        'blocked' {'Gesperrt'}
+        'READY' {'Bereit'}
+        'OFFLINE' {'Offline'}
+        'UNKNOWN' {'Unbekannt'}
+        'UNBEKANNT' {'Unbekannt'}
+        'NICHT_AKTUELL' {'Nicht aktuell'}
+        'FRESH' {'Aktuell'}
+        'STALE' {'Veraltet'}
+        'CSV_PUBLISHED_UNCONFIRMED' {'CSV bereitgestellt – JTL-Übernahme unbestätigt'}
+        'UNREADABLE_OR_MISMATCH' {'Nicht lesbar oder nicht zugeordnet'}
+        default {$Code}
+    }
+}
 function Read-GuiConfig {
     param([Parameter(Mandatory)][string]$Path)
     $config=Get-Content -LiteralPath $Path -Raw -Encoding UTF8|ConvertFrom-Json
@@ -169,4 +204,4 @@ function Get-GuiStandardRoot {
     }catch{return}
 }
 
-Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
+Export-ModuleMember -Function Get-GuiPathLabel,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot

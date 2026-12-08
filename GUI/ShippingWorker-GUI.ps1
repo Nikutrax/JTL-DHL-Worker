@@ -51,7 +51,7 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Hermes" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricHermes" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Unbekannt" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricUnknownCarrier" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
 </UniformGrid>
-<TextBlock Text="Druckwarteschlange und PrintAgents" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<TextBlock Text="Druckwarteschlange und Druckclients" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,4"/>
 <UniformGrid Columns="2" Margin="0,4,0,6">
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Wartende Druckaufträge" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricPrintPending" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Druckprüffälle" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricPrintReview" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
@@ -59,7 +59,7 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Offline gemeldete Drucker" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricOfflinePrinters" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
 </UniformGrid>
 <TextBlock x:Name="DashboardPrintInfo" TextWrapping="Wrap" Margin="0,6,0,10"/>
-<WrapPanel Margin="0,4,0,8"><Button x:Name="DashboardShipments" Content="Sendungen" Margin="0,0,8,0"/><Button x:Name="DashboardQueue" Content="Druckwarteschlange" Margin="0,0,8,0"/><Button x:Name="DashboardAgents" Content="PrintAgents" Margin="0,0,8,0"/><Button x:Name="DashboardWarnings" Content="Warnungen"/><TextBlock x:Name="DashboardWarningInfo" Margin="8,4,0,0" TextWrapping="Wrap"/></WrapPanel>
+<WrapPanel Margin="0,4,0,8"><Button x:Name="DashboardShipments" Content="Sendungen" Margin="0,0,8,0"/><Button x:Name="DashboardQueue" Content="Druckwarteschlange" Margin="0,0,8,0"/><Button x:Name="DashboardAgents" Content="Druckclients" Margin="0,0,8,0"/><Button x:Name="DashboardWarnings" Content="Warnungen"/><TextBlock x:Name="DashboardWarningInfo" Margin="8,4,0,0" TextWrapping="Wrap"/></WrapPanel>
 <CheckBox x:Name="AutoRefresh" Content="Automatisch alle 30 Sekunden aktualisieren (optional)" Margin="0,0,0,10"/>
 <TextBlock x:Name="LastRefresh" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
 <Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
@@ -119,11 +119,11 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <TextBlock Text="Skalierung" FontSize="12"/><ComboBox x:Name="SampleScale" MinHeight="26"/>
 </StackPanel></ScrollViewer>
 <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="4"><DockPanel><DockPanel DockPanel.Dock="Top"><ComboBox x:Name="SampleZoom" DockPanel.Dock="Right" Width="100" MinHeight="26"/><TextBlock Text="Vorschau" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock x:Name="SamplePreviewStatus" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="12"/><ScrollViewer x:Name="SampleViewport" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"><Image x:Name="SampleImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></ScrollViewer></DockPanel></Border>
-</Grid></DockPanel></TabItem><TabItem Header="PrintAgents"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Zentrale PrintAgent-Überwachung" FontSize="22"/><TextBlock Text="Statusmeldungen der ausgewählten gemeinsamen Druckwarteschlange. Veraltete Meldungen sind kein Beweis, dass der Rechner ausgeschaltet ist." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="AgentStatusRefresh" Content="Status aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="AgentAutoRefresh" Content="Alle 15 Sekunden aktualisieren" VerticalAlignment="Center" IsChecked="False"/></WrapPanel><TextBlock x:Name="AgentStatusInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Nur Diagnose. Keine Druckfreigabe oder Wiederholung. Druckerstatus laut letzter Agent-Meldung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="AgentStatusGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Druckerstatus"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Druckerübersicht" FontSize="22"/><TextBlock Text="Nur lesende Diagnose. Windows-Status nur für Drucker dieses Clients; andere Clients werden nicht direkt abgefragt." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="PrinterOverviewRefresh" Content="Status aktualisieren" Margin="0,0,10,0"/></WrapPanel><TextBlock x:Name="PrinterOverviewInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Übergeben bedeutet nicht physisch gedruckt. Prüffälle werden nicht automatisch nachgedruckt." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="PrinterOverviewGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Client-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="Renderer auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
+</Grid></DockPanel></TabItem><TabItem Header="Druckclients"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Zentrale Druckclient-Überwachung" FontSize="22"/><TextBlock Text="Statusmeldungen der ausgewählten gemeinsamen Druckwarteschlange. Veraltete Meldungen sind kein Beweis, dass der Rechner ausgeschaltet ist." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="AgentStatusRefresh" Content="Status aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="AgentAutoRefresh" Content="Alle 15 Sekunden aktualisieren" VerticalAlignment="Center" IsChecked="False"/></WrapPanel><TextBlock x:Name="AgentStatusInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Nur Diagnose. Keine Druckfreigabe oder Wiederholung. Druckerstatus laut letzter Agent-Meldung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="AgentStatusGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Druckerstatus"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Druckerübersicht" FontSize="22"/><TextBlock Text="Nur lesende Diagnose. Windows-Status nur für Drucker dieses Clients; andere Clients werden nicht direkt abgefragt." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="PrinterOverviewRefresh" Content="Status aktualisieren" Margin="0,0,10,0"/></WrapPanel><TextBlock x:Name="PrinterOverviewInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Übergeben bedeutet nicht physisch gedruckt. Prüffälle werden nicht automatisch nachgedruckt." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="PrinterOverviewGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Druckwarteschlange"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="PDF-Druckwarteschlange" FontSize="22"/><TextBlock Text="Lokale oder zentrale PDF-Warteschlange. Keine Versandbuchung. Freigabe und Client-Zuordnung erforderlich." TextWrapping="Wrap" Margin="0,6"/><TextBlock Text="Pfad zu vertrauenswürdiger SumatraPDF.exe"/><TextBox x:Name="PrintRenderer" Margin="0,4"/><CheckBox x:Name="SharedQueue" Content="Zentrale NAS-Warteschlange verwenden" Margin="0,5"/><TextBlock Text="UNC-Pfad (nur dedizierter Druckordner)"/><TextBox x:Name="SharedPath" Margin="0,4"/><TextBlock Text="Eindeutige Druckclient-ID"/><TextBox x:Name="PrintClientId" Margin="0,4"/><WrapPanel><Button x:Name="InstallRenderer" Content="SumatraPDF einrichten" Margin="0,0,8,0"/><Button x:Name="BrowseRenderer" Content="PDF-Programm auswählen" Margin="0,0,8,0"/><Button x:Name="SaveClient" Content="Client-Druckprofile speichern"/></WrapPanel><WrapPanel Margin="0,8"><Button x:Name="QueueRefresh" Content="Aktualisieren" Margin="0,0,8,0"/><Button x:Name="QueueSubmit" Content="Warteschlange übergeben"/></WrapPanel><TextBlock x:Name="QueueInfo" TextWrapping="Wrap" Margin="0,5"/></StackPanel><DataGrid x:Name="QueueGrid" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/></DockPanel></TabItem><TabItem Header="Sendungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top">
 <WrapPanel><Button x:Name="ReadShipments" Content="Sendungen laden" Padding="10,5"/><Button x:Name="ReviewOnly" Content="Nur Prüffälle" Padding="10,5" Margin="6,0"/><TextBox x:Name="SearchShipments" Width="180" Margin="6,0"/><Button x:Name="SearchButton" Content="Suchen" Padding="10,5"/></WrapPanel>
 <TextBlock x:Name="Statistics" Margin="0,10" TextWrapping="Wrap"/>
 </StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="RecoverPrint" Content="Druckübergabe wiederherstellen" Margin="6,0"/><Button x:Name="QueueLabel" Content="Neuen Nachdruck vormerken" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
-<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
+<DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Versanddienstleister" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Sendungsnummer" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
 </DockPanel></TabItem>
 <TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/><ComboBoxItem Content="Hermes Sandbox"/><ComboBoxItem Content="Hermes Production (gesperrt)"/></ComboBox>
 <TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock x:Name="CredUserLabel" Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock x:Name="CredPasswordLabel" Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
@@ -194,11 +194,28 @@ function Set-DhlFormatControls($config){
     }
 }
 Set-DhlFormatControls $script:config
+# The grid bindings and selected rows retain their original property names and codes.
+$columnLabels=@{
+    Id='Auftrags-ID';Reference='Referenz';Printer='Drucker';Client='Druckclient';Status='Status'
+    PrinterWaitReason='Wartegrund';CreatedUtc='Erstellt (UTC)';Agent='Druckclient-Status'
+    Carrier='Versanddienstleister';Tracking='Sendungsnummer';Pending='Wartend'
+    Submitted='Übergeben';Review='Prüffälle';Inflight='In Übergabe';Blocked='Gesperrt'
+    Prioritaet='Priorität';ErstmalsUtc='Erstmals (UTC)';ZuletztUtc='Zuletzt (UTC)'
+    EndeUtc='Ende (UTC)';LetzteMeldungUtc='Letzte Meldung (UTC)';AlterSekunden='Alter (Sekunden)'
+}
+foreach($gridName in @('QueueGrid','PrinterOverviewGrid','AgentStatusGrid','IncidentGrid','WarningGrid')){
+    $ui[$gridName].Add_AutoGeneratingColumn({
+        param($sender,$eventArgs)
+        $name=$eventArgs.PropertyName
+        if($columnLabels.ContainsKey($name)){$eventArgs.Column.Header=$columnLabels[$name]}
+    })
+}
 $boxes=@{}
+$pathLabels=@{}
 foreach($name in (Get-GuiPathFields)) {
-    $label=[Windows.Controls.TextBlock]::new();$label.Text=$name
+    $label=[Windows.Controls.TextBlock]::new();$label.Text=Get-GuiPathLabel $name;$label.ToolTip=$name
     $box=[Windows.Controls.TextBox]::new();$box.Margin=[Windows.Thickness]::new(0,4,0,10);$box.Text=[string]$script:config.$name
-    [void]$ui.Paths.Children.Add($label);[void]$ui.Paths.Children.Add($box);$boxes[$name]=$box
+    [void]$ui.Paths.Children.Add($label);[void]$ui.Paths.Children.Add($box);$boxes[$name]=$box;$pathLabels[$name]=$label
 }
 function Apply-StandardLayout {
     $plan=New-GuiShippingLayout -Root $ui.ShippingRoot.Text
@@ -213,7 +230,7 @@ $ui.LayoutMode.Add_SelectionChanged({
     if($standard){try{[void](Apply-StandardLayout)}catch{$ui.Message.Text='Hauptordner prüfen.'}}
 })
 $ui.ApplyLayout.Add_Click({
-    try{[void](Apply-StandardLayout);$ui.Message.Text='Standardpfade uebernommen. Keine Ordner erstellt.';Refresh-Summary}
+    try{[void](Apply-StandardLayout);$ui.Message.Text='Standardpfade übernommen. Keine Ordner erstellt.';Refresh-Summary}
     catch{$ui.Message.Text='Hauptordner ungültig.'}
 })
 $ui.CreateLayout.Add_Click({
@@ -232,11 +249,11 @@ function Invoke-PathDiagnostics {
         $targets=[ordered]@{}
         if($ui.LayoutMode.SelectedIndex -eq 0){
             $plan=Apply-StandardLayout
-            foreach($prop in $plan.Shared.PSObject.Properties){$targets["Gemeinsam / $($prop.Name)"]=[string]$prop.Value}
-            foreach($carrier in @('DHL','GLS','HERMES')){foreach($prop in $plan.Carriers.$carrier.PSObject.Properties){$targets["$carrier / $($prop.Name)"]=[string]$prop.Value}}
+            foreach($prop in $plan.Shared.PSObject.Properties){$targets["Gemeinsam / $(Get-GuiPathLabel $prop.Name)"]=[string]$prop.Value}
+            foreach($carrier in @('DHL','GLS','HERMES')){foreach($prop in $plan.Carriers.$carrier.PSObject.Properties){$targets["$carrier / $(Get-GuiPathLabel $prop.Name)"]=[string]$prop.Value}}
         }else{
             $config=[ordered]@{}
-            foreach($key in (Get-GuiPathFields)){$config[$key]=$boxes[$key].Text;$targets[$key]=$boxes[$key].Text}
+            foreach($key in (Get-GuiPathFields)){$config[$key]=$boxes[$key].Text;$targets[(Get-GuiPathLabel $key)]=$boxes[$key].Text}
             Test-GuiPaths ([pscustomobject]$config)
         }
         $lines=@(foreach($key in $targets.Keys){
@@ -300,7 +317,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
             $profile=Get-ClientPrinterProfile $p
             $name=if($f -ceq 'Original'){$profile.DefaultPaper}else{$f}
             $size=@($profile.Papers|Where-Object Name -CEQ $name)
-            if($size.Count -ne 1){throw 'Paper not unique.'}
+            if($size.Count -ne 1){throw 'Papierformat nicht eindeutig.'}
             if([Windows.MessageBox]::Show("PDF-Testseite an $p ($name) senden? Kein Versandlabel.",'Testdruck','YesNo','Question') -eq 'Yes'){
                 $tmp=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')+'.pdf')
                 try{
@@ -308,7 +325,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
                     $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PrintTest-'+[guid]::NewGuid().ToString('N'))
                     [void](New-PrintQueueJob -QueuePath $q -PdfPath $tmp -PrinterName $p -Reference 'TEST' -PaperFormat $f -PaperSource ([string]$sender.Tag.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$sender.Tag.Scale.SelectedItem)))
                     $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
-                    $ui.Message.Text="PDF-Teststatus: $($result[0].Status); physischer Druck nicht bestaetigt."
+                    $ui.Message.Text="PDF-Teststatus: $(Get-GuiStatusLabel $result[0].Status); physischer Druck nicht bestätigt."
                 }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
             }
         }catch{$ui.Message.Text="PDF-Test fehlgeschlagen: $($_.Exception.Message)"}
@@ -414,7 +431,7 @@ function Get-SamplePdfPreview([string]$Path) {
     $file=$task.GetAwaiter().GetResult()
     $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
     $doc=$task.GetAwaiter().GetResult()
-    if($doc.PageCount -lt 1){throw 'Empty PDF'}
+    if($doc.PageCount -lt 1){throw 'PDF enthält keine Seiten.'}
     $page=$doc.GetPage(0);$script:samplePageWidth=[double]$page.Size.Width;$script:samplePageHeight=[double]$page.Size.Height
     $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
     try{
@@ -498,7 +515,7 @@ $ui.SamplePrint.Add_Click({
         $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-SampleTest-'+[guid]::NewGuid().ToString('N'))
         [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedItem.Tag))
         $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
-        $ui.SampleStatus.Text="Status: $($result[0].Status); physischer Druck nicht bestätigt. Lokale Testwarteschlange: $q"
+        $ui.SampleStatus.Text="Status: $(Get-GuiStatusLabel $result[0].Status); physischer Druck nicht bestätigt. Lokale Testwarteschlange: $q"
     }catch{$ui.SampleStatus.Text=$_.Exception.Message}
 })
 $ui.SampleProduct.SelectedIndex=0
@@ -558,7 +575,8 @@ function Refresh-Summary {
     Update-IncidentView
     try {
         $environment=[string]$script:config.Environment
-        $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $environment"
+        $environmentDisplay=switch($environment){'Sandbox'{'Testbetrieb (Sandbox)'};'Production'{'Produktivbetrieb'};default{'Unbekannt'}}
+        $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $environmentDisplay"
         Update-HeaderStatus
         $shipments=@();$jobs=@();$agents=@()
         $shipAvailable=$false;$queueAvailable=$false;$agentAvailable=$false
@@ -615,7 +633,7 @@ function Open-DashboardTab([string]$Header){
 }
 $ui.DashboardShipments.Add_Click({Open-DashboardTab 'Sendungen'})
 $ui.DashboardQueue.Add_Click({Open-DashboardTab 'Druckwarteschlange'})
-$ui.DashboardAgents.Add_Click({Open-DashboardTab 'PrintAgents'})
+$ui.DashboardAgents.Add_Click({Open-DashboardTab 'Druckclients'})
 $ui.DashboardWarnings.Add_Click({Open-DashboardTab 'Warnungen'})
 $ui.WarningRefresh.Add_Click({Refresh-Summary})
 $ui.IncidentRefresh.Add_Click({Refresh-Summary})
@@ -671,7 +689,7 @@ $ui.Load.Add_Click({
         $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
         if($d.ShowDialog() -eq $true){
             $candidate=Read-GuiConfig $d.FileName
-            foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Missing $key"}}
+            foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Pfadangabe fehlt: $(Get-GuiPathLabel $key)"}}
             $ui.LayoutMode.SelectedIndex=1
             $script:config=$candidate
             Set-DhlFormatControls $candidate
@@ -691,7 +709,7 @@ $ui.Load.Add_Click({
                     if($plan.Count -eq 1){
                         if($printers -ccontains [string]$plan[0].PrinterName){$r.Printer.SelectedItem=[string]$plan[0].PrinterName}else{$r.Printer.SelectedIndex=-1}
                         $paperName=[string]$plan[0].PaperFormat
-                        if($r.Format.ItemsSource -ccontains $paperName){$r.Format.SelectedItem=$paperName}else{if($paperName -ne 'Original'){$ui.Message.Text='Altes Papierformat bitte neu auswaehlen.'}}
+                        if($r.Format.ItemsSource -ccontains $paperName){$r.Format.SelectedItem=$paperName}else{if($paperName -ne 'Original'){$ui.Message.Text='Altes Papierformat bitte neu auswählen.'}}
                         if($plan[0].PSObject.Properties['PaperSource'] -and $r.Source.ItemsSource -ccontains [string]$plan[0].PaperSource){$r.Source.SelectedItem=[string]$plan[0].PaperSource}
                         if($plan[0].PSObject.Properties['Scaling'] -and $r.Scale.ItemsSource -ccontains (Get-ScaleLabel ([string]$plan[0].Scaling))){$r.Scale.SelectedItem=Get-ScaleLabel ([string]$plan[0].Scaling)}
                         $r.Mode.SelectedIndex=Get-GuiPrintModeIndex -Plan $plan[0]
@@ -706,14 +724,14 @@ function Get-GuiGlsMethods {
     $methods=@($ui.GlsMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})
     $probe=[pscustomobject]@{GlsShippingMethods=$methods;HermesShippingMethods=@($ui.HermesMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})}
     [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $probe)
-    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'GLS'){throw 'Invalid GLS mapping.'}}
+    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'GLS'){throw 'Ungültige GLS-Versandart.'}}
     return ,$methods
 }
 function Get-GuiHermesMethods {
     $methods=@($ui.HermesMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})
     $probe=[pscustomobject]@{HermesShippingMethods=$methods;GlsShippingMethods=@($ui.GlsMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})}
     [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $probe)
-    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'HERMES'){throw 'Invalid Hermes mapping.'}}
+    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'HERMES'){throw 'Ungültige Hermes-Versandart.'}}
     return ,$methods
 }
 $ui.CheckHermesMethods.Add_Click({try{$m=Get-GuiHermesMethods;$ui.Message.Text="Hermes: $($m.Count) Versandarten offline geprüft. API-Aufrufe gesperrt."}catch{$ui.Message.Text='Ungültige oder kollidierende Hermes-Versandart.'}})
@@ -723,10 +741,10 @@ $ui.StationCheck.Add_Click({
     $post = $ui.StationPost.Text.Trim()
     $zip = $ui.StationZip.Text.Trim()
     $city = $ui.StationCity.Text.Trim()
-    if ($number -notmatch '^\d{3}$' -or [int]$number -lt 100 -or ($kind -eq 'Postfiliale' -and [int]$number -lt 401)) { $ui.StationResult.Text='Stationsnummer ungueltig.'; return }
+    if ($number -notmatch '^\d{3}$' -or [int]$number -lt 100 -or ($kind -eq 'Postfiliale' -and [int]$number -lt 401)) { $ui.StationResult.Text='Stationsnummer ungültig.'; return }
     if ($post -notmatch '^\d{6,10}$') { $ui.StationResult.Text='Postnummer muss 6 bis 10 Ziffern enthalten.'; return }
     if ($zip -notmatch '^\d{5}$' -or -not $city) { $ui.StationResult.Text='Deutsche PLZ und Ort erforderlich.'; return }
-    $ui.StationResult.Text="Adressformat plausibel. JTL: Strasse=$kind; Hausnummer=$number; Adresszusatz=$post; PLZ=$zip; Ort=$city; Land=DE. Keine DHL-Bestaetigung."
+    $ui.StationResult.Text="Adressformat plausibel. JTL: Straße=$kind; Hausnummer=$number; Adresszusatz=$post; PLZ=$zip; Ort=$city; Land=DE. Keine DHL-Bestätigung."
 })
 $ui.CheckGlsMethods.Add_Click({try{$m=Get-GuiGlsMethods;$ui.Message.Text="GLS: $($m.Count) $(if($m.Count -eq 1){'Versandart'}else{'Versandarten'}) offline geprüft. Buchungen gesperrt."}catch{$ui.Message.Text='Ungültige oder kollidierende GLS-Versandart.'}})
 $ui.Save.Add_Click({
@@ -776,7 +794,7 @@ function Get-QueueSelection {
     if($ui.SharedQueue.IsChecked){
         $path=$ui.SharedPath.Text.Trim();$client=$ui.PrintClientId.Text.Trim()
         if($path -notmatch '^\\\\[^\\]+\\[^\\]+\\[^\\]+' -or $path -match '(^|\\)\.\.?($|\\)' -or $path.StartsWith('\\?\') -or $path.StartsWith('\\.\')){throw 'Dedizierten UNC-Unterordner angeben.'}
-        if($client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungueltige Client-ID.'}
+        if($client -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'){throw 'Ungültige Druckclient-ID.'}
         if(-not (Test-Path -LiteralPath $path -PathType Container)){throw 'NAS-Druckordner nicht erreichbar.'}
         return @{Path=$path;Client=$client}
     }
@@ -794,14 +812,14 @@ $ui.InstallRenderer.Add_Click({
         $selected=$ui.PrintRenderer.Text.Trim()
         if($selected -and (Test-Path -LiteralPath $selected -PathType Leaf)){$existing=$selected}
         if(-not $existing){
-            $answer=[Windows.MessageBox]::Show('SumatraPDF fehlt. Jetzt ueber Microsoft WinGet installieren und die Paket-/Quellbedingungen akzeptieren?','PDF-Druck einrichten','YesNo','Question')
+            $answer=[Windows.MessageBox]::Show('SumatraPDF fehlt. Jetzt über Microsoft WinGet installieren und die Paket-/Quellbedingungen akzeptieren?','PDF-Druck einrichten','YesNo','Question')
             if($answer -ne 'Yes'){return}
         }
         $setup=Join-Path $PSScriptRoot 'Setup-PrintClient.ps1'
         if($existing){& $setup -Mode Print -Renderer $existing}else{& $setup -Mode Print -InstallMissing}
         $saved=Get-Content -LiteralPath $script:clientSettings -Raw -Encoding UTF8|ConvertFrom-Json
         $ui.PrintRenderer.Text=$saved.Renderer
-        $ui.Message.Text='SumatraPDF bereit. PDF-Testdruck im Druckerbereich ausfuehren.'
+        $ui.Message.Text='SumatraPDF bereit. PDF-Testdruck im Druckerbereich ausführen.'
     }catch{$ui.Message.Text="PDF-Einrichtung fehlgeschlagen: $($_.Exception.Message)"}
 })
 $ui.BrowseRenderer.Add_Click({
@@ -862,16 +880,16 @@ $ui.AgentStatusRefresh.Add_Click({Refresh-AgentStatus})
 $agentTimer=[Windows.Threading.DispatcherTimer]::new()
 $agentTimer.Interval=[timespan]::FromSeconds(15)
 $agentTimer.Add_Tick({
-    if(-not $SmokeTest -and $ui.AgentAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'PrintAgents'){Refresh-AgentStatus}
+    if(-not $SmokeTest -and $ui.AgentAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'Druckclients'){Refresh-AgentStatus}
 })
 $ui.AgentAutoRefresh.Add_Checked({
-    if(-not $SmokeTest -and $ui.MainTabs.SelectedItem.Header -eq 'PrintAgents'){Refresh-AgentStatus;$agentTimer.Start()}
+    if(-not $SmokeTest -and $ui.MainTabs.SelectedItem.Header -eq 'Druckclients'){Refresh-AgentStatus;$agentTimer.Start()}
 })
 $ui.AgentAutoRefresh.Add_Unchecked({$agentTimer.Stop()})
 $ui.MainTabs.Add_SelectionChanged({
     param($sender,$eventArgs)
     if($eventArgs.Source -ne $ui.MainTabs){return}
-    if(-not $SmokeTest -and $ui.AgentAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'PrintAgents'){Refresh-AgentStatus;$agentTimer.Start()}
+    if(-not $SmokeTest -and $ui.AgentAutoRefresh.IsChecked -and $ui.MainTabs.SelectedItem.Header -eq 'Druckclients'){Refresh-AgentStatus;$agentTimer.Start()}
     else{$agentTimer.Stop()}
 })
 $window.Add_Closed({$agentTimer.Stop()})
@@ -894,7 +912,7 @@ function Refresh-PrinterOverview {
     try{$names=@(Get-CimInstance -ClassName Win32_Printer -OperationTimeoutSec 5 -ErrorAction Stop|Select-Object -ExpandProperty Name)}catch{}
     $ui.PrinterOverviewGrid.ItemsSource=@(Get-PrintQueueOverview -Jobs $jobs -LocalPrinterNames $names -LocalClient $localClient -QueueAvailable $available)
     $scope=if($ui.SharedQueue.IsChecked){'NAS-Warteschlange'}else{'Lokale Warteschlange'}
-    $summary=if($available){"$($jobs.Count) Druckauftraege gelesen."}else{'Warteschlange fehlt oder ist nicht erreichbar; keine Auftragszahlen.'}
+    $summary=if($available){"$($jobs.Count) Druckaufträge gelesen."}else{'Warteschlange fehlt oder ist nicht erreichbar; keine Auftragszahlen.'}
     $ui.PrinterOverviewInfo.Text="$scope | $summary | Abfrage: $(Get-Date -Format 'dd.MM.yyyy HH:mm:ss')"
 }
 $ui.PrinterOverviewRefresh.Add_Click({
@@ -903,17 +921,17 @@ $ui.PrinterOverviewRefresh.Add_Click({
 function Refresh-PrintQueue {
     Set-QueueSelection
     $ui.QueueGrid.ItemsSource=@(Get-PrintQueue -QueuePath $script:queuePath)
-    $ui.QueueInfo.Text='pending mit PrinterWaitReason = wartet auf Drucker; der PrintAgent prueft erneut. submitted = uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen, keine automatische Wiederholung.'
+    $ui.QueueInfo.Text='Wartet mit Wartegrund: Der Druckclient prüft erneut. Übergeben bedeutet nicht physisch gedruckt. Laufende Übergabe oder Prüffall: manuell prüfen, keine automatische Wiederholung.'
 }
 $ui.QueueRefresh.Add_Click({try{Refresh-PrintQueue}catch{$ui.Message.Text='Druckwarteschlange nicht lesbar.'}})
 $ui.QueueSubmit.Add_Click({
     try{
         Set-QueueSelection
-        if([Windows.MessageBox]::Show('Alle wartenden PDF-Auftraege an die zugeordneten Drucker senden? Keine Versandbuchung.','Druckwarteschlange','YesNo','Question') -eq 'Yes'){
+        if([Windows.MessageBox]::Show('Alle wartenden PDF-Aufträge an die zugeordneten Drucker senden? Keine Versandbuchung.','Druckwarteschlange','YesNo','Question') -eq 'Yes'){
             $ui.QueueGrid.ItemsSource=@(Invoke-PrintQueue -QueuePath $script:queuePath -SumatraPath $ui.PrintRenderer.Text -Client $script:printClient -Submit)
             Refresh-PrintQueue
         }
-    }catch{$ui.Message.Text='Druckuebergabe nicht moeglich. Renderer und Warteschlange pruefen.'}
+    }catch{$ui.Message.Text='Druckübergabe nicht möglich. PDF-Programm und Warteschlange prüfen.'}
 })
 $ui.RecoverPrint.Add_Click({
     try{
@@ -923,24 +941,24 @@ $ui.RecoverPrint.Add_Click({
         if(-not $ui.SharedQueue.IsChecked){throw 'Zentrale Warteschlange erforderlich.'}
         $cfg=$script:config
         if(-not $cfg.PSObject.Properties['SharedPrintEnabled'] -or $cfg.SharedPrintEnabled -isnot [bool] -or -not $cfg.SharedPrintEnabled){throw 'Geladene Server-Konfiguration hat keine freigegebene automatische Druckroute.'}
-        if($cfg.SharedPrintQueuePath -ine $q.Path -or $cfg.StatePath -ine $boxes.StatePath.Text -or $cfg.LabelPath -ine $boxes.LabelPath.Text){throw 'Geladene Server-Pfade und GUI muessen uebereinstimmen.'}
+        if($cfg.SharedPrintQueuePath -ine $q.Path -or $cfg.StatePath -ine $boxes.StatePath.Text -or $cfg.LabelPath -ine $boxes.LabelPath.Text){throw 'Geladene Server-Pfade und GUI müssen übereinstimmen.'}
         $stateFile=Join-Path (Join-Path $cfg.StatePath 'Production') ($row.Paket+'.json')
         $state=Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8|ConvertFrom-Json
-        if($state.paketRef -cne $row.Paket -or $state.tracking -cne $row.Tracking){throw 'Sendungsidentitaet geaendert.'}
+        if($state.paketRef -cne $row.Paket -or $state.tracking -cne $row.Tracking){throw 'Sendungsidentität geändert.'}
         [void](Get-GuiReprintFile -Row $row -LabelRoot $cfg.LabelPath)
-        if([Windows.MessageBox]::Show("Druckuebergabe fuer $($row.Paket) wiederherstellen? Fehlender Auftrag kann sofort gedruckt werden. Bestehende Auftraege werden nicht erneut freigegeben. Keine Neubuchung.",'Druck-Recovery','YesNo','Question') -ne 'Yes'){return}
+        if([Windows.MessageBox]::Show("Druckübergabe für $($row.Paket) wiederherstellen? Fehlender Auftrag kann sofort gedruckt werden. Bestehende Aufträge werden nicht erneut freigegeben. Keine Neubuchung.",'Druckwiederherstellung','YesNo','Question') -ne 'Yes'){return}
         Import-Module (Join-Path $PSScriptRoot 'WorkerPrintBridge.psm1') -Force
         $id=Publish-WorkerPrintJob -Config $cfg -State $state
         if(-not $id){throw 'Keine passende automatische Druckroute.'}
         Show-Shipments
         $ui.Message.Text="Druckauftrag vorhanden oder erstellt: $id. Kein physischer Drucknachweis."
-    }catch{$ui.Message.Text="Wiederherstellung nicht ausgefuehrt: $($_.Exception.Message)"}
+    }catch{$ui.Message.Text="Wiederherstellung nicht ausgeführt: $($_.Exception.Message)"}
 })
 $ui.QueueLabel.Add_Click({
     try{
         Set-QueueSelection
         $row=$ui.ShipmentGrid.SelectedItem
-        if(-not $row){throw 'Sendung auswaehlen.'}
+        if(-not $row){throw 'Sendung auswählen.'}
         $file=Get-GuiReprintFile -Row $row -LabelRoot $boxes.LabelPath.Text
         # Initially only the verified domestic product code is mapped.
         $mapping=@(Get-DhlPrintProducts|Where-Object {$_.Product -ceq $row.Produkt -and $_.ShippingMethod -ceq $row.Versandart})
@@ -949,7 +967,7 @@ $ui.QueueLabel.Add_Click({
         if($route.Mode.SelectedIndex -eq 0){throw 'Nur PDF speichern aktiv.'}
 
         $printer=[string]$route.Printer.SelectedItem
-        if(-not $printer){throw 'Drucker auswaehlen.'}
+        if(-not $printer){throw 'Drucker auswählen.'}
         $answer=[Windows.MessageBox]::Show("Vorhandenes PDF $($row.Paket) an $printer vormerken? Ja = neuer Druckauftrag (auch Nachdruck), keine Versandbuchung.",'PDF-Druck','YesNo','Question')
         if($answer -eq 'Yes'){
             $id=New-PrintQueueJob -QueuePath $script:queuePath -PdfPath $file -PrinterName $printer -Reference ('DHL-'+$row.Paket) -Client $script:printClient -Reprint -PaperFormat ([string]$route.Format.SelectedItem) -PaperSource ([string]$route.Source.SelectedItem) -Scaling (Get-ScaleCode ([string]$route.Scale.SelectedItem))
@@ -1002,7 +1020,7 @@ $ui.ReviewExport.Add_Click({
         if(-not $row){throw 'Sendung auswählen.'}
         $path=Export-GuiTrackingReview -Row $row -DestinationDirectory ([IO.Path]::GetTempPath())
         $ui.Message.Text="Prüfdatei (kein Import): $path"
-    }catch{$ui.Message.Text='Kein eindeutiger Trackingnachweis fuer den Export.'}
+    }catch{$ui.Message.Text='Kein eindeutiger Sendungsnummernnachweis für den Export.'}
 })
 
 $ui.ServerAccount.Text=[Security.Principal.WindowsIdentity]::GetCurrent().Name
@@ -1014,7 +1032,7 @@ function Get-OwnedDiagnosticTask {
     if(-not $task -or $task.TaskName -ne $script:serverTaskName -or $task.TaskPath -ne '\'){throw 'Diagnoseaufgabe nicht eindeutig.'}
     $expected='-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $PSScriptRoot 'Invoke-ServerDiagnostic.ps1')+'" -ConfigPath "'+$ui.ServerConfig.Text+'"'
     $actions=@($task.Actions)
-    if($actions.Count -ne 1 -or $actions[0].Arguments -cne $expected -or $actions[0].Execute -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -or $actions[0].WorkingDirectory -ine $repo -or $task.Principal.LogonType -ne 'Password' -or $task.Principal.RunLevel -ne 'Limited'){throw 'Aufgabe gehoert nicht eindeutig zu dieser Installation und JSON-Datei.'}
+    if($actions.Count -ne 1 -or $actions[0].Arguments -cne $expected -or $actions[0].Execute -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -or $actions[0].WorkingDirectory -ine $repo -or $task.Principal.LogonType -ne 'Password' -or $task.Principal.RunLevel -ne 'Limited'){throw 'Aufgabe gehört nicht eindeutig zu dieser Installation und JSON-Datei.'}
     $expectedSid=([Security.Principal.NTAccount]::new($ui.ServerAccount.Text)).Translate([Security.Principal.SecurityIdentifier]).Value
     $actualSid=([Security.Principal.NTAccount]::new([string]$task.Principal.UserId)).Translate([Security.Principal.SecurityIdentifier]).Value
     if($expectedSid -ne $actualSid){throw 'Ausführungskonto stimmt nicht überein.'}
@@ -1144,7 +1162,7 @@ $ui.SaveCredential.Add_Click({
             $environment=if($ui.CredentialCarrier.SelectedIndex -eq 2){'Sandbox'}else{'Production'}
             $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='DPAPI (*.dpapi)|*.dpapi';$d.FileName="hermes-$($environment.ToLowerInvariant())-credentials.dpapi"
             if($d.ShowDialog() -eq $true){
-                if([IO.Path]::GetFileName($d.FileName) -cne "hermes-$($environment.ToLowerInvariant())-credentials.dpapi"){throw 'Invalid credential filename.'}
+                if([IO.Path]::GetFileName($d.FileName) -cne "hermes-$($environment.ToLowerInvariant())-credentials.dpapi"){throw 'Ungültiger Dateiname für Zugangsdaten.'}
                 $idPtr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($ui.CredId.SecurePassword)
                 try{
                     $credential=[pscredential]::new([Runtime.InteropServices.Marshal]::PtrToStringBSTR($idPtr),$ui.CredSecret.SecurePassword)
@@ -1242,6 +1260,18 @@ if($SmokeTest){
     $ui.AgentAutoRefresh.IsChecked=$true
     if($agentTimer.IsEnabled){throw 'Smoke test must not start agent monitor timer.'}
     $ui.AgentAutoRefresh.IsChecked=$false
+    $expectedLabels=@('JTL-Exportordner','JTL-Importordner','Versandetiketten','Verarbeitete Aufträge','Fehlerhafte Aufträge','Statusordner','Protokollordner')
+    $expectedKeys=@('ExportPath','ImportPath','LabelPath','ProcessedPath','ErrorPath','StatePath','LogPath')
+    if(((Get-GuiPathFields) -join '|') -cne ($expectedKeys -join '|')){throw 'Path configuration keys changed.'}
+    for($i=0;$i -lt $expectedKeys.Count;$i++){
+        $key=$expectedKeys[$i]
+        if($pathLabels[$key].Text -cne $expectedLabels[$i] -or $pathLabels[$key].ToolTip -cne $key){throw "German path label mismatch: $key"}
+    }
+    if(@($ui.MainTabs.Items|Where-Object Header -eq 'Druckclients').Count -ne 1){throw 'German print client tab missing.'}
+    if((Get-GuiStatusLabel 'submitted') -cne 'Übergeben (Druck nicht bestätigt)' -or (Get-GuiStatusLabel 'unknown-code') -cne 'unknown-code'){throw 'Display status mapping failed.'}
+    $ui.QueueGrid.ItemsSource=@([pscustomobject]@{Id='test';Printer='Test';Status='pending';PrinterWaitReason='OFFLINE'})
+    $ui.QueueGrid.UpdateLayout()
+    $ui.QueueGrid.ItemsSource=$null
     $ui.GlsMethods.Text="GLS Paket`nGLS Test"
     $methods=Get-GuiGlsMethods
     if($methods.Count -ne 2 -or $methods[1] -cne 'GLS Test'){throw 'GLS methods roundtrip failed.'}
