@@ -91,6 +91,7 @@ function Get-PrintQueue {
             $state='unknown'
             $markers=@(foreach($s in @('pending','inflight','submitted','review')){if(Test-Path -LiteralPath (Join-Path $d.FullName $s)){$s}})
             if($markers.Count -eq 1){$state=$markers[0]}elseif($markers.Count -gt 1){$state='review'}
+            if($state -ceq 'pending' -and ((Test-Path -LiteralPath (Join-Path $d.FullName 'claim.json')) -or (Test-Path -LiteralPath (Join-Path $d.FullName 'error.txt')))){$state='review'}
             $waitReason=''
             if($state -ceq 'pending'){
                 try{
@@ -158,6 +159,7 @@ function Invoke-PrintQueue {
             $assigned=if($j.PSObject.Properties['Client']){[string]$j.Client}else{''}
             if($assigned -cne $Client -or $j.Printer -cne $job.Printer -or $j.Id -cne $job.Id){throw 'Job assignment changed.'}
             if(@(foreach($marker in @('pending','submitted','review')){if(Test-Path -LiteralPath (Join-Path $dir $marker)){$marker}}).Count -gt 0){throw 'Conflicting queue markers.'}
+            if((Test-Path -LiteralPath (Join-Path $dir 'claim.json')) -or (Test-Path -LiteralPath (Join-Path $dir 'error.txt'))){throw 'Existing dispatch evidence; manual review required.'}
             [IO.File]::WriteAllText((Join-Path $dir 'claim.json'),(@{Client=$Client;Computer=$env:COMPUTERNAME;Utc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json))
             $pdf=Join-Path $dir 'label.pdf'
             if((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ine $j.Hash){throw 'PDF hash mismatch.'}
