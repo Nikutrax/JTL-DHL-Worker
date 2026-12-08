@@ -105,6 +105,38 @@ function Get-PrintQueue {
         }catch{[pscustomobject]@{Id=$d.Name;Reference='';Printer='';Client='';Status='unreadable';PrinterWaitReason='';CreatedUtc=''}}
     }
 }
+function Invoke-PrintRenderer {
+    param($Job,[string]$Pdf,[string]$Executable)
+    $j=$Job
+    $settings=[Drawing.Printing.PrinterSettings]::new();$settings.PrinterName=$j.Printer
+    if(-not $settings.IsValid){throw 'Printer unavailable.'}
+    if($j.Printer -match '["\r\n]' -or $pdf -match '["\r\n]'){throw 'Invalid argument.'}
+    $scale=if($j.PSObject.Properties['Scaling']){[string]$j.Scaling}else{'noscale'}
+    if($scale -cnotin @('noscale','fit','shrink')){throw 'Invalid scaling.'}
+    $paper=if($j.PSObject.Properties['PaperFormat']){[string]$j.PaperFormat}else{'Original'}
+    $source=if($j.PSObject.Properties['PaperSource']){[string]$j.PaperSource}else{'Default'}
+    $options=@($scale)
+    if($paper -cne 'Original'){
+        if($paper -match '[,"\r\n]'){throw 'Invalid paper name.'}
+        $standard=@{'A4'=9;'A5'=11;'A6'=70;'A3'=8;'Letter'=1;'Legal'=5}
+        $matches=@($settings.PaperSizes|Where-Object {$_.PaperName -ceq $paper -or ($standard.ContainsKey($paper) -and $_.RawKind -eq $standard[$paper])})
+        if($matches.Count -ne 1){throw 'Paper not uniquely supported by driver.'}
+        $options+=('paper='+$paper)
+    }
+    if($source -cne 'Default'){
+        $bins=@($settings.PaperSources|Where-Object {$_.SourceName -ceq $source})
+        if($bins.Count -ne 1){throw 'Paper source unavailable.'}
+        $options+=('bin='+$bins[0].RawKind)
+    }
+    $argsLine='-print-to "'+$j.Printer+'" -print-settings "'+($options -join ',')+'" -silent "'+$pdf+'"'
+    # Never restore pending after this point, even when the renderer fails.
+    $p=Start-Process -FilePath $Executable -ArgumentList $argsLine -PassThru
+    try{
+        if(-not $p.WaitForExit(60000)){throw 'Timeout; print outcome unknown.'}
+        if($p.ExitCode -ne 0){throw ('PDF renderer exit '+$p.ExitCode)}
+    }finally{$p.Dispose()}
+}
+
 function Invoke-PrintQueue {
     param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$SumatraPath,[switch]$Submit,[string]$Client="")
     if(-not $Submit){return Get-PrintQueue -QueuePath $QueuePath}
@@ -129,33 +161,9 @@ function Invoke-PrintQueue {
             [IO.File]::WriteAllText((Join-Path $dir 'claim.json'),(@{Client=$Client;Computer=$env:COMPUTERNAME;Utc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json))
             $pdf=Join-Path $dir 'label.pdf'
             if((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ine $j.Hash){throw 'PDF hash mismatch.'}
-            $settings=[Drawing.Printing.PrinterSettings]::new();$settings.PrinterName=$j.Printer
-            if(-not $settings.IsValid){throw 'Printer unavailable.'}
-            if($j.Printer -match '["\r\n]' -or $pdf -match '["\r\n]'){throw 'Invalid argument.'}
-            $scale=if($j.PSObject.Properties['Scaling']){[string]$j.Scaling}else{'noscale'}
-            if($scale -cnotin @('noscale','fit','shrink')){throw 'Invalid scaling.'}
-            $paper=if($j.PSObject.Properties['PaperFormat']){[string]$j.PaperFormat}else{'Original'}
-            $source=if($j.PSObject.Properties['PaperSource']){[string]$j.PaperSource}else{'Default'}
-            $options=@($scale)
-            if($paper -cne 'Original'){
-                if($paper -match '[,"\r\n]'){throw 'Invalid paper name.'}
-                $standard=@{'A4'=9;'A5'=11;'A6'=70;'A3'=8;'Letter'=1;'Legal'=5}
-                $matches=@($settings.PaperSizes|Where-Object {$_.PaperName -ceq $paper -or ($standard.ContainsKey($paper) -and $_.RawKind -eq $standard[$paper])})
-                if($matches.Count -ne 1){throw 'Paper not uniquely supported by driver.'}
-                $options+=('paper='+$paper)
-            }
-            if($source -cne 'Default'){
-                $bins=@($settings.PaperSources|Where-Object {$_.SourceName -ceq $source})
-                if($bins.Count -ne 1){throw 'Paper source unavailable.'}
-                $options+=('bin='+$bins[0].RawKind)
-            }
-            $argsLine='-print-to "'+$j.Printer+'" -print-settings "'+($options -join ',')+'" -silent "'+$pdf+'"'
-            # Never restore pending after this point, even when the renderer fails.
-            $p=Start-Process -FilePath $exe.FullName -ArgumentList $argsLine -PassThru
-            try{
-                if(-not $p.WaitForExit(60000)){throw 'Timeout; print outcome unknown.'}
-                if($p.ExitCode -ne 0){throw ('PDF renderer exit '+$p.ExitCode)}
-            }finally{$p.Dispose()}
+            # Recheck after claim; any uncertainty from here on requires review.
+            if((Get-PrintPrinterReadiness -PrinterName $j.Printer) -cne 'READY'){throw 'Printer changed after claim; manual review required.'}
+            Invoke-PrintRenderer -Job $j -Pdf $pdf -Executable $exe.FullName
             [IO.File]::Move($inflight,(Join-Path $dir 'submitted'))
         }catch{
             [IO.File]::WriteAllText((Join-Path $dir 'error.txt'),$_.Exception.Message)
