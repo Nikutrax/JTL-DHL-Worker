@@ -65,7 +65,7 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
 <TextBlock Text="CSV bereitgestellt ist keine bestätigte JTL-Übernahme. Prozesskandidaten und Aufgabenstatus im Bereich System." TextWrapping="Wrap" Margin="0,16,0,0"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Warnungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Warnungen und Prüffälle" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Aktuelle Diagnose, kein historisches Ereignisprotokoll. Erkannt = Zeitpunkt der Abfrage; Quellzeit = vorhandene Zeitangabe der Statusdatei." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="WarningRefresh" Content="Warnungen aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="WarningCriticalOnly" Content="Nur kritische Prüffälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="WarningInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Keine automatische Buchung, Druckfreigabe oder Wiederholung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="WarningGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TabItem Header="Störungsprotokoll"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Lokales Störungsprotokoll" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Erste und letzte Beobachtung. Nicht mehr gemeldet bedeutet nicht nachweislich behoben." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><CheckBox x:Name="IncidentEnabled" Content="Lokal aufzeichnen" VerticalAlignment="Center" IsChecked="False" Margin="0,0,12,0"/><Button x:Name="IncidentRefresh" Content="Jetzt aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="IncidentOpenOnly" Content="Nur offene Fälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="IncidentInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Aufzeichnung nur bei Statusabfragen dieser GUI. Keine Änderung von Versand- oder Druckaufträgen." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="IncidentGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Warnungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Warnungen und Prüffälle" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Aktuelle Diagnose, kein historisches Ereignisprotokoll. Erkannt = Zeitpunkt der Abfrage; Quellzeit = vorhandene Zeitangabe der Statusdatei." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="WarningRefresh" Content="Warnungen aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="WarningCriticalOnly" Content="Nur kritische Prüffälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="WarningInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Keine automatische Buchung, Druckfreigabe oder Wiederholung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="WarningGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
 <WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
 <TextBlock Text="Ordnerstruktur" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,5"/>
@@ -179,7 +179,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','IncidentEnabled','IncidentRefresh','IncidentOpenOnly','IncidentInfo','IncidentGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -516,6 +516,17 @@ function Update-HeaderStatus {
     $ui.HeaderStatus.Text="Community Edition | v1.19-dev (Hermes gesperrt) | $label"
     $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
 }
+$script:incidentRows=@()
+$script:incidentLoaded=$false
+function Update-IncidentView {
+    $rows=@($script:incidentRows)
+    if($ui.IncidentOpenOnly.IsChecked){$rows=@($rows|Where-Object Status -CEQ 'Offen')}
+    $ui.IncidentGrid.ItemsSource=$rows
+    if(-not $ui.IncidentEnabled.IsChecked){$ui.IncidentInfo.Text='Lokale Aufzeichnung deaktiviert. Vorhandene Dateien bleiben erhalten.';return}
+    if(-not $script:incidentLoaded){$ui.IncidentInfo.Text='Keine auswertbare Protokollabfrage. Vorhandene Dateien bleiben erhalten.';return}
+    $open=@($script:incidentRows|Where-Object Status -CEQ 'Offen').Count
+    $ui.IncidentInfo.Text="$($rows.Count) angezeigte Fälle | $open offen | Zeitangaben UTC"
+}
 $script:warningRows=@()
 $script:warningLoaded=$false
 function Update-WarningView {
@@ -540,6 +551,8 @@ function Refresh-Summary {
     $ui.DashboardPrintInfo.Text='Druck- und Agentstatus nicht verfügbar.'
     $script:warningRows=@();$script:warningLoaded=$false
     Update-WarningView
+    $script:incidentRows=@();$script:incidentLoaded=$false
+    Update-IncidentView
     try {
         $environment=[string]$script:config.Environment
         $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $environment"
@@ -579,6 +592,17 @@ function Refresh-Summary {
         $script:warningReadTime=Get-Date -Format 'dd.MM.yyyy HH:mm:ss'
         $script:warningLoaded=$true
         Update-WarningView
+        if($ui.IncidentEnabled.IsChecked -and -not $SmokeTest){
+            try{
+                $queueIdentity=if($ui.SharedQueue.IsChecked){$ui.SharedPath.Text.Trim()}else{$script:localQueuePath}
+                $clientIdentity=if($ui.SharedQueue.IsChecked){$ui.PrintClientId.Text.Trim()}else{''}
+                $scopeId=Get-GuiIncidentScopeId -Environment $environment -StatePath $boxes.StatePath.Text -QueuePath $queueIdentity -Shared ([bool]$ui.SharedQueue.IsChecked) -Client $clientIdentity
+                $historyDir=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\IncidentHistory'
+                $script:incidentRows=@(Update-GuiIncidentHistory -Directory $historyDir -ScopeId $scopeId -Findings $script:warningRows -ShipmentAvailable $shipAvailable -QueueAvailable $queueAvailable -AgentAvailable $agentAvailable)
+                $script:incidentLoaded=$true
+                Update-IncidentView
+            }catch{$ui.IncidentInfo.Text='Lokales Protokoll nicht aktualisiert. Dateizugriff, Uhrzeit und Speichergrenzen prüfen.'}
+        }
     }catch{$ui.Summary.Text='Übersicht nicht lesbar.'}
     finally{$ui.LastRefresh.Text='Letzte Abfrage: '+(Get-Date -Format 'HH:mm:ss')}
 }
@@ -590,6 +614,11 @@ $ui.DashboardQueue.Add_Click({Open-DashboardTab 'Druckwarteschlange'})
 $ui.DashboardAgents.Add_Click({Open-DashboardTab 'PrintAgents'})
 $ui.DashboardWarnings.Add_Click({Open-DashboardTab 'Warnungen'})
 $ui.WarningRefresh.Add_Click({Refresh-Summary})
+$ui.IncidentRefresh.Add_Click({Refresh-Summary})
+$ui.IncidentEnabled.Add_Checked({if(-not $SmokeTest){Refresh-Summary}})
+$ui.IncidentEnabled.Add_Unchecked({$script:incidentRows=@();$script:incidentLoaded=$false;Update-IncidentView})
+$ui.IncidentOpenOnly.Add_Checked({Update-IncidentView})
+$ui.IncidentOpenOnly.Add_Unchecked({Update-IncidentView})
 $ui.WarningCriticalOnly.Add_Checked({Update-WarningView})
 $ui.WarningCriticalOnly.Add_Unchecked({Update-WarningView})
 $ui.Refresh.Add_Click({Refresh-Summary})
