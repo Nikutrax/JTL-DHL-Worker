@@ -28,6 +28,9 @@ jobs:
       - name: Concurrent PrintAgent and restart protection
         shell: powershell
         run: .\tests\Test-PrintAgentConcurrency.ps1
+      - name: Read-only printer overview
+        shell: powershell
+        run: .\tests\Test-PrinterOverview.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
