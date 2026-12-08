@@ -4,7 +4,7 @@ Entwicklungsstand v1.19. Die Änderung betrifft die gemeinsame PDF-Warteschlange
 
 ## Verhalten
 
-Vor der atomaren Übernahme eines Druckauftrags prüft der Agent den Windows-Druckdienst (Spooler), die Verfügbarkeit des Druckers und die von Win32_Printer gemeldeten Zustands- und Fehlerwerte. Zusätzlich wird die Gültigkeit des Druckers im Windows-Druckertreiber geprüft.
+Vor der atomaren Übernahme eines Druckauftrags prüft der Agent den Windows-Druckdienst (Spooler), die Verfügbarkeit des Druckers und die von Win32_Printer gemeldeten Zustands- und Fehlerwerte. Zusätzlich wird die Gültigkeit des Druckers im Windows-Druckertreiber geprüft. Bei Standard-TCP/IP-Anschlüssen (RAW oder LPR) wird der tatsächlich in Windows konfigurierte Host und TCP-Port geprüft (Verbindungsversuch bis 1.200 ms, ohne Druckdaten). Nicht erreichbare Anschlüsse werden als OFFLINE behandelt, nicht auswertbare Konfiguration als STATUS_UNKNOWN. Die Prüfung wird vor und nach der Übernahme ausgeführt. Andere Anschlussarten (z. B. USB/WSD) bleiben von den Windows-Meldungen abhängig. Ein erfolgreicher TCP-Verbindungsaufbau beweist weder Papierverfügbarkeit noch physischen Druck. Die zentrale Agent-Statusmeldung verwendet ebenfalls die TCP-Prüfung mit einem ungefähren Zeitbudget von acht Sekunden; danach noch nicht geprüfte bereite Drucker werden als STATUS_UNKNOWN gemeldet.
 
 | Zustand | Verhalten |
 | --- | --- |
@@ -37,13 +37,13 @@ Ein unterbrochener inflight-Auftrag wird bewusst nicht automatisch zurückgesetz
 
 ## Druckerübersicht in der GUI
 
-Der neue Reiter **Druckerstatus** zeigt für jede Kombination aus Client und Drucker den von Windows gemeldeten Status (nur für den lokal ausgewählten Client), wartende und blockierte Aufträge, Prüffälle, bereits übergebene Aufträge und zuletzt gespeicherte Wartegründe. Die Zuordnung zum lokalen Rechner beruht auf der konfigurierten Client-ID; diese muss eindeutig sein. Andere Clients werden nicht direkt abgefragt. Für sie ist der zuletzt gespeicherte Wartegrund lediglich ein Hinweis, kein aktueller Online-/Offline-Nachweis.
+Der neue Reiter **Druckerstatus** zeigt für jede Kombination aus Client und Drucker den ermittelten Status einschließlich Standard-TCP/IP-Prüfung (nur für den lokal ausgewählten Client), wartende und blockierte Aufträge, Prüffälle, bereits übergebene Aufträge und zuletzt gespeicherte Wartegründe. Die Zuordnung zum lokalen Rechner beruht auf der konfigurierten Client-ID; diese muss eindeutig sein. Andere Clients werden nicht direkt abgefragt. Für sie ist der zuletzt gespeicherte Wartegrund lediglich ein Hinweis, kein aktueller Online-/Offline-Nachweis.
 
 Die Übersicht wird über **Status aktualisieren** manuell geladen. Bei einer fehlenden oder nicht erreichbaren Warteschlange bleiben die Auftragszahlen leer. Der Reiter löst keine Druckaufträge, Nachdrucke oder Statusänderungen aus. Der Test `tests/Test-PrinterOverview.ps1` prüft die Anzeige mit synthetischen Daten.
 
 ## Zentrale PrintAgent-Überwachung (Heartbeat)
 
-Benannte PrintAgents im Watch-Modus veröffentlichen kleine JSON-Statusdateien im Unterordner `.agent-status` der ausgewählten gemeinsamen Warteschlange. Jede Prozessinstanz hat eine eigene zufällige ID. Statusdateien werden zunächst temporär geschrieben und anschließend atomar ersetzt. Die Meldungen enthalten ausschließlich Client-ID, Rechnername, Instanz-ID, UTC-Zeitpunkt, Phase und von Windows gemeldete Druckernamen und Zustände. Keine Sendungsdaten, Zugangsdaten, PDFs oder Druckbefehle.
+Benannte PrintAgents im Watch-Modus veröffentlichen kleine JSON-Statusdateien im Unterordner `.agent-status` der ausgewählten gemeinsamen Warteschlange. Jede Prozessinstanz hat eine eigene zufällige ID. Statusdateien werden zunächst temporär geschrieben und anschließend atomar ersetzt. Die Meldungen enthalten ausschließlich Client-ID, Rechnername, Instanz-ID, UTC-Zeitpunkt, Phase und Druckernamen und ermittelte Zustände einschließlich Standard-TCP/IP-Prüfung. Keine Sendungsdaten, Zugangsdaten, PDFs oder Druckbefehle.
 
 Die Meldung erfolgt angestrebt alle 15 Sekunden im normalen Polling-Betrieb. Während eines längeren Druckvorgangs oder einer blockierenden Windows-/NAS-Abfrage kann sie verzögert sein. Nach 60 Sekunden gilt die letzte Meldung als veraltet; daraus lässt sich nicht ableiten, ob der Rechner ausgeschaltet, der Agent blockiert oder die NAS-Verbindung unterbrochen ist. Uhren müssen synchronisiert sein. Bei einer Abweichung in die Zukunft von mehr als 15 Sekunden wird eine Uhrzeitwarnung angezeigt.
 
