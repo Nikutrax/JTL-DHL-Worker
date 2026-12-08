@@ -231,4 +231,106 @@ function Get-GuiDashboard {
     }
 }
 
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
+# Snapshot of current diagnostic findings, not a historical event log.
+function Get-GuiOperationalWarnings {
+    [CmdletBinding()]
+    param(
+        [ValidateSet('Sandbox','Production')][string]$Environment='Production',
+        [AllowEmptyCollection()][object[]]$Shipments=@(),
+        [AllowEmptyCollection()][object[]]$Jobs=@(),
+        [AllowEmptyCollection()][object[]]$AgentRows=@(),
+        [bool]$ShipmentAvailable=$false,[bool]$QueueAvailable=$false,
+        [bool]$AgentAvailable=$false,[bool]$ExpectAgents=$false,
+        [datetimeoffset]$Now=[datetimeoffset]::Now
+    )
+    function New-Finding($priority,$area,$reference,$message,$action,$sourceTime=''){
+        [pscustomobject]@{
+            Prioritaet=$priority;Bereich=$area;Referenz=[string]$reference
+            Meldung=$message;Empfehlung=$action
+            Erkannt=$Now.ToString('yyyy-MM-dd HH:mm:ss zzz')
+            Quellzeit=[string]$sourceTime
+        }
+    }
+    $findings=@(
+        if(-not $ShipmentAvailable){
+            New-Finding 'Warnung' 'Versand' $Environment 'Versandstatus nicht verfügbar.' 'Statusordner und Zugriffsrechte prüfen.'
+        }else{
+            $unconfirmed=0
+            foreach($r in $Shipments){
+                $ref=Get-Field $r 'Paket'
+                $status=Get-Field $r 'Status'
+                $source=Get-Field $r 'Datum'
+                if($r.Umgebung -cne $Environment -or $status -ceq 'UNREADABLE_OR_MISMATCH'){
+                    New-Finding 'Kritisch' 'Versand' $ref 'Statusdatei unlesbar oder Identität widersprüchlich.' 'Originaldatei prüfen. Keine Buchung oder Tracking-Freigabe.' $source
+                }elseif($status -ceq 'CSV_PUBLISHED_UNCONFIRMED' -and $r.Tracking -cmatch '^[A-Za-z0-9._-]{1,128}$'){
+                    $unconfirmed++
+                    $stamp=[datetimeoffset]::MinValue
+                    if(-not [datetimeoffset]::TryParse($source,[ref]$stamp) -or $stamp -gt $Now){
+                        New-Finding 'Warnung' 'Versand' $ref 'Buchungsdatum nicht auswertbar.' 'Zeitangaben und Statusdatei prüfen; nicht neu buchen.' $source
+                    }
+                }else{
+                    $message=switch -CaseSensitive ($status){
+                        'BOOKING_RESERVED' {'Buchung möglicherweise bereits erfolgt.'}
+                        'DHL_BOOKING_RESERVED' {'Buchung möglicherweise bereits erfolgt.'}
+                        'CSV_PUBLISH_PENDING' {'JTL-Import möglicherweise bereits erfolgt.'}
+                        'DHL_CREATED_PENDING_CSV' {'Versandauftrag vorhanden, CSV noch nicht bestätigt.'}
+                        default {'Versandstatus oder Tracking erfordert Prüfung.'}
+                    }
+                    New-Finding 'Kritisch' 'Versand' $ref $message (Get-GuiRecoveryHint $status) $source
+                }
+            }
+            if($unconfirmed){
+                New-Finding 'Hinweis' 'Versand' $Environment "$unconfirmed bereitgestellte Tracking-CSV ohne JTL-Importbestätigung." 'Bei Bedarf Tracking und Versanddatum in JTL kontrollieren. Keine automatische erneute Veröffentlichung.'
+            }
+        }
+        if(-not $QueueAvailable){
+            New-Finding 'Warnung' 'Druck' '' 'Druckwarteschlange nicht verfügbar.' 'Pfad und NAS-Zugriff prüfen. Keine Auftragszahlen ableiten.'
+        }else{
+            foreach($j in $Jobs){
+                $status=Get-Field $j 'Status'
+                $ref=Get-Field $j 'Reference'
+                if(-not $ref){$ref=Get-Field $j 'Id'}
+                $source=Get-Field $j 'CreatedUtc'
+                if($status -ceq 'submitted'){continue}
+                if($status -ceq 'pending'){
+                    $reason=Get-Field $j 'PrinterWaitReason'
+                    if(-not $reason){continue}
+                    $message=switch -CaseSensitive ($reason){
+                        'OFFLINE' {'Auftrag wartet: Drucker offline gemeldet.'}
+                        'PRINTER_BLOCKED' {'Auftrag wartet: Druckerfehler.'}
+                        'SPOOLER_STOPPED' {'Auftrag wartet: Windows-Druckdienst gestoppt.'}
+                        'PRINTER_UNAVAILABLE' {'Auftrag wartet: Drucker nicht verfügbar.'}
+                        default {'Auftrag wartet: Druckerstatus unbekannt.'}
+                    }
+                    New-Finding 'Warnung' 'Druck' $ref $message 'Drucker und zuständigen Client prüfen. Agent prüft unübernommene Aufträge erneut.' $source
+                }else{
+                    New-Finding 'Kritisch' 'Druck' $ref 'Druckübergabe unklar oder Auftrag unlesbar.' 'Physische Ausgabe und Warteschlange manuell prüfen. Kein automatischer Nachdruck.' $source
+                }
+            }
+        }
+        if($ExpectAgents -and -not $AgentAvailable){
+            New-Finding 'Warnung' 'PrintAgents' '' 'Zentrale Agent-Meldungen nicht verfügbar.' 'NAS und Statusordner prüfen; Erreichbarkeit der Clients unbekannt.'
+        }
+        if($AgentAvailable){
+            foreach($g in @($AgentRows|Where-Object {$_.Client}|Group-Object -Property Client)){
+                $problem=@($g.Group|Where-Object Agent -CNE 'Aktuelle Meldung')
+                if($problem.Count){
+                    $message=(@($problem|ForEach-Object Agent|Sort-Object -Unique) -join '; ')
+                    New-Finding 'Warnung' 'PrintAgents' $g.Name $message 'Client-ID, Agent-Prozess, Uhrzeit und NAS-Verbindung prüfen.' (Get-Field $problem[0] 'LetzteMeldungUtc')
+                    # Mixed current/stale rows are not sufficient to assert the whole client is healthy.
+                    continue
+                }
+                foreach($pg in @($g.Group|Where-Object {$_.Drucker -and $_.Druckerstatus -cnotin @('READY')}|Group-Object -Property Rechner,Drucker)){
+                    $p=$pg.Group[0]
+                    New-Finding 'Warnung' 'PrintAgents' ($p.Client+' / '+$p.Drucker) ('Gemeldeter Druckerstatus: '+$p.Druckerstatus) 'Druckerstatus am zugeordneten Arbeitsplatz prüfen.' (Get-Field $p 'LetzteMeldungUtc')
+                }
+            }
+            foreach($r in @($AgentRows|Where-Object {-not $_.Client -and $_.Agent -match '^[0-9]+ unlesbare Statusmeldung'})){
+                New-Finding 'Warnung' 'PrintAgents' '' $r.Agent 'Statusdateien prüfen. Keine Druckfreigabe daraus ableiten.'
+            }
+        }
+    )
+    $findings|Sort-Object @{Expression={switch($_.Prioritaet){'Kritisch'{0} 'Warnung'{1} default{2}}}},Bereich,Referenz
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiOperationalWarnings,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
