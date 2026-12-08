@@ -40,3 +40,15 @@ No live transport, productive booking, production reservation, CSV dispatch, pri
 ## Required from Hermes before live implementation
 
 Written approval of decentralized client-credentials access, actual sandbox token and HSI URLs, a business-customer sandbox client ID and secret, enabled products/services (including returns and parcelshop if needed), expected order and shipment ID formats, contract-specific parcel weight/volume/class rules, and documented reconciliation/label-retrieval procedure after an uncertain POST. The mock fixture server is not proof of actual Hermes API compatibility. Do not send secrets via public tickets, commits or chat logs.
+
+## GUI, printing and acceptance checkpoint
+
+The v1.19-dev GUI now has Hermes shipping-method mapping, separate DPAPI credential entry for Sandbox/Production, a separate Hermes draft print profile for shipments and returns, and a carrier-specific folder layout. Hermes print intents are mock-only and are never forwarded to the production PrintAgent. Existing DHL/GLS configuration and live dispatch remain separate.
+
+The canonical worker recognizes Hermes routes but unconditionally rejects all Hermes dispatch before DHL product mapping or booking. Even HermesDispatchEnabled=true does not authorize dispatch. Installer defaults remain disabled.
+
+Hermes-Reconciliation.psm1 prepares read-only order lookups by known order ID or narrow date range and classifies evidence against the expected client and package reference. A unique match is still a review case; a missing order does not authorize a retry. No automatic label recovery or tracking publication is enabled based on lookup evidence alone.
+
+Verified regression checkpoint: cf5828c1a78ba2bd49e6d89f9c8985fc49f7275c (all six workflows successful). Later GUI and worker-guard changes need their own CI confirmation.
+
+Next external dependency: Hermes confirmation of direct customer-owned Client Credentials access, sandbox endpoints and credentials, contract-specific product parameters and recovery rules. The first live milestone is a sandbox domestic order plus actual PDF and tracking ID; no production enablement, print release, international shipments or live returns until separately validated.
