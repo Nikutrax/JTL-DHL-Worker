@@ -17,7 +17,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 <TextBlock x:Name="RoleInfo" TextWrapping="Wrap" Margin="0,0,0,12"/>
 <StackPanel x:Name="RootPanel"><TextBlock Text="Separater Versand-Hauptordner"/><DockPanel Margin="0,4,0,12"><Button x:Name="BrowseRoot" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="Root"/></DockPanel></StackPanel>
 <TextBlock Text="Neuer lokaler Programmordner" FontWeight="SemiBold"/><DockPanel Margin="0,4,0,8"><Button x:Name="BrowseDestination" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="Destination"/></DockPanel><TextBlock x:Name="ExistingInfo" TextWrapping="Wrap" Margin="0,0,0,8"/>
-<CheckBox x:Name="Shortcuts" Content="Desktop- und Startmenü-Verknüpfungen erstellen" Margin="0,0,0,12"/>
+<CheckBox x:Name="Shortcuts" Content="Desktop- und Startmenü-Verknüpfungen erstellen" Margin="0,0,0,12"/><CheckBox x:Name="RegisterApp" Content="In Windows unter Installierte Apps registrieren" Margin="0,0,0,12"/>
 <StackPanel x:Name="PrintPanel"><CheckBox x:Name="Print" Content="PDF-Druck einrichten" Margin="0,4"/><TextBlock x:Name="RendererInfo" Margin="20,0,0,4" TextWrapping="Wrap"/><CheckBox x:Name="InstallRenderer" Content="Fehlendes SumatraPDF über WinGet installieren (Paket-/Quellbedingungen akzeptieren)" Margin="20,4,0,12" IsEnabled="False"/></StackPanel>
 <TextBlock Text="Vorhandene Programme, Konfigurationen, Zugangsdaten und Buchungszustände werden nicht überschrieben. Kein Versandworker und keine Druckaufgabe werden automatisch gestartet." TextWrapping="Wrap" Background="#EEF2F7" Padding="12" Margin="0,0,0,12"/>
 <WrapPanel><Button x:Name="Preview" Content="Vorschau prüfen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Apply" Content="Installation ausführen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="OpenInstalled" Content="Installierte GUI öffnen" IsEnabled="False" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Close" Content="Schließen" Padding="14,8"/></WrapPanel>
@@ -35,10 +35,11 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('Role','RoleInfo','RootPanel','Root','Destination','Shortcuts','PrintPanel','Print','InstallRenderer','Preview','Apply','OpenInstalled','Close','Result','BrowseDestination','BrowseRoot','ExistingInfo','RendererInfo','Progress','Maintenance')){
+foreach($name in @('Role','RoleInfo','RootPanel','Root','Destination','Shortcuts','RegisterApp','PrintPanel','Print','InstallRenderer','Preview','Apply','OpenInstalled','Close','Result','BrowseDestination','BrowseRoot','ExistingInfo','RendererInfo','Progress','Maintenance')){
     $ui[$name]=$window.FindName($name)
     if(-not $ui[$name]){throw "Missing control: $name"}
 }
+$ui.RegisterApp.IsChecked=[bool]$Bootstrapper
 $ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.19-Dev'
 $ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Data'
 Import-Module (Join-Path $PSScriptRoot 'GUI\ClientPrinting.psm1') -Force
@@ -96,6 +97,7 @@ function Invoke-SetupPreview {
     $preview+=@(& $setup @setupArgs)
     $ui.Result.Text=($preview|Format-List|Out-String)
     if($useOffline){$ui.Result.Text+="`nOffline-Renderer: SumatraPDF 3.6.1 x64; SHA-256-Pruefung, keine Ueberschreibung."}
+    if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenloeschung."}
     if(-not $Apply){return}
     if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1
@@ -109,6 +111,10 @@ function Invoke-SetupPreview {
         $ui.Progress.Value=2
         $log=@(& (Join-Path $dest 'Setup-ShippingWorker.ps1') @setupArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
+        if($ui.RegisterApp.IsChecked){
+            $log=@(& (Join-Path $dest 'Windows-ProgramRegistration.ps1') -Action Register *>&1)
+            $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
+        }
         $script:installedGui=Join-Path $dest 'GUI\ShippingWorker-GUI.ps1'
         $ui.OpenInstalled.IsEnabled=$true;$ui.Progress.Value=3
     }finally{Update-Existing}

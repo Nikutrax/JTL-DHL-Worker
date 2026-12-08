@@ -26,6 +26,7 @@ try {
         }
         & (Join-Path $PSScriptRoot 'Setup-ShippingWorker-GUI.ps1') -SmokeTest
         & (Join-Path $PSScriptRoot 'tests\Test-InstalledPackage.ps1')
+        & (Join-Path $PSScriptRoot 'tests\Test-WindowsProgramRegistration.ps1')
     }else{
         & (Join-Path $PSScriptRoot 'Setup-ShippingWorker-GUI.ps1') -Bootstrapper
     }

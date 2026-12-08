@@ -18,7 +18,7 @@ Der Inno-Dialog startet den Assistenten; dessen Schließen ist keine Bestätigun
 
 ## Wartung
 
-Die vorhandene manifestbasierte Wartung bleibt maßgeblich: Integritätsprüfung, parallele Updates, getrennte Aktivierung, reversible Stilllegung. Für Stilllegung die Wartung aus einem separaten Setup-Paket öffnen und zuvor aktive Aufgaben/Verknüpfungen prüfen. Die EXE registriert bewusst keinen Windows-Standarduninstaller, der Dateien oder Daten unkontrolliert löschen könnte. Kein automatischer Wechsel produktiver Aufgaben. Konfigurationen und Zugangsdaten bleiben erhalten.
+Die vorhandene manifestbasierte Wartung bleibt maßgeblich: Integritätsprüfung, parallele Updates, getrennte Aktivierung, reversible Stilllegung. Für Stilllegung die Wartung aus einem separaten Setup-Paket öffnen und zuvor aktive Aufgaben/Verknüpfungen prüfen. Optional registriert der Einrichtungsassistent die fertige Programminstallation in Windows unter Installierte Apps (HKCU, je Programmordner). Der dortige Deinstallationsaufruf startet die bestehende sichere Wartung nach ausdrücklicher Bestätigung. Er löscht keine Dateien, sondern legt den Programmordner reversibel still. Vorher müssen referenzierende Aufgaben, Prozesse und die bekannten Programmverknüpfungen getrennt werden; veränderte oder zusätzliche Dateien blockieren die Stilllegung. Bei Erfolg wird nur der zugehörige Windows-Eintrag entfernt. Druckprofile, Renderer, Versanddaten und Zugangsdaten bleiben erhalten. Kein automatischer Wechsel produktiver Aufgaben. Konfigurationen und Zugangsdaten bleiben erhalten.
 
 ## Build und Test
 
@@ -32,7 +32,7 @@ Der Compiler muss auf PATH liegen, im Standardordner von Inno Setup 6 installier
 
 Der Workflow prüft das isolierte installierte Paket vor dem Build, die Ablehnung eines unbeaufsichtigten Setups sowie die eingebettete Installation und GUI über /SMOKETEST. Letzterer Modus erstellt ausschließlich temporäre Testinstallationen und konfiguriert keinen Versand. Die manuelle Abnahme von Installationsdialog, Update, Wartung, PDF-Druck und realen Windows-Systemen bleibt zusätzlich notwendig.
 
-Vor öffentlicher produktiver Bereitstellung Inno-Setup-Lizenzbedingungen (insbesondere kommerzielle Nutzung: https://jrsoftware.org/inno-setup/purchase), digitale Signatur, Renderer-Integration, Windows-Uninstaller-Konzept und die vollständige Freigabe prüfen. Kein automatischer Release-Upload.
+Vor öffentlicher produktiver Bereitstellung Inno-Setup-Lizenzbedingungen (insbesondere kommerzielle Nutzung: https://jrsoftware.org/inno-setup/purchase), digitale Signatur, Renderer-Integration, Windows-Uninstaller-Praxistest und die vollständige Freigabe prüfen. Kein automatischer Release-Upload.
 
 ## Optionale Offline-Variante (lokaler Build)
 
@@ -43,3 +43,5 @@ SumatraPDF 3.6.1 x64 Portable von https://www.sumatrapdfreader.org/dl/rel/3.6.1/
 ```
 
 Die optionale EXE enthält das unveränderte portable ZIP. Bei ausdrücklicher Auswahl und fehlendem Renderer wird nur die geprüfte EXE in einen separaten versionsbezogenen lokalen Rendererordner kopiert. Vorhandene Renderer werden nicht überschrieben; vorhandene gültige Druckkonfiguration hat Vorrang. Keine automatische Ausführung des PDF-Renderers. Das normale Paket bleibt unverändert ohne Fremdbinärdatei. CI baut und prüft die Offline-Variante, veröffentlicht sie aber noch nicht. Vor Weitergabe vollständige Lizenz-/Quellcodepflichten und Fremdkomponenten prüfen: https://github.com/sumatrapdfreader/sumatrapdf/releases und https://www.sumatrapdfreader.org/docs/Source-code-downloads. Die Offline-Variante ist bis dahin nur zur lokalen Erprobung vorgesehen.
+
+Der eingebettete Smoke-Test prüft die optionale Windows-App-Registrierung, unveränderte externe Testdaten, die Ablehnung einer Stilllegung mit zusätzlicher Datei und die reversible Stilllegung einschließlich Entfernung des Registrierungseintrags. Die interaktive Windows-App-Liste muss auf einem echten Testrechner noch geprüft werden.

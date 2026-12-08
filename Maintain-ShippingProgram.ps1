@@ -141,5 +141,9 @@ foreach($dir in @([Environment]::GetFolderPath('DesktopDirectory'),[Environment]
 $retired=$root+'.retired-'+[guid]::NewGuid().ToString('N')
 if($PSCmdlet.ShouldProcess($root,'Retire program directory without deleting files')){
     [IO.Directory]::Move($root,$retired)
+    $registration=Join-Path $retired 'Windows-ProgramRegistration.ps1'
+    if(Test-Path -LiteralPath $registration -PathType Leaf){
+        try{& $registration -Action Unregister -Installation $root}catch{Write-Warning "Program retired, Windows entry needs review: $_"}
+    }
     Write-Host "Retired: $retired. No data or credentials deleted."
 }
