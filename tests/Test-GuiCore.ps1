@@ -31,9 +31,11 @@ try {
     $plan=New-GuiShippingLayout -Root $layoutRoot
     Assert ($plan.WorkerPaths.LabelPath -ceq (Join-Path $layoutRoot 'DHL\Labels')) 'DHL path wrong'
     Assert ($plan.Carriers.GLS.LabelPath -ceq (Join-Path $layoutRoot 'GLS\Labels')) 'GLS path wrong'
+    Assert ($plan.Carriers.HERMES.LabelPath -ceq (Join-Path $layoutRoot 'HERMES\Labels')) 'HERMES path wrong'
     Assert (-not (Test-Path -LiteralPath $layoutRoot)) 'Planning unexpectedly created folders'
     [void](New-GuiLayoutDirectories -Root $layoutRoot)
     Assert (Test-Path -LiteralPath $plan.Carriers.DHL.ReturnLabelPath -PathType Container) 'Return folder missing'
+    Assert (Test-Path -LiteralPath $plan.Carriers.HERMES.ReturnLabelPath -PathType Container) 'Hermes return folder missing'
     Assert (Test-Path -LiteralPath $plan.Shared.TrackingBackupPath -PathType Container) 'Backup folder missing'
     $network=New-GuiShippingLayout -Root '\\NAS\Shipping\JTL-Shipping'
     Assert ($network.Shared.StatePath -ceq '\\NAS\Shipping\JTL-Shipping\Status') 'UNC plan wrong'
