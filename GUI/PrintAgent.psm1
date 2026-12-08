@@ -298,6 +298,16 @@ function Assert-PrintAgentHeartbeat {
     }
     return $parsed
 }
+function Open-PrintAgentStatusLock {
+    param([string]$Directory)
+    $path=Join-Path $Directory '.heartbeat.lock'
+    if(Test-Path -LiteralPath $path){
+        $item=Get-Item -LiteralPath $path -Force
+        if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid status lock.'}
+    }
+    # Keep the lock file; exclusive handle, not the file's existence, is the lock.
+    return [IO.File]::Open($path,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+}
 function Write-PrintAgentHeartbeat {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$Client,[Parameter(Mandatory)][string]$Computer,
@@ -307,6 +317,8 @@ function Write-PrintAgentHeartbeat {
     $record=[pscustomobject]@{Version=1;Client=$Client;Computer=$Computer;Instance=$Instance;Utc=$Now.ToUniversalTime().ToString('o',[Globalization.CultureInfo]::InvariantCulture);Phase=$Phase;Printers=@(foreach($p in $Printers){[pscustomobject]@{Name=$p.Name;Status=$p.Status}})}
     [void](Assert-PrintAgentHeartbeat $record)
     $dir=Get-PrintAgentHeartbeatDirectory -QueuePath $QueuePath -Create
+    $lock=Open-PrintAgentStatusLock $dir
+    try{
     $path=Join-Path $dir ($Instance+'.json')
     $temp=Join-Path $dir ('.stage-'+[guid]::NewGuid().ToString('N'))
     $bytes=[Text.Encoding]::UTF8.GetBytes(($record|ConvertTo-Json -Depth 5 -Compress))
@@ -319,6 +331,49 @@ function Write-PrintAgentHeartbeat {
             [IO.File]::Replace($temp,$path,[NullString]::Value)
         }else{[IO.File]::Move($temp,$path)}
     }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+    }finally{$lock.Dispose()}
+}
+# Delete only expired diagnostic reports belonging to this client and host.
+# Never touch queue jobs or reports belonging to other clients.
+function Remove-ExpiredPrintAgentReports {
+    [CmdletBinding(SupportsShouldProcess=$true)]
+    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$Client,
+        [Parameter(Mandatory)][string]$Computer,[Parameter(Mandatory)][string]$CurrentInstance,
+        [datetimeoffset]$Now=[datetimeoffset]::UtcNow,[ValidateRange(7,365)][int]$RetentionDays=7)
+    if($Client -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$' -or
+       $Computer -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$' -or
+       $CurrentInstance -cnotmatch '^[a-f0-9]{32}$'){throw 'Invalid cleanup identity.'}
+    $dir=Get-PrintAgentHeartbeatDirectory -QueuePath $QueuePath
+    if(-not (Test-Path -LiteralPath $dir -PathType Container)){return}
+    $lock=Open-PrintAgentStatusLock $dir
+    try{
+        # Require a current report before removing historical reports.
+        $ownPath=Join-Path $dir ($CurrentInstance+'.json')
+        $ownItem=Get-Item -LiteralPath $ownPath -Force
+        if($ownItem.PSIsContainer -or $ownItem.Length -gt 262144 -or ($ownItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid current report.'}
+        $own=Get-Content -LiteralPath $ownPath -Raw -Encoding UTF8|ConvertFrom-Json
+        $ownStamp=Assert-PrintAgentHeartbeat $own
+        $ownAge=($Now-$ownStamp).TotalSeconds
+        if($own.Client -cne $Client -or $own.Computer -cne $Computer -or $own.Instance -cne $CurrentInstance -or $own.Phase -cne 'POLLING' -or $ownAge -lt -15 -or $ownAge -gt 60){throw 'Fresh current report required.'}
+        $cutoff=$Now.AddDays(-$RetentionDays)
+        $removed=0
+        foreach($file in @(Get-ChildItem -LiteralPath $dir -File -Filter '*.json' -ErrorAction Stop|Select-Object -First 2000)){
+            if($file.BaseName -ceq $CurrentInstance -or $file.Name -cnotmatch '^[a-f0-9]{32}\.json$' -or $file.Length -gt 262144 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)){continue}
+            if($file.LastWriteTimeUtc -ge $cutoff.UtcDateTime){continue}
+            try{
+                $r=Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+                $stamp=Assert-PrintAgentHeartbeat $r
+                if($r.Instance -cne $file.BaseName -or $r.Client -cne $Client -or $r.Computer -cne $Computer -or $stamp -ge $cutoff){continue}
+                if($PSCmdlet.ShouldProcess($file.Name,'Remove expired diagnostic heartbeat')){
+                    Remove-Item -LiteralPath $file.FullName -ErrorAction Stop
+                    $removed++
+                }
+            }catch{# Keep unreadable or inaccessible evidence.
+            }
+            if($removed -ge 100){break}
+        }
+        return $removed
+    }finally{$lock.Dispose()}
 }
 function Get-PrintAgentPrinterSnapshot {
     param([AllowEmptyCollection()][string[]]$AssignedPrinters=@())
@@ -376,4 +431,4 @@ function Get-PrintAgentHeartbeatRows {
     if($invalid){[pscustomobject]@{Client='';Rechner='';Agent="$invalid unlesbare Statusmeldung(en)";Drucker='';Druckerstatus='UNBEKANNT';LetzteMeldungUtc='';AlterSekunden=$null;Instanz=''}}
 }
 
-Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness,Get-PrintQueueOverview,Write-PrintAgentHeartbeat,Get-PrintAgentPrinterSnapshot,Get-PrintAgentHeartbeatRows
+Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness,Get-PrintQueueOverview,Write-PrintAgentHeartbeat,Get-PrintAgentPrinterSnapshot,Get-PrintAgentHeartbeatRows,Remove-ExpiredPrintAgentReports
