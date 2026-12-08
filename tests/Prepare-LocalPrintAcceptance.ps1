@@ -3,10 +3,14 @@
 [CmdletBinding(SupportsShouldProcess=$true)]
 param(
     [Parameter(Mandatory)][string]$Parent,
-    [Parameter(Mandatory)][ValidateLength(1,256)][string]$PrinterName
+    [Parameter(Mandatory)][ValidateLength(1,256)][string]$PrinterName,
+    [ValidateLength(1,128)][string]$PaperFormat='Original',
+    [ValidateLength(1,128)][string]$PaperSource='Default',
+    [ValidateSet('noscale','fit','shrink')][string]$Scaling='noscale'
 )
 $ErrorActionPreference='Stop'
 if($PrinterName -match '[\x00-\x1f\x7f"]' -or [string]::IsNullOrWhiteSpace($PrinterName)){throw 'Invalid printer name.'}
+if($PaperFormat -match '[,"\x00-\x1f\x7f]' -or $PaperSource -match '[,"\x00-\x1f\x7f]' -or [string]::IsNullOrWhiteSpace($PaperFormat) -or [string]::IsNullOrWhiteSpace($PaperSource)){throw 'Invalid print profile.'}
 if($Parent -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Parent -match '[*?]' -or $Parent -match '(^|\\)\.\.?($|\\)'){throw 'Use an existing, dedicated absolute test parent directory.'}
 $base=[IO.Path]::GetFullPath($Parent).TrimEnd('\')
 if($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$'){throw 'Do not use a drive or share root.'}
@@ -59,11 +63,12 @@ try{
     [IO.File]::WriteAllBytes($pdf,$stream.ToArray())
 }finally{$stream.Dispose()}
 Import-Module (Join-Path $PSScriptRoot '../GUI/PrintAgent.psm1') -Force
-$id=New-PrintQueueJob -QueuePath $queue -PdfPath $pdf -PrinterName $PrinterName -Reference $ref -Client $client -StableReference
+$id=New-PrintQueueJob -QueuePath $queue -PdfPath $pdf -PrinterName $PrinterName -Reference $ref -Client $client -StableReference -PaperFormat $PaperFormat -PaperSource $PaperSource -Scaling $Scaling
 $jobs=@(Get-PrintQueue -QueuePath $queue)
 if($jobs.Count -ne 1 -or $jobs[0].Id -cne $id -or $jobs[0].Status -cne 'pending'){throw 'Unexpected test queue state. No print submitted.'}
 $record=[pscustomobject]@{
     Version=1;Purpose='Synthetic print acceptance only';Root=$root;QueuePath=$queue;Client=$client
+    PaperFormat=$PaperFormat;PaperSource=$PaperSource;Scaling=$Scaling
     Printer=$PrinterName;JobId=$id;Reference=$ref;Pdf=$pdf
     PdfSha256=(Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash
     CreatedUtc=[datetimeoffset]::UtcNow.ToString('o')
