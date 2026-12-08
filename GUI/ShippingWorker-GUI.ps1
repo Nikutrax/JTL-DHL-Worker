@@ -65,7 +65,7 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
 <TextBlock Text="CSV bereitgestellt ist keine bestätigte JTL-Übernahme. Prozesskandidaten und Aufgabenstatus im Bereich System." TextWrapping="Wrap" Margin="0,16,0,0"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Störungsprotokoll"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Lokales Störungsprotokoll" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Erste und letzte Beobachtung. Nicht mehr gemeldet bedeutet nicht nachweislich behoben." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><CheckBox x:Name="IncidentEnabled" Content="Lokal aufzeichnen" VerticalAlignment="Center" IsChecked="False" Margin="0,0,12,0"/><Button x:Name="IncidentRefresh" Content="Jetzt aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="IncidentOpenOnly" Content="Nur offene Fälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="IncidentInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Aufzeichnung nur bei Statusabfragen dieser GUI. Keine Änderung von Versand- oder Druckaufträgen." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="IncidentGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Warnungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Warnungen und Prüffälle" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Aktuelle Diagnose, kein historisches Ereignisprotokoll. Erkannt = Zeitpunkt der Abfrage; Quellzeit = vorhandene Zeitangabe der Statusdatei." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="WarningRefresh" Content="Warnungen aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="WarningCriticalOnly" Content="Nur kritische Prüffälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="WarningInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Keine automatische Buchung, Druckfreigabe oder Wiederholung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="WarningGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TabItem Header="Störungsprotokoll"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Lokales Störungsprotokoll" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Erste und letzte Beobachtung. Nicht mehr gemeldet bedeutet nicht nachweislich behoben." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><CheckBox x:Name="IncidentEnabled" Content="Lokal aufzeichnen" VerticalAlignment="Center" IsChecked="False" Margin="0,0,12,0"/><Button x:Name="IncidentRefresh" Content="Jetzt aktualisieren" Margin="0,0,10,0"/><Button x:Name="IncidentExport" Content="CSV exportieren" IsEnabled="False" Margin="0,0,10,0"/><CheckBox x:Name="IncidentOpenOnly" Content="Nur offene Fälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="IncidentInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Aufzeichnung nur bei Statusabfragen dieser GUI. Keine Änderung von Versand- oder Druckaufträgen." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="IncidentGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="Warnungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Warnungen und Prüffälle" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Aktuelle Diagnose, kein historisches Ereignisprotokoll. Erkannt = Zeitpunkt der Abfrage; Quellzeit = vorhandene Zeitangabe der Statusdatei." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="WarningRefresh" Content="Warnungen aktualisieren" Margin="0,0,10,0"/><Button x:Name="SupportExport" Content="Bereinigtes Diagnosepaket" IsEnabled="False" Margin="0,0,10,0"/><CheckBox x:Name="WarningCriticalOnly" Content="Nur kritische Prüffälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="WarningInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Keine automatische Buchung, Druckfreigabe oder Wiederholung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="WarningGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
 <WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
 <TextBlock Text="Ordnerstruktur" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,5"/>
@@ -179,7 +179,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','IncidentEnabled','IncidentRefresh','IncidentOpenOnly','IncidentInfo','IncidentGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','IncidentEnabled','IncidentRefresh','IncidentExport','SupportExport','IncidentOpenOnly','IncidentInfo','IncidentGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -518,10 +518,12 @@ function Update-HeaderStatus {
 }
 $script:incidentRows=@()
 $script:incidentLoaded=$false
+$script:lastDiagnosticDashboard=$null
 function Update-IncidentView {
     $rows=@($script:incidentRows)
     if($ui.IncidentOpenOnly.IsChecked){$rows=@($rows|Where-Object Status -CEQ 'Offen')}
     $ui.IncidentGrid.ItemsSource=$rows
+    $ui.IncidentExport.IsEnabled=($script:incidentLoaded -and $ui.IncidentEnabled.IsChecked -and $rows.Count -gt 0)
     if(-not $ui.IncidentEnabled.IsChecked){$ui.IncidentInfo.Text='Lokale Aufzeichnung deaktiviert. Vorhandene Dateien bleiben erhalten.';return}
     if(-not $script:incidentLoaded){$ui.IncidentInfo.Text='Keine auswertbare Protokollabfrage. Vorhandene Dateien bleiben erhalten.';return}
     $open=@($script:incidentRows|Where-Object Status -CEQ 'Offen').Count
@@ -550,6 +552,7 @@ function Refresh-Summary {
     $ui.Summary.Text='Versandstatus nicht verfügbar.'
     $ui.DashboardPrintInfo.Text='Druck- und Agentstatus nicht verfügbar.'
     $script:warningRows=@();$script:warningLoaded=$false
+    $script:lastDiagnosticDashboard=$null;$ui.SupportExport.IsEnabled=$false
     Update-WarningView
     $script:incidentRows=@();$script:incidentLoaded=$false
     Update-IncidentView
@@ -591,6 +594,7 @@ function Refresh-Summary {
         $script:warningRows=@(Get-GuiOperationalWarnings -Environment $environment -Shipments $shipments -Jobs $jobs -AgentRows $agents -ShipmentAvailable $shipAvailable -QueueAvailable $queueAvailable -AgentAvailable $agentAvailable -ExpectAgents ([bool]$ui.SharedQueue.IsChecked))
         $script:warningReadTime=Get-Date -Format 'dd.MM.yyyy HH:mm:ss'
         $script:warningLoaded=$true
+        $script:lastDiagnosticDashboard=$s;$ui.SupportExport.IsEnabled=$true
         Update-WarningView
         if($ui.IncidentEnabled.IsChecked -and -not $SmokeTest){
             try{
@@ -615,6 +619,46 @@ $ui.DashboardAgents.Add_Click({Open-DashboardTab 'PrintAgents'})
 $ui.DashboardWarnings.Add_Click({Open-DashboardTab 'Warnungen'})
 $ui.WarningRefresh.Add_Click({Refresh-Summary})
 $ui.IncidentRefresh.Add_Click({Refresh-Summary})
+function Get-DiagnosticExportPath([string]$Prefix,[string]$Extension){
+    $dir=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\DiagnosticExports'
+    $parent=$dir
+    while($parent){
+        if(Test-Path -LiteralPath $parent){
+            $item=Get-Item -LiteralPath $parent -Force
+            if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Ungültiger Diagnoseordner.'}
+        }
+        $parent=[IO.Path]::GetDirectoryName($parent)
+    }
+    # Keep exports away from configured shipment/import/queue directories.
+    $full=[IO.Path]::GetFullPath($dir).TrimEnd('\')+'\'
+    $runtime=@(foreach($name in (Get-GuiPathFields)){if($boxes[$name]){$boxes[$name].Text}})
+    if($ui.SharedQueue.IsChecked){$runtime+=$ui.SharedPath.Text}else{$runtime+=$script:localQueuePath}
+    foreach($path in $runtime){
+        if(-not $path){continue}
+        $r=[IO.Path]::GetFullPath($path).TrimEnd('\')+'\'
+        if($full.StartsWith($r,[StringComparison]::OrdinalIgnoreCase) -or $r.StartsWith($full,[StringComparison]::OrdinalIgnoreCase)){throw 'Diagnoseordner überschneidet sich mit Betriebsdaten.'}
+    }
+    [void][IO.Directory]::CreateDirectory($dir)
+    Join-Path $dir ($Prefix+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N')+$Extension)
+}
+$ui.IncidentExport.Add_Click({
+    try{
+        if(-not $script:incidentLoaded){return}
+        if([Windows.MessageBox]::Show('CSV enthält interne Referenzen und Meldungen. Nur lokal speichern und vor Weitergabe prüfen?','Störungsprotokoll','YesNo','Question') -ne 'Yes'){return}
+        $rows=@($script:incidentRows)
+        if($ui.IncidentOpenOnly.IsChecked){$rows=@($rows|Where-Object Status -CEQ 'Offen')}
+        $path=Export-GuiIncidentCsv -Path (Get-DiagnosticExportPath 'Stoerungsprotokoll-' '.csv') -Rows $rows
+        $ui.IncidentInfo.Text="CSV gespeichert: $path"
+    }catch{$ui.IncidentInfo.Text='CSV nicht exportiert. Diagnoseordner und Rechte prüfen.'}
+})
+$ui.SupportExport.Add_Click({
+    try{
+        if(-not $script:warningLoaded -or $null -eq $script:lastDiagnosticDashboard){return}
+        if([Windows.MessageBox]::Show('Nur aggregierte Diagnosezahlen der letzten Abfrage als ZIP speichern? Keine automatische Weitergabe.','Diagnosepaket','YesNo','Question') -ne 'Yes'){return}
+        $path=Export-GuiSupportPackage -Path (Get-DiagnosticExportPath 'JTL-Diagnose-' '.zip') -Dashboard $script:lastDiagnosticDashboard -Findings $script:warningRows
+        $ui.WarningInfo.Text="Diagnosepaket gespeichert: $path"
+    }catch{$ui.WarningInfo.Text='Diagnosepaket nicht exportiert. Diagnoseordner und Rechte prüfen.'}
+})
 $ui.IncidentEnabled.Add_Checked({if(-not $SmokeTest){Refresh-Summary}})
 $ui.IncidentEnabled.Add_Unchecked({$script:incidentRows=@();$script:incidentLoaded=$false;Update-IncidentView})
 $ui.IncidentOpenOnly.Add_Checked({Update-IncidentView})
