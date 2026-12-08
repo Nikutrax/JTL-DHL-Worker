@@ -17,14 +17,26 @@ Sources: Hermes HSI Order API (2026-12-02), Business Customer Authentication (20
 
 Preferred deployment: each Hermes business customer operates their own local worker using their own Hermes-issued client ID and client secret via the OAuth2 Client Credentials Grant. No central NikuTRAX token broker, no shared software-provider credentials, no transfer of customer credentials to NikuTRAX. This is a proposed architecture, not a confirmed Hermes authorization or exemption from partner fees.
 
-- Store credentials locally, protected for the Windows account running the worker (planned DPAPI integration); never in public configuration, source code, logs, or test fixtures.
-- Obtain and cache a bearer token in memory; renew before expiry. No refresh token is expected for this grant.
+- Store credentials locally, protected for the Windows account running the worker (Hermes-Credentials.psm1, tested with synthetic data); never in public configuration, source code, logs, or test fixtures.
+- Obtain and cache a bearer token in memory; renew before expiry (mock session tested, live transport not enabled). No refresh token is expected for this grant.
 - Keep Sandbox and Production credentials and approved endpoints separate. No live dispatch until acceptance.
 - The existing offline authorization-code and token-exchange helpers are retained for reference, but are not the planned default or enabled shipping flows. Do not implement the deprecated password grant.
 - Obtain written confirmation from Hermes that locally installed open-source software may use the customer's own credentials directly without SSP token exchange. If Hermes requires SSP classification, stop and review the deployment model and fees; do not distribute a shared secret or bypass authorization.
 
 ## Production gates
 
-No transport, booking, persistent reservation, CSV dispatch, print or JTL import is implemented for Hermes. Do not configure production endpoints or use genuine credentials in fixtures. Never distribute a shared software-provider client secret. Obtain Hermes-approved authentication model, sandbox endpoints and credentials, contract-specific parcel rules, and written approval of services before integration. Persist reservation before dispatch, persist order ID before label request, and reconcile ambiguous results without rebooking. Returns, lifecycle recovery, international shipments, routing and GUI integration are separate stages.
+No live transport, productive booking, production reservation, CSV dispatch, print or JTL import is enabled for Hermes. Local mock HTTP and persistent journal/CSV harness are implemented separately. Do not configure production endpoints or use genuine credentials in fixtures. Never distribute a shared software-provider client secret. Obtain Hermes-approved authentication model, sandbox endpoints and credentials, contract-specific parcel rules, and written approval of services before integration. Persist reservation before dispatch, persist order ID before label request, and reconcile ambiguous results without rebooking. Return-order and PDF/QR response helpers are implemented as fixtures; real returns, recovery procedures, international shipments, routing and GUI integration require further validation.
 
-Tests: tests/Test-Hermes-Auth.ps1 and tests/Test-Hermes-Adapter.ps1, via hermes-tests.yml.
+## Offline test scope
+
+- Hermes-Credentials.psm1: Windows DPAPI, encrypted environment binding and create-new storage. Use a private local directory with appropriate ACLs under the worker's Windows account; no general NAS/SMB security claim.
+- Hermes-MockToken.psm1: client-credentials token caching, early renewal and invalidation with a supplied fixture transport.
+- Hermes-Returns.psm1: three documented request variants, PDF and QR MIME types. Return shipment ID specification is ambiguous (AN (11) in the return response, BC14/BC20 in linked shipment schemas); only conservative fixture IDs accepted. PDF/PNG signatures are envelope checks, not full document validation. QR artifacts must not be sent to PDF print queue.
+- Hermes-MockBooking.psm1: persistent reservation, order ID, label intent, PDF hash and review evidence; no blind retry after an uncertain order or label call.
+- Hermes-ShipmentInfo.psm1: shipment info request and per-event GOODS_ISSUE classification, no automatic tracking polling.
+- tests/hermes_mock_server.py and tests/Invoke-Hermes-MockCsv.ps1: fixed loopback endpoint, synthetic addresses, dedicated temporary workspace, shared package state/lock with DHL/GLS mock harness, CSV publication and restart checks. CSV_PUBLISHED_UNCONFIRMED is not a JTL import confirmation. No printer jobs.
+- All Windows tests are defined in hermes-tests.yml; check the Actions run for the specific commit before claiming test success.
+
+## Required from Hermes before live implementation
+
+Written approval of decentralized client-credentials access, actual sandbox token and HSI URLs, a business-customer sandbox client ID and secret, enabled products/services (including returns and parcelshop if needed), expected order and shipment ID formats, contract-specific parcel weight/volume/class rules, and documented reconciliation/label-retrieval procedure after an uncertain POST. The mock fixture server is not proof of actual Hermes API compatibility. Do not send secrets via public tickets, commits or chat logs.
