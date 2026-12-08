@@ -33,6 +33,18 @@ Neu: Packstation/Postfiliale, lokale Stationsprüfung in der GUI, gemeinsamer Ca
 
 ZIP entpacken und `Start-Setup.vbs` öffnen. Client- und Server-Einrichtung wurden in früheren Beta-Ständen erprobt, alle 33 PowerShell-Dateien des abschließenden Programmstands syntaktisch geprüft. Einzelplatz-Praxistest ausgelassen. Die Server-Aufgabenverwaltung startet ausschließlich die buchungsfreie Diagnose. Keine allgemeine Produktionsfreigabe; das stabile Release bleibt unverändert.
 
+## v1.19-dev – Windows-Setup und Multicarrier-Entwicklung
+
+Entwicklungsstand, kein neues stabiles Release. Deutsche EXE-Einrichtung, separate Programmordner und Rollen, Druckerstatus, Offline-Recovery, PrintAgent-Überwachung und vorbereitete GLS-/Hermes-Adapter. Die bestehenden produktiven Installationen bleiben unverändert.
+
+- [Windows-Setup und Wartung](docs/Windows-Installer.md)
+- [Versionshinweise](docs/Versionshinweise-v1.19.md)
+- [Praxisabnahme](docs/Windows-Installer-Abnahme.md)
+- [Testinstallation und NAS-Abnahme](docs/Testinstallation-v1.19.md)
+- [Freigabeleitfaden](docs/Freigabe-v1.19.md)
+
+Entwicklungsartefakte ausschließlich aus erfolgreichen Actions-Läufen mit passender Commit-ID und SHA-256 verwenden. Keine produktive Carrier-Freigabe, keine automatische Migration.
+
 ## Einstieg
 
 1. [CSV-Installations- und Migrationsanleitung](docs/CSV-Setup.md) lesen.

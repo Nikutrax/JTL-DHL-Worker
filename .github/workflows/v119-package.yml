@@ -1,13 +1,13 @@
 name: v1.19 development package
 on:
   push:
-    branches: [feature/v1.19-hermes-integration]
+    branches: [feature/v1.19-hermes-integration, feature/v1.19-windows-installer]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   package:
-    if: github.ref == 'refs/heads/feature/v1.19-hermes-integration'
+    if: github.ref == 'refs/heads/feature/v1.19-hermes-integration' || github.ref == 'refs/heads/feature/v1.19-windows-installer'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:

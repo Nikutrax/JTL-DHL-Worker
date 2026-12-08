@@ -50,13 +50,9 @@ Der eingebettete Smoke-Test prüft die optionale Windows-App-Registrierung, unve
 
 Die Pfadfelder und Pfadprüfungen zeigen deutsche Namen; technische JSON-Schlüssel bleiben als Tooltip bzw. unveränderte Konfigurationsfelder erhalten. Navigation, ausgewählte Tabellenüberschriften und Statusmeldungen wurden angepasst. Rohstatuscodes, Windows-Treibernamen und API-Produktcodes bleiben für Diagnose und Kompatibilität unverändert. Der WPF-Smoke-Test prüft die sieben Pfadbezeichnungen und unveränderte Schlüssel sowie die Navigation und ausgewählte Statusübersetzungen. Eine vollständige visuelle Sprachabnahme aller Dialoge steht noch aus.
 
-## Deutschsprachige Oberfläche
-
-Die sieben JTL-Pfadfelder, Retouren- und Sicherungsordner, sichtbare Tabellenüberschriften, Druckstatusmeldungen sowie die Beschriftung der Zugangsdaten und des dunklen Designs werden deutsch angezeigt. Technische JSON-Schlüssel, API-Codes, tatsächliche Verzeichnisnamen und Druckertreiberwerte bleiben unverändert. Unbekannte Statuscodes und technische Fehlermeldungen können weiterhin im Original angezeigt werden; dies dient der Diagnose. Die Pfadbeschriftung wird im GUI-Smoke-Test geprüft.
-
 ## Druckclient-Autostart
 
-Nach Einrichtung der dedizierten NAS-Druckwarteschlange und Speichern der lokalen Druckprofile kann der Druckclient in der GUI unter Druckwarteschlange separat verwaltet werden. Zuerst deaktiviert registrieren, dann bewusst aktivieren. Der Aufgabenplaner nutzt das aktuelle interaktive Windows-Konto, Anmeldung und minütlichen Watchdog sowie IgnoreNew. Keine Versandbuchung. Fremde und ältere Aufgaben werden nicht überschrieben; vor einer Migration manuell prüfen. Zum Entfernen zuerst stoppen und deaktivieren. Server-Autostart bleibt auf die bestehende getrennte Sandbox-Diagnose beschränkt. Keine produktive Versandautomatik aus dem Installer. Der echte Aufgabenplaner-Praxistest ist noch erforderlich.
+Nach Einrichtung der dedizierten NAS-Druckwarteschlange und Speichern der lokalen Druckprofile kann der Druckclient in der GUI unter Druckwarteschlange separat verwaltet werden. Zuerst deaktiviert registrieren, dann bewusst aktivieren. Der Aufgabenplaner nutzt das aktuelle interaktive Windows-Konto, Anmeldung und minütlichen Watchdog sowie IgnoreNew. Keine Versandbuchung. Fremde und ältere Aufgaben werden nicht überschrieben; vor einer Migration manuell prüfen. Zum Entfernen zuerst stoppen und deaktivieren. Server-Autostart bleibt auf die bestehende getrennte Sandbox-Diagnose beschränkt. Keine produktive Versandautomatik aus dem Installer. Die frühere praktische Autostart-/Watchdog-Abnahme bleibt gültig für den damaligen Stand. Die geänderte Registrierung ist automatisiert geprüft; ihre praktische Abnahme auf dem Zielsystem bleibt offen.
 
 ## GUI-Bildnachweis
 
@@ -64,7 +60,7 @@ Der Windows-Workflow rendert die tatsächliche WPF-Pfadseite mit synthetischem H
 
 ## Abnahme vor Release
 
-Siehe [Windows-Installer-Abnahme.md](Windows-Installer-Abnahme.md). Der Workflow testet zusätzlich die bytegleiche Erhaltung vorhandener Druckprofile, parallele Updates sowie Aufgaben-Sicherheitsregeln mit simuliertem Scheduler (keine echte Druckaufgabe). Ein tatsächlicher Windows-Neustart und physischer Druck müssen separat protokolliert werden.
+Siehe [Windows-Installer-Abnahme.md](Windows-Installer-Abnahme.md). Der Workflow testet zusätzlich die bytegleiche Erhaltung vorhandener Druckprofile, parallele Updates sowie Aufgaben-Sicherheitsregeln mit simuliertem Scheduler (keine echte Druckaufgabe). Der physische Druck und die Offline-Wiederaufnahme wurden am 08.12.2026 praktisch protokolliert. Die geänderte Aufgabenregistrierung und ein tatsächlicher Neustart auf dem Zielsystem bleiben gesonderte Abnahmepunkte.
 
 ## Automatische Konfigurationsübernahme
 
