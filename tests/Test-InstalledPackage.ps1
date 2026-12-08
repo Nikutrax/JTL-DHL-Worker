@@ -8,6 +8,12 @@ try{
     if(Test-Path -LiteralPath $root){throw 'Plan unexpectedly installed files.'}
     & $installer -Destination $root -Apply | Out-Null
     $manifest=Get-Content -LiteralPath (Join-Path $root 'installation.manifest.json') -Raw | ConvertFrom-Json
+    if($manifest.Channel -cne 'v1.19-dev'){throw 'Incorrect development manifest channel.'}
+    $inspection=& (Join-Path $root 'Maintain-ShippingProgram.ps1') -Installation $root -Action Inspect
+    if($inspection.ChangedOrExtra.Count -or $inspection.Missing.Count){throw 'Maintenance inspection failed.'}
+    foreach($rel in @('docs\Versionshinweise-v1.19.md','docs\Testinstallation-v1.19.md','docs\Drucker-Offline-Recovery.md','docs\Hermes-Setup.md','docs\Hermes-Sandbox-Abnahme.md')){
+        if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed documentation: $rel"}
+    }
     foreach($entry in $manifest.Files){
         $p=Join-Path $root $entry.Path
         if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}
