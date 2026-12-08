@@ -333,4 +333,100 @@ function Get-GuiOperationalWarnings {
     $findings|Sort-Object @{Expression={switch($_.Prioritaet){'Kritisch'{0} 'Warnung'{1} default{2}}}},Bereich,Referenz
 }
 
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiOperationalWarnings,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
+# Local diagnostic history. Never used to authorize dispatch or recovery.
+function Get-GuiIncidentHash([string]$Value){
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try{return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Value))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+}
+function Get-GuiIncidentScopeId {
+    param([ValidateSet('Sandbox','Production')][string]$Environment,[string]$StatePath,[string]$QueuePath,[bool]$Shared,[string]$Client)
+    $identity=@($Environment,$StatePath.Trim().ToUpperInvariant(),$QueuePath.Trim().ToUpperInvariant(),[string]$Shared,$Client)
+    Get-GuiIncidentHash (($identity|ForEach-Object {"$($_.Length):$_"}) -join '')
+}
+function Update-GuiIncidentHistory {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Directory,
+        [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ScopeId,
+        [AllowEmptyCollection()][object[]]$Findings=@(),
+        [bool]$ShipmentAvailable=$false,[bool]$QueueAvailable=$false,[bool]$AgentAvailable=$false,
+        [datetimeoffset]$Now=[datetimeoffset]::Now)
+    if($ScopeId -cnotmatch '^[a-f0-9]{64}$'){throw 'Invalid history scope.'}
+    $dir=[IO.Path]::GetFullPath($Directory)
+    if($dir.StartsWith('\\') -or ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($dir))).DriveType -ne [IO.DriveType]::Fixed){throw 'Local history directory required.'}
+    # Refuse linked ancestors; no history writes into the NAS or a redirected directory.
+    $parent=$dir
+    while($parent){
+        if(Test-Path -LiteralPath $parent){
+            $item=Get-Item -LiteralPath $parent -Force
+            if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid history directory.'}
+        }
+        $parent=[IO.Path]::GetDirectoryName($parent)
+    }
+    [void][IO.Directory]::CreateDirectory($dir)
+    $path=Join-Path $dir ($ScopeId+'.json')
+    $lockPath=Join-Path $dir ($ScopeId+'.lock')
+    foreach($p in @($path,$lockPath)){
+        if(Test-Path -LiteralPath $p){
+            $item=Get-Item -LiteralPath $p -Force
+            if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid history file.'}
+        }
+    }
+    $lock=[IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    try{
+        $entries=[Collections.Generic.List[object]]::new()
+        $utc=$Now.ToUniversalTime().ToString('o',[Globalization.CultureInfo]::InvariantCulture)
+        if(Test-Path -LiteralPath $path){
+            if((Get-Item -LiteralPath $path).Length -gt 4194304){throw 'History exceeds size limit.'}
+            $saved=Get-Content -LiteralPath $path -Raw -Encoding UTF8|ConvertFrom-Json
+            if($saved.Version -ne 1 -or $saved.ScopeId -cne $ScopeId -or $saved.Entries -isnot [array] -or $saved.Entries.Count -gt 2000){throw 'Invalid history; original preserved.'}
+            if([datetimeoffset]::Parse($saved.UpdatedUtc) -gt $Now){throw 'Clock moved backwards; history preserved.'}
+            $openKeys=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            foreach($e in $saved.Entries){
+                if($e.Key -cnotmatch '^[a-f0-9]{64}$' -or $e.Bereich -cnotin @('Versand','Druck','PrintAgents') -or $e.Prioritaet -cnotin @('Kritisch','Warnung') -or $e.Status -cnotin @('Offen','Nicht mehr gemeldet')){throw 'Invalid history entry.'}
+                $first=[datetimeoffset]::Parse($e.ErstmalsUtc);$last=[datetimeoffset]::Parse($e.ZuletztUtc)
+                if($first -gt $last -or $last -gt $Now){throw 'Invalid history time.'}
+                if($e.Status -ceq 'Offen'){
+                    if($e.EndeUtc -or -not $openKeys.Add($e.Key)){throw 'Invalid open history entry.'}
+                }else{if(-not $e.EndeUtc -or [datetimeoffset]::Parse($e.EndeUtc) -lt $last -or [datetimeoffset]::Parse($e.EndeUtc) -gt $Now){throw 'Invalid history end.'}}
+                $entries.Add($e)
+            }
+        }
+        $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $active=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+        foreach($e in $entries){if($e.Status -ceq 'Offen'){$active.Add($e.Key,$e)}}
+        foreach($f in $Findings){
+            if($f.Prioritaet -cnotin @('Kritisch','Warnung')){continue}
+            if($f.Bereich -cnotin @('Versand','Druck','PrintAgents')){throw 'Invalid finding area.'}
+            $ref=[string]$f.Referenz;$message=[string]$f.Meldung
+            if($ref.Length -gt 512 -or $message.Length -gt 1024 -or -not $message){throw 'Invalid finding text.'}
+            $key=Get-GuiIncidentHash ((@($f.Bereich,$f.Prioritaet,$ref,$message)|ForEach-Object {"$($_.Length):$_"}) -join '')
+            if(-not $seen.Add($key)){continue}
+            if($active.ContainsKey($key)){$active[$key].ZuletztUtc=$utc}
+            else{
+                $e=[pscustomobject]@{Key=$key;Bereich=$f.Bereich;Prioritaet=$f.Prioritaet;Referenz=$ref;Meldung=$message;Status='Offen';ErstmalsUtc=$utc;ZuletztUtc=$utc;EndeUtc=''}
+                $entries.Add($e);$active.Add($key,$e)
+            }
+        }
+        foreach($e in $entries){
+            if($e.Status -cne 'Offen' -or $seen.Contains($e.Key)){continue}
+            $available=switch($e.Bereich){'Versand'{$ShipmentAvailable} 'Druck'{$QueueAvailable} 'PrintAgents'{$AgentAvailable}}
+            if($available){$e.Status='Nicht mehr gemeldet';$e.EndeUtc=$utc}
+        }
+        # Retain closed diagnostic episodes for 30 days, never delete open ones.
+        $keep=@($entries|Where-Object {$_.Status -ceq 'Offen' -or [datetimeoffset]::Parse($_.EndeUtc) -ge $Now.AddDays(-30)})
+        if($keep.Count -gt 2000){throw 'History limit reached; review local file. No open events removed.'}
+        $bytes=[Text.Encoding]::UTF8.GetBytes(([pscustomobject]@{Version=1;ScopeId=$ScopeId;UpdatedUtc=$utc;Entries=$keep}|ConvertTo-Json -Depth 5 -Compress))
+        if($bytes.Length -gt 4194304){throw 'History size limit reached; original preserved.'}
+        $temp=Join-Path $dir ('.stage-'+[guid]::NewGuid().ToString('N'))
+        try{
+            $stream=[IO.File]::Open($temp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+            if(Test-Path -LiteralPath $path){[IO.File]::Replace($temp,$path,[NullString]::Value)}else{[IO.File]::Move($temp,$path)}
+        }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+        foreach($e in @($keep|Sort-Object ZuletztUtc -Descending)){
+            [pscustomobject]@{Status=$e.Status;Prioritaet=$e.Prioritaet;Bereich=$e.Bereich;Referenz=$e.Referenz;Meldung=$e.Meldung;ErstmalsUtc=$e.ErstmalsUtc;ZuletztUtc=$e.ZuletztUtc;EndeUtc=$e.EndeUtc}
+        }
+    }finally{$lock.Dispose()}
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiOperationalWarnings,Get-GuiIncidentScopeId,Update-GuiIncidentHistory,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
