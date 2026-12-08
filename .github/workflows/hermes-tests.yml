@@ -1,0 +1,24 @@
+name: Hermes offline tests
+on:
+  push:
+    branches: [feature/v1.19-hermes-integration]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  hermes-offline:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Hermes authentication fixtures
+        shell: powershell
+        run: .\tests\Test-Hermes-Auth.ps1
+      - name: Existing carrier contracts
+        shell: powershell
+        run: |
+          .\tests\Test-CarrierContract.ps1
+          .\tests\Test-DHL-Adapter.ps1
+          .\tests\Test-GLS-Adapter.ps1
