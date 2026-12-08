@@ -130,6 +130,23 @@ function New-GuiGlsPrintDraft {
     [pscustomobject]@{SchemaVersion=1;Environment='Mock';DispatchAllowed=$false;Routes=$profiles}
 }
 
+# Hermes draft: never consumed by production print bridge.
+function New-GuiHermesPrintDraft {
+    param([Parameter(Mandatory)]$Route,[Parameter(Mandatory)]$Config,[Parameter(Mandatory)][string]$Client)
+    [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $Config)
+    $profiles=@(foreach($mapping in @(@{Gui='Hermes Paket (gesperrt)';Product='HERMES-MOCK-PARCEL'},@{Gui='Hermes Retoure (gesperrt)';Product='HERMES-MOCK-RETURN'})){
+        $selected=@($Route | Where-Object Product -CEQ $mapping.Gui)
+        if($selected.Count -ne 1){throw 'Missing or ambiguous Hermes draft profile.'}
+        $r=$selected[0]
+        foreach($method in $Config.HermesShippingMethods){
+            if((Get-ShippingCarrier -ShippingMethod $method -Config $Config) -cne 'HERMES'){throw 'Invalid Hermes mapping.'}
+            $candidate=[pscustomobject]@{Carrier='HERMES';Product=$mapping.Product;ShippingMethod=$method;OutputMode=$r.OutputMode;PrinterName=$r.PrinterName;Client=$Client;PaperFormat=$r.PaperFormat;PaperSource=$r.PaperSource;Scaling=$r.Scaling}
+            Resolve-CarrierPrintProfile -Carrier HERMES -Product $mapping.Product -ShippingMethod $method -Routes @($candidate)
+        }
+    })
+    [pscustomobject]@{SchemaVersion=1;Environment='Mock';DispatchAllowed=$false;Routes=$profiles}
+}
+
 function Get-DhlLabelFormats {
     # API identifiers, not Windows media names. Aliases with identical dimensions
     # are kept separate; actual carrier/product acceptance requires validation.
@@ -147,4 +164,4 @@ function Get-DhlLabelFormats {
     [pscustomobject]@{Code='100x70mm';Name='100 x 70 mm (nur geeignete Versandprodukte)'}
 }
 
-Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan,New-GuiGlsPrintDraft,Get-DhlLabelFormats
+Export-ModuleMember -Function Get-GuiPrinterCapabilities,Send-GuiPrinterTestPage,Get-GuiReprintFile,Get-GuiPrintModeIndex,New-GuiPrintRoute,New-GuiServerPrintPlan,New-GuiGlsPrintDraft,New-GuiHermesPrintDraft,Get-DhlLabelFormats
