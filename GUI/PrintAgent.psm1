@@ -87,7 +87,9 @@ function Get-PrintQueue {
     foreach($d in Get-ChildItem -LiteralPath $QueuePath -Directory){
         if($d.Name.StartsWith('.')){continue}
         try{
+            if($d.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked queue directory.'}
             $j=Get-Content -LiteralPath (Join-Path $d.FullName 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
+            if($j.Id -cne $d.Name -or $d.Name -cnotmatch '^[A-Za-z0-9_-]{1,165}$'){throw 'Invalid job identity.'}
             $state='unknown'
             $markers=@(foreach($s in @('pending','inflight','submitted','review')){if(Test-Path -LiteralPath (Join-Path $d.FullName $s)){$s}})
             if($markers.Count -eq 1){$state=$markers[0]}elseif($markers.Count -gt 1){$state='review'}
@@ -160,13 +162,27 @@ function Invoke-PrintQueue {
             if($assigned -cne $Client -or $j.Printer -cne $job.Printer -or $j.Id -cne $job.Id){throw 'Job assignment changed.'}
             if(@(foreach($marker in @('pending','submitted','review')){if(Test-Path -LiteralPath (Join-Path $dir $marker)){$marker}}).Count -gt 0){throw 'Conflicting queue markers.'}
             if((Test-Path -LiteralPath (Join-Path $dir 'claim.json')) -or (Test-Path -LiteralPath (Join-Path $dir 'error.txt'))){throw 'Existing dispatch evidence; manual review required.'}
-            [IO.File]::WriteAllText((Join-Path $dir 'claim.json'),(@{Client=$Client;Computer=$env:COMPUTERNAME;Utc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json))
+            # Exclusive, durable claim evidence; do not overwrite an existing claim.
+            $claimBytes=[Text.Encoding]::UTF8.GetBytes((@{Client=$Client;Computer=$env:COMPUTERNAME;Utc=[datetime]::UtcNow.ToString('o');JobId=$j.Id;Hash=$j.Hash}|ConvertTo-Json -Compress))
+            $claimStream=[IO.File]::Open((Join-Path $dir 'claim.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            try{$claimStream.Write($claimBytes,0,$claimBytes.Length);$claimStream.Flush($true)}finally{$claimStream.Dispose()}
             $pdf=Join-Path $dir 'label.pdf'
-            if((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ine $j.Hash){throw 'PDF hash mismatch.'}
-            # Recheck after claim; any uncertainty from here on requires review.
-            if((Get-PrintPrinterReadiness -PrinterName $j.Printer) -cne 'READY'){throw 'Printer changed after claim; manual review required.'}
-            Invoke-PrintRenderer -Job $j -Pdf $pdf -Executable $exe.FullName
-            [IO.File]::Move($inflight,(Join-Path $dir 'submitted'))
+            if((Get-Item -LiteralPath $pdf -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked PDF not allowed.'}
+            if($j.Hash -cnotmatch '^[A-Fa-f0-9]{64}$'){throw 'Invalid PDF hash.'}
+            # Allow the renderer to read the file, but block concurrent writes/deletion.
+            $pdfStream=[IO.File]::Open($pdf,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+            try{
+                $sha=[Security.Cryptography.SHA256]::Create()
+                try{$actual=[BitConverter]::ToString($sha.ComputeHash($pdfStream)).Replace('-','')}finally{$sha.Dispose()}
+                if($actual -ine $j.Hash){throw 'PDF hash mismatch.'}
+                $pdfStream.Position=0
+                $magic=New-Object byte[] 5
+                if($pdfStream.Read($magic,0,5) -ne 5 -or [Text.Encoding]::ASCII.GetString($magic) -cne '%PDF-'){throw 'Invalid PDF header.'}
+                # Recheck after claim; any uncertainty from here on requires review.
+                if((Get-PrintPrinterReadiness -PrinterName $j.Printer) -cne 'READY'){throw 'Printer changed after claim; manual review required.'}
+                Invoke-PrintRenderer -Job $j -Pdf $pdf -Executable $exe.FullName
+                [IO.File]::Move($inflight,(Join-Path $dir 'submitted'))
+            }finally{$pdfStream.Dispose()}
         }catch{
             [IO.File]::WriteAllText((Join-Path $dir 'error.txt'),$_.Exception.Message)
             [IO.File]::Move($inflight,(Join-Path $dir 'review'))
