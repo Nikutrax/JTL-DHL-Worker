@@ -1,0 +1,53 @@
+name: v1.19 development package
+on:
+  push:
+    branches: [feature/v1.19-hermes-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/feature/v1.19-hermes-integration'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build exact committed development source ZIP
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $commit=(git rev-parse HEAD).Trim()
+          if($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA){throw 'Checkout identity mismatch.'}
+          $tracked=@(git ls-tree -r --name-only $commit)
+          if($LASTEXITCODE -ne 0 -or -not $tracked.Count){throw 'Cannot enumerate committed files.'}
+          foreach($p in $tracked){
+            if($p -match '(?i)(^|/)(config\.json|production-credentials\.json|gls-(sandbox-)?credentials\.json|client-print\.json|installation\.manifest\.json|\.env|[^/]+\.dpapi|[^/]+\.pfx|[^/]+\.pem|[^/]+\.key|[^/]+\.log)$'){throw "Runtime material detected: $p"}
+          }
+          $out=Join-Path $env:RUNNER_TEMP 'jtl-v119-package'
+          [void][IO.Directory]::CreateDirectory($out)
+          $name='JTL-Shipping-Worker-v1.19-dev-'+$commit.Substring(0,12)+'.zip'
+          $zip=Join-Path $out $name
+          git archive --format=zip -o $zip $commit
+          if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $zip)){throw 'Archive creation failed.'}
+          $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          [IO.File]::WriteAllText((Join-Path $out 'SHA256.txt'),("$hash  $name"+[Environment]::NewLine),[Text.Encoding]::ASCII)
+          [IO.File]::WriteAllText((Join-Path $out 'COMMIT.txt'),($commit+[Environment]::NewLine),[Text.Encoding]::ASCII)
+          $verify=Join-Path $env:RUNNER_TEMP 'jtl-v119-extracted'
+          Expand-Archive -LiteralPath $zip -DestinationPath $verify
+          foreach($script in @('tests\Test-GuiCore.ps1','tests\Test-GuiOperations.ps1','tests\Test-PrintQueue.ps1','tests\Test-PrintAgentReadiness.ps1','tests\Test-PrintAgentConcurrency.ps1','tests\Test-PrinterOverview.ps1','tests\Test-PrintAgentHeartbeat.ps1','tests\Test-InstalledPackage.ps1')){
+            & (Join-Path $verify $script)
+          }
+          if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -cne $hash){throw 'Archive changed during validation.'}
+          Write-Host "Verified archive $name"
+      - name: Upload validated development package
+        uses: actions/upload-artifact@v4
+        with:
+          name: JTL-Shipping-Worker-v1.19-dev
+          path: |
+            ${{ runner.temp }}/jtl-v119-package/*.zip
+            ${{ runner.temp }}/jtl-v119-package/SHA256.txt
+            ${{ runner.temp }}/jtl-v119-package/COMMIT.txt
+          if-no-files-found: error
+          retention-days: 30
