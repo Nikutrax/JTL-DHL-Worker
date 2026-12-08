@@ -19,6 +19,12 @@ jobs:
       - name: Hermes order and PDF fixtures
         shell: powershell
         run: .\tests\Test-Hermes-Adapter.ps1
+      - name: Hermes credentials, returns and durable mock booking
+        shell: powershell
+        run: |
+          .\tests\Test-Hermes-Credentials.ps1
+          .\tests\Test-Hermes-Returns.ps1
+          .\tests\Test-Hermes-MockBooking.ps1
       - name: Existing carrier contracts
         shell: powershell
         run: |
