@@ -15,6 +15,18 @@ function Get-ShippingCarrier {
             $seen+= $method
         }
     }
+    # Reserve Hermes route names even while all Hermes dispatch is disabled.
+    $hermes=@('Hermes Paket')
+    if ($null -ne $Config -and $Config.PSObject.Properties['HermesShippingMethods']) {
+        $hermes=$Config.HermesShippingMethods
+        if ($hermes -isnot [array]) { throw 'HermesShippingMethods muss ein Array sein.' }
+    }
+    $seen=@()
+    foreach($method in $hermes) {
+        if ($method -isnot [string] -or [string]::IsNullOrWhiteSpace($method) -or $method -cne $method.Trim() -or $dhl -contains $method -or $gls -contains $method -or $seen -contains $method) { throw 'Ungueltige oder kollidierende Hermes-Versandart.' }
+        $seen+=$method
+    }
+    if ($hermes -ccontains $name) { return 'HERMES' }
     if ($dhl -ccontains $name) { return 'DHL' }
     if ($gls -ccontains $name) { return 'GLS' }
     throw 'Unbekannte Versandart; kein Carrier-Fallback.'
@@ -23,6 +35,7 @@ function Assert-CarrierDispatchAllowed {
     param([Parameter(Mandatory)][string]$Carrier)
     if ($Carrier -ceq 'DHL') { return }
     if ($Carrier -ceq 'GLS') { throw 'GLS-Buchung und Worker-Validierung sind bis zur Schnittstellenabnahme gesperrt. Separates Sandbox-Modul verwenden.' }
+    if ($Carrier -ceq 'HERMES') { throw 'Hermes: Alle realen API-Aufrufe und Buchungen sind bis zur Schnittstellenabnahme gesperrt.' }
     throw 'Unbekannter Carrier.'
 }
 function Assert-GlsSandboxValidationAllowed {
