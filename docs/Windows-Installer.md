@@ -53,3 +53,11 @@ Die Pfadfelder und Pfadprüfungen zeigen deutsche Namen; technische JSON-Schlüs
 ## Deutschsprachige Oberfläche
 
 Die sieben JTL-Pfadfelder, Retouren- und Sicherungsordner, sichtbare Tabellenüberschriften, Druckstatusmeldungen sowie die Beschriftung der Zugangsdaten und des dunklen Designs werden deutsch angezeigt. Technische JSON-Schlüssel, API-Codes, tatsächliche Verzeichnisnamen und Druckertreiberwerte bleiben unverändert. Unbekannte Statuscodes und technische Fehlermeldungen können weiterhin im Original angezeigt werden; dies dient der Diagnose. Die Pfadbeschriftung wird im GUI-Smoke-Test geprüft.
+
+## Druckclient-Autostart
+
+Nach Einrichtung der dedizierten NAS-Druckwarteschlange und Speichern der lokalen Druckprofile kann der Druckclient in der GUI unter Druckwarteschlange separat verwaltet werden. Zuerst deaktiviert registrieren, dann bewusst aktivieren. Der Aufgabenplaner nutzt das aktuelle interaktive Windows-Konto, Anmeldung und minütlichen Watchdog sowie IgnoreNew. Keine Versandbuchung. Fremde und ältere Aufgaben werden nicht überschrieben; vor einer Migration manuell prüfen. Zum Entfernen zuerst stoppen und deaktivieren. Server-Autostart bleibt auf die bestehende getrennte Sandbox-Diagnose beschränkt. Keine produktive Versandautomatik aus dem Installer. Der echte Aufgabenplaner-Praxistest ist noch erforderlich.
+
+## GUI-Bildnachweis
+
+Der Windows-Workflow rendert die tatsächliche WPF-Pfadseite mit synthetischem Hauptordner C:\JTL-Shipping im Smoke-Test als PNG. Kein Versandordner wird angelegt, keine Daten geladen oder gedruckt. Das PNG wird als separates GitHub-Actions-Artefakt gespeichert.

@@ -55,6 +55,23 @@ jobs:
             if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log -Tail 80}
             throw "Offline setup smoke failed: $($p.ExitCode)"
           }
+      - name: Render German paths from actual WPF window
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'jtl-gui-screenshot'
+          [void][IO.Directory]::CreateDirectory($out)
+          $png=Join-Path $out 'JTL-Shipping-Worker-Pfade-DE.png'
+          powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest -PathScreenshot $png
+          if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $png -PathType Leaf)){throw 'WPF screenshot failed.'}
+          if((Get-Item -LiteralPath $png).Length -lt 10000){throw 'Screenshot unexpectedly small.'}
+      - name: Upload actual GUI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: JTL-Shipping-Worker-Pfade-DE
+          path: ${{ runner.temp }}/jtl-gui-screenshot/*.png
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload tested development setup
         uses: actions/upload-artifact@v4
         with:
