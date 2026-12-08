@@ -316,7 +316,7 @@ function Write-PrintAgentHeartbeat {
         try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
         if(Test-Path -LiteralPath $path){
             if((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked status file.'}
-            [IO.File]::Replace($temp,$path,$null)
+            [IO.File]::Replace($temp,$path,[NullString]::Value)
         }else{[IO.File]::Move($temp,$path)}
     }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
 }
