@@ -85,6 +85,12 @@ Die öffentliche v1.14-beta.2 bleibt im [Legacy-Branch](../../tree/legacy/sql-v1
 
 Keine Zugangsdaten, echte Abrechnungsnummern, privaten Konfigurationen, Kunden-CSV, PDF-Labels oder Versandlogs veröffentlichen. Unklare Buchungen niemals einfach wiederholen. Die dateibasierte Sperre erkennt keine Buchungen, die außerhalb des Workers ohne lokale Nachweise vorgenommen wurden. Details und Wiederherstellung siehe [CSV-Setup](docs/CSV-Setup.md).
 
+## Code signing policy
+
+[Code-Signing-Richtlinie (Entwurf)](CODE-SIGNING.md) · [Privacy Policy / Datenschutzhinweise zur Software (Entwurf)](PRIVACY.md).
+
+SignPath Foundation wurde am 08.12.2026 beantragt. Der Antrag ist noch nicht genehmigt; aktuelle Setup-Artefakte sind unsigned.
+
 ## Lizenz und Mitarbeit
 
 [GNU GPL v3.0 (GPL-3.0-only)](LICENSE). Rechte an externen Produkten und Marken bleiben unberührt.
