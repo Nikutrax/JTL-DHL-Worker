@@ -27,13 +27,19 @@ tests/Test-PrintAgentReadiness.ps1 verwendet synthetische Druckerzustände, eine
 
 ## Parallele Agenten und Neustart
 
-Die Übernahme erfolgt über eine atomare Umbenennung von pending nach inflight im Auftragsordner. Die Claim-Datei wird exklusiv neu angelegt und auf den Datenträger geschrieben; sie enthält Auftrags-ID, Client, Rechner, Zeit und PDF-Prüfsumme. Vorhandene Claim- oder Fehlernachweise verhindern eine automatische erneute Übergabe, auch wenn ein pending-Marker auftaucht.
+Die Übernahme erfolgt unter einer exklusiven, auftragsbezogenen Dateisperre (`dispatch.lock`) und durch Umbenennung von `pending` nach `inflight`. Der Agent prüft alle Statusmarker innerhalb der Sperre erneut. Die Sperrdatei bleibt bestehen; entscheidend ist der exklusive Dateihandle, der beim Prozessende freigegeben wird. Ein erneuter Testlauf hatte zuvor einen sporadischen Konflikt beim Wechsel des inflight-Markers gezeigt. Die Claim-Datei wird exklusiv neu angelegt und auf den Datenträger geschrieben; sie enthält Auftrags-ID, Client, Rechner, Zeit und PDF-Prüfsumme. Vorhandene Claim- oder Fehlernachweise verhindern eine automatische erneute Übergabe, auch wenn ein pending-Marker auftaucht.
 
 Während der Übergabe an den Renderer hält der Agent die geprüfte PDF-Datei schreibgeschützt geöffnet. Die SHA-256-Prüfsumme und PDF-Signatur werden anhand dieser geöffneten Datei überprüft. Verknüpfte PDF-Dateien und widersprüchliche Auftragsidentitäten werden abgelehnt.
 
 Der Test `tests/Test-PrintAgentConcurrency.ps1` startet zwei getrennte PowerShell-Prozesse, die denselben synthetischen Auftrag gleichzeitig übernehmen wollen. Die Abnahme verlangt genau einen simulierten Renderer-Aufruf, eine unveränderbare PDF während der Übergabe und keine erneute Übergabe nach einem Neustart. Der Test läuft auf einem lokalen Windows-Dateisystem; die konkrete NAS-/SMB-Freigabe muss vor produktivem Einsatz separat geprüft werden.
 
 Ein unterbrochener inflight-Auftrag wird bewusst nicht automatisch zurückgesetzt. Eine unklare physische Druckausgabe erfordert eine manuelle Prüfung.
+
+## Druckerübersicht in der GUI
+
+Der neue Reiter **Druckerstatus** zeigt für jede Kombination aus Client und Drucker den von Windows gemeldeten Status (nur für den lokal ausgewählten Client), wartende und blockierte Aufträge, Prüffälle, bereits übergebene Aufträge und zuletzt gespeicherte Wartegründe. Die Zuordnung zum lokalen Rechner beruht auf der konfigurierten Client-ID; diese muss eindeutig sein. Andere Clients werden nicht direkt abgefragt. Für sie ist der zuletzt gespeicherte Wartegrund lediglich ein Hinweis, kein aktueller Online-/Offline-Nachweis.
+
+Die Übersicht wird über **Status aktualisieren** manuell geladen. Bei einer fehlenden oder nicht erreichbaren Warteschlange bleiben die Auftragszahlen leer. Der Reiter löst keine Druckaufträge, Nachdrucke oder Statusänderungen aus. Der Test `tests/Test-PrinterOverview.ps1` prüft die Anzeige mit synthetischen Daten.
 
 ## Lokale Abnahme vor Einsatz
 
