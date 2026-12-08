@@ -41,6 +41,18 @@ Der neue Reiter **Druckerstatus** zeigt für jede Kombination aus Client und Dru
 
 Die Übersicht wird über **Status aktualisieren** manuell geladen. Bei einer fehlenden oder nicht erreichbaren Warteschlange bleiben die Auftragszahlen leer. Der Reiter löst keine Druckaufträge, Nachdrucke oder Statusänderungen aus. Der Test `tests/Test-PrinterOverview.ps1` prüft die Anzeige mit synthetischen Daten.
 
+## Zentrale PrintAgent-Überwachung (Heartbeat)
+
+Benannte PrintAgents im Watch-Modus veröffentlichen kleine JSON-Statusdateien im Unterordner `.agent-status` der ausgewählten gemeinsamen Warteschlange. Jede Prozessinstanz hat eine eigene zufällige ID. Statusdateien werden zunächst temporär geschrieben und anschließend atomar ersetzt. Die Meldungen enthalten ausschließlich Client-ID, Rechnername, Instanz-ID, UTC-Zeitpunkt, Phase und von Windows gemeldete Druckernamen und Zustände. Keine Sendungsdaten, Zugangsdaten, PDFs oder Druckbefehle.
+
+Die Meldung erfolgt angestrebt alle 15 Sekunden im normalen Polling-Betrieb. Während eines längeren Druckvorgangs oder einer blockierenden Windows-/NAS-Abfrage kann sie verzögert sein. Nach 60 Sekunden gilt die letzte Meldung als veraltet; daraus lässt sich nicht ableiten, ob der Rechner ausgeschaltet, der Agent blockiert oder die NAS-Verbindung unterbrochen ist. Uhren müssen synchronisiert sein. Bei einer Abweichung in die Zukunft von mehr als 15 Sekunden wird eine Uhrzeitwarnung angezeigt.
+
+Im Reiter **PrintAgents** der GUI kann die ausgewählte NAS-Warteschlange schreibgeschützt abgefragt werden. Die GUI zeigt aktuelle, veraltete, beendet gemeldete, fehlende und ungültige Meldungen sowie mehrere gleichzeitig aktuelle Instanzen derselben Client-ID. In letzterem Fall wird kein Druckerstatus als aktuell bestätigt. Bei fehlendem NAS-Zugriff wird keine Aussage zur Erreichbarkeit getroffen. Die Meldungen sind Diagnosehinweise, keine Authentifizierung oder Druckfreigabe. Die eigentliche Druckübernahme bleibt ausschließlich durch die bestehende Warteschlangenlogik abgesichert.
+
+Der Statusordner benötigt dieselben vertrauenswürdigen SMB-Zugriffsrechte wie die Druckwarteschlange. Keine Veröffentlichung im Internet. Ältere Instanzdateien bleiben als Nachweis erhalten; nicht mehr benötigte alte Dateien können nach manueller Prüfung archiviert werden. Bei mehr als 2.000 JSON-Dateien wird die Anzeige bewusst abgebrochen, bis der Ordner bereinigt wurde. Ein Ausfall der Statusmeldung darf nicht zur erneuten Druckübergabe führen.
+
+Automatisierter Test: `tests/Test-PrintAgentHeartbeat.ps1`. Reale NAS-/SMB- und Druckertreiber-Abnahme steht aus.
+
 ## Lokale Abnahme vor Einsatz
 
 - [ ] Separater Testordner und Testinstallation, keine produktive Warteschlange.
