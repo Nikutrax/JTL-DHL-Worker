@@ -18,6 +18,10 @@ function Evidence($response,$expected='01234567890'){
 }
 $r=Evidence $f
 Assert ($r.Status -ceq 'OrderFoundReview' -and $r.ObservedTracking -ceq $o.shipmentID -and $r.RequiresReconciliation -and -not $r.AutomaticRetryAllowed -and -not $r.TrackingPublicationAllowed -and -not $r.DispatchAllowed) 'Found order must remain in review'
+$o.actualOrderState='LABEL_PROCESSED'
+$r=Evidence $f
+Assert ($r.Status -ceq 'Review' -and -not $r.ObservedTracking -and -not $r.AutomaticRetryAllowed) 'Query-only state must not be interpreted as documented response state'
+$o.actualOrderState='PLACED'
 $r=Evidence $f '01234567891'
 Assert ($r.Status -ceq 'Review' -and -not $r.ObservedTracking) 'Wrong order ID'
 $s.listOfShipmentOrders=@($o,$o);$r=Evidence $f
