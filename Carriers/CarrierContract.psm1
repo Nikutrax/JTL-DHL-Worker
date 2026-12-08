@@ -6,7 +6,7 @@ $ErrorActionPreference='Stop'
 function New-CarrierResult {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][ValidateSet('DHL','GLS','DPD')][string]$Carrier,
+        [Parameter(Mandatory)][ValidateSet('DHL','GLS','DPD','HERMES')][string]$Carrier,
         [Parameter(Mandatory)][ValidatePattern('^P[1-9][0-9]*$')][string]$PaketRef,
         [Parameter(Mandatory)][ValidateSet('Sandbox','Production','Mock')][string]$Environment,
         [Parameter(Mandatory)][ValidateSet('Validate','Book','Cancel','Return')][string]$Operation,
@@ -16,7 +16,7 @@ function New-CarrierResult {
         [byte[]]$LabelBytes,
         [string]$ErrorCode=''
     )
-    if ($Carrier -cnotin @('DHL','GLS','DPD') -or $Environment -cnotin @('Sandbox','Production','Mock') -or $Operation -cnotin @('Validate','Book','Cancel','Return') -or $Outcome -cnotin @('Confirmed','Rejected','Unknown')) { throw 'Noncanonical contract value.' }
+    if ($Carrier -cnotin @('DHL','GLS','DPD','HERMES') -or $Environment -cnotin @('Sandbox','Production','Mock') -or $Operation -cnotin @('Validate','Book','Cancel','Return') -or $Outcome -cnotin @('Confirmed','Rejected','Unknown')) { throw 'Noncanonical contract value.' }
     if ($PaketRef -cnotmatch '^P[1-9][0-9]*$' -or $PaketRef.Length -gt 64) { throw 'Invalid package reference.' }
     foreach ($value in @($Tracking,$CarrierTrackingId,$ErrorCode)) {
         if ($value -and $value -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$') { throw 'Invalid result field.' }
