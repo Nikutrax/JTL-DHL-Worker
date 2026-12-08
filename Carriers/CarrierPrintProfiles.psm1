@@ -5,12 +5,12 @@ $ErrorActionPreference='Stop'
 function Resolve-CarrierPrintProfile {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][ValidateSet('DHL','GLS')][string]$Carrier,
+        [Parameter(Mandatory)][ValidateSet('DHL','GLS','HERMES')][string]$Carrier,
         [Parameter(Mandatory)][string]$Product,
         [Parameter(Mandatory)][string]$ShippingMethod,
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Routes
     )
-    if($Carrier -cnotin @('DHL','GLS') -or [string]::IsNullOrWhiteSpace($Product) -or [string]::IsNullOrWhiteSpace($ShippingMethod)){throw 'Invalid shipping identity.'}
+    if($Carrier -cnotin @('DHL','GLS','HERMES') -or [string]::IsNullOrWhiteSpace($Product) -or [string]::IsNullOrWhiteSpace($ShippingMethod)){throw 'Invalid shipping identity.'}
     $matches=@($Routes | Where-Object {$_.Carrier -ceq $Carrier -and $_.Product -ceq $Product -and $_.ShippingMethod -ceq $ShippingMethod})
     if($matches.Count -gt 1){throw 'Ambiguous print profile.'}
     if($matches.Count -eq 0){return [pscustomobject]@{Carrier=$Carrier;Product=$Product;ShippingMethod=$ShippingMethod;OutputMode='SaveOnly';PrinterName='';Client='';PaperFormat='Original';PaperSource='Default';Scaling='noscale'}}
