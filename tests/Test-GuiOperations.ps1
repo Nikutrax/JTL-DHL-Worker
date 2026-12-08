@@ -144,33 +144,33 @@ try{
     $critical=[pscustomobject]@{Bereich='Versand';Prioritaet='Kritisch';Referenz='P9900101';Meldung='Buchung unklar'}
     $printer=[pscustomobject]@{Bereich='Druck';Prioritaet='Warnung';Referenz='TEST';Meldung='Drucker offline'}
     $notice=[pscustomobject]@{Bereich='Versand';Prioritaet='Hinweis';Referenz='Production';Meldung='CSV unbestätigt'}
-    function History($findings,$time,$shipment=$true,$queue=$true){
+    function Invoke-FixtureIncidentHistory($findings,$time,$shipment=$true,$queue=$true){
         Update-GuiIncidentHistory -Directory $history -ScopeId $scope -Findings $findings -Now $time -ShipmentAvailable $shipment -QueueAvailable $queue
     }
-    $h=@(History @($critical,$printer,$printer,$notice) $start)
+    $h=@(Invoke-FixtureIncidentHistory @($critical,$printer,$printer,$notice) $start)
     Assert ($h.Count -eq 2 -and @($h|Where-Object Status -CEQ 'Offen').Count -eq 2) 'Initial episodes, deduplication and notice exclusion'
     $first=($h|Where-Object Bereich -CEQ Druck).ErstmalsUtc
-    $h=@(History @($critical,$printer) ($start.AddSeconds(30)))
+    $h=@(Invoke-FixtureIncidentHistory @($critical,$printer) ($start.AddSeconds(30)))
     Assert ($h.Count -eq 2 -and ($h|Where-Object Bereich -CEQ Druck).ErstmalsUtc -ceq $first -and ($h|Where-Object Bereich -CEQ Druck).ZuletztUtc -cne $first) 'Repeat updates same episode'
-    $h=@(History @($critical) ($start.AddMinutes(1)) $true $false)
+    $h=@(Invoke-FixtureIncidentHistory @($critical) ($start.AddMinutes(1)) $true $false)
     Assert (($h|Where-Object Bereich -CEQ Druck).Status -ceq 'Offen') 'Unavailable source must not close'
-    $h=@(History @($critical) ($start.AddMinutes(2)))
+    $h=@(Invoke-FixtureIncidentHistory @($critical) ($start.AddMinutes(2)))
     Assert (($h|Where-Object Bereich -CEQ Druck).Status -ceq 'Nicht mehr gemeldet') 'Successful observation no longer reports fault'
-    $h=@(History @($critical,$printer) ($start.AddMinutes(3)))
+    $h=@(Invoke-FixtureIncidentHistory @($critical,$printer) ($start.AddMinutes(3)))
     Assert ($h.Count -eq 3 -and @($h|Where-Object Bereich -CEQ Druck|Where-Object Status -CEQ Offen).Count -eq 1) 'Recurrence new episode'
     $empty=@(Update-GuiIncidentHistory -Directory $history -ScopeId $other -Now $start -ShipmentAvailable $true)
     Assert ($empty.Count -eq 0) 'Different environment does not share episodes'
-    $h=@(History @() ($start.AddDays(32)) $false $false)
+    $h=@(Invoke-FixtureIncidentHistory @() ($start.AddDays(32)) $false $false)
     Assert ($h.Count -eq 2 -and @($h|Where-Object Status -CEQ Offen).Count -eq 2) 'Expired closed history only'
     $file=Join-Path $history "$scope.json"
     $before=[IO.File]::ReadAllText($file)
-    Reject {History @() $start}
+    Reject {Invoke-FixtureIncidentHistory @() $start}
     Assert ([IO.File]::ReadAllText($file) -ceq $before) 'Backwards clock must preserve history'
     $lock=[IO.File]::Open((Join-Path $history "$scope.lock"),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    try{Reject {History @() ($start.AddDays(33))}}finally{$lock.Dispose()}
+    try{Reject {Invoke-FixtureIncidentHistory @() ($start.AddDays(33))}}finally{$lock.Dispose()}
     Assert ([IO.File]::ReadAllText($file) -ceq $before) 'Lock conflict must preserve history'
     [IO.File]::WriteAllText($file,'invalid-json')
-    Reject {History @() ($start.AddDays(33))}
+    Reject {Invoke-FixtureIncidentHistory @() ($start.AddDays(33))}
     Assert ([IO.File]::ReadAllText($file) -ceq 'invalid-json') 'Corrupt history must not be overwritten'
     Write-Host 'GUI operations tests passed; no API, task mutation or physical printing.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
