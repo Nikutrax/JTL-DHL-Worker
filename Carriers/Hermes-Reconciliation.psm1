@@ -40,7 +40,9 @@ function Get-HermesOrderReconciliationEvidence {
         if($matches.Count -eq 1){
             $o=$matches[0]
             if($o.shipmentOrderID -isnot [string] -or $o.shipmentOrderID -cnotmatch '^[0-9]{11}$' -or ($ExpectedOrderId -and $o.shipmentOrderID -cne $ExpectedOrderId)){throw 'Order identity mismatch.'}
-            if($o.actualOrderState -cnotin @('CREATED','DELETED','PLACED','ARCHIVED','FAILED','LABEL_PROCESSED')){throw 'Unknown order state.'}
+            # HSI Order API 2026-12-02: LABEL_PROCESSED is a query filter,
+            # not a documented ShipmentOrderData.actualOrderState value.
+            if($o.actualOrderState -cnotin @('CREATED','DELETED','PLACED','ARCHIVED','FAILED')){throw 'Unknown order state.'}
             if($o.shipmentID -and ($o.shipmentID -isnot [string] -or $o.shipmentID -cnotmatch '^(H[0-9]{19}|[0-9]{14})$')){throw 'Unknown shipment ID.'}
             $id=$o.shipmentOrderID;$tracking=[string]$o.shipmentID;$orderState=$o.actualOrderState;$status='OrderFoundReview'
         }elseif($matches.Count -eq 0){$status='NotFoundReview'}else{$status='MultipleOrdersReview'}
