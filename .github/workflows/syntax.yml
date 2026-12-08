@@ -1,7 +1,7 @@
 name: PowerShell syntax
 on:
   push:
-    branches: [main, develop, feature/v1.18-multicarrier-integration]
+    branches: [main, develop, feature/v1.18-multicarrier-integration, feature/v1.19-hermes-integration]
   pull_request:
 permissions:
   contents: read
