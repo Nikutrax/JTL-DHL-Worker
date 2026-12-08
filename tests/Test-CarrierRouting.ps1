@@ -20,4 +20,13 @@ Reject { Get-ShippingCarrier 'DHL Kleinpaket' ([pscustomobject]@{GlsShippingMeth
 Reject { Get-ShippingCarrier 'DHL Otto' ([pscustomobject]@{GlsShippingMethods=@('dhl otto')}) }
 Reject { Get-ShippingCarrier 'GLS Paket' ([pscustomobject]@{GlsShippingMethods='GLS Paket'}) }
 Reject { Get-ShippingCarrier 'GLS Paket' ([pscustomobject]@{GlsShippingMethods=@('GLS Paket','gls paket')}) }
+Assert ((Get-ShippingCarrier 'Hermes Paket') -ceq 'HERMES') 'Default Hermes route missing'
+Assert ((Get-ShippingCarrier 'Hermes Standard' ([pscustomobject]@{HermesShippingMethods=@('Hermes Standard')})) -ceq 'HERMES') 'Custom Hermes route missing'
+Reject {Assert-CarrierDispatchAllowed 'HERMES'}
+Reject {Get-ShippingCarrier 'hermes paket'}
+Reject {Get-ShippingCarrier 'DHL Otto' ([pscustomobject]@{HermesShippingMethods=@('dhl otto')})}
+Reject {Get-ShippingCarrier 'GLS Paket' ([pscustomobject]@{HermesShippingMethods=@('gls paket')})}
+Reject {Get-ShippingCarrier 'Hermes Paket' ([pscustomobject]@{GlsShippingMethods=@('Hermes Paket')})}
+Reject {Get-ShippingCarrier 'Hermes Paket' ([pscustomobject]@{HermesShippingMethods='Hermes Paket'})}
+Reject {Get-ShippingCarrier 'Hermes Paket' ([pscustomobject]@{HermesShippingMethods=@('Hermes Paket','hermes paket')})}
 Write-Host 'Carrier routing tests passed. No booking.'
