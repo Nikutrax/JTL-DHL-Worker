@@ -62,6 +62,16 @@ Get-PrintQueue -QueuePath $test.QueuePath
 
 Für den NAS-Test statt des lokalen Pfads einen eigenen UNC-Unterordner mit demselben Namensschema verwenden. Den tatsächlichen Namen des Testdruckers angeben. Die Test-ID, der Queue-Pfad und die Client-ID werden vom Skript erzeugt. Vor einem Druckversuch die Testseite ansehen und den Queue-Pfad prüfen.
 
+### Vorhandenes Druckprofil verwenden
+
+Die synthetische PDF bleibt A4. Bei einem bereits erfolgreich getesteten A5-Profil kann dieselbe PrintAgent-Schnittstelle wie beim GUI-Musterdruck verwendet werden (nur wenn Papier und Zuführung tatsächlich passen):
+
+```powershell
+$test = .\tests\Prepare-LocalPrintAcceptance.ps1 -Parent $parent -PrinterName 'TEST Label' -PaperFormat A5 -PaperSource 'Zufuhr 1' -Scaling fit
+```
+
+Die Skalierung fit passt die A4-Testseite an A5 an. Das ist nur für diese synthetische Seite vorgesehen, nicht als Empfehlung zum Skalieren realer Versandetiketten. Druckername, Papierformat und Papierzuführung müssen zum tatsächlich funktionierenden GUI-Profil passen. Windows-Standard und Druckertreiber können unterschiedliche Papierformate melden; die Werte allein belegen nicht, welches Papier eingelegt ist. Keine produktiven Einstellungen verändern. Ein früherer submitted-Auftrag bleibt unverändert; jede neue Vorbereitung erzeugt eine getrennte Warteschlange.
+
 ### Kontrollierte Druckprüfung
 
 Das folgende Beispiel wird nur bewusst in der isolierten Testumgebung ausgeführt. Es kann genau den vorbereiteten synthetischen Auftrag an den benannten Drucker übergeben. Es wird kein Versandauftrag erstellt. Der Rendererpfad ist an die lokale, vertrauenswürdige SumatraPDF-Installation anzupassen.
