@@ -154,7 +154,14 @@ function Invoke-PrintQueue {
         # Only a job that has never been claimed may be retried automatically.
         $readiness=Get-PrintPrinterReadiness -PrinterName $job.Printer
         if($readiness -cne 'READY'){Set-PrintWaitReason -Directory $dir -Reason $readiness;continue}
+        # A persistent per-job lock serializes claims across agent processes.
+        # Never delete the lock file: another process may hold its handle.
+        $lock=$null
+        try{$lock=[IO.File]::Open((Join-Path $dir 'dispatch.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}catch{continue}
+        try{
         $pending=Join-Path $dir 'pending';$inflight=Join-Path $dir 'inflight'
+        if(-not (Test-Path -LiteralPath $pending -PathType Leaf)){continue}
+        if(@(foreach($marker in @('inflight','submitted','review','claim.json','error.txt')){if(Test-Path -LiteralPath (Join-Path $dir $marker)){$marker}}).Count -gt 0){continue}
         try{[IO.File]::Move($pending,$inflight)}catch{continue}
         try{
             $j=Get-Content -LiteralPath (Join-Path $dir 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
@@ -184,9 +191,16 @@ function Invoke-PrintQueue {
                 [IO.File]::Move($inflight,(Join-Path $dir 'submitted'))
             }finally{$pdfStream.Dispose()}
         }catch{
-            [IO.File]::WriteAllText((Join-Path $dir 'error.txt'),$_.Exception.Message)
-            [IO.File]::Move($inflight,(Join-Path $dir 'review'))
+            # Preserve the original terminal evidence even if a status transition failed.
+            $detail=$_.Exception.Message
+            if(Test-Path -LiteralPath $inflight -PathType Leaf){
+                try{[IO.File]::WriteAllText((Join-Path $dir 'error.txt'),$detail)}catch{}
+                if(-not (Test-Path -LiteralPath (Join-Path $dir 'review'))){
+                    try{[IO.File]::Move($inflight,(Join-Path $dir 'review'))}catch{}
+                }
+            }
         }
+        }finally{$lock.Dispose()}
     }
     Get-PrintQueue -QueuePath $QueuePath
 }
