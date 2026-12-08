@@ -64,6 +64,7 @@ function Get-PrintPrinterReadiness {
         if($matches.Count -ne 1){return 'PRINTER_UNAVAILABLE'}
         $status=Get-ReportedPrinterReadiness -Printer $matches[0]
         if($status -cne 'READY'){return $status}
+        Add-Type -AssemblyName System.Drawing
         $settings=[Drawing.Printing.PrinterSettings]::new()
         $settings.PrinterName=$PrinterName
         if(-not $settings.IsValid){return 'PRINTER_UNAVAILABLE'}
@@ -212,7 +213,7 @@ function Get-PrintQueueOverview {
         [string]$LocalClient='',
         [bool]$QueueAvailable=$true
     )
-    $groups=@{}
+    $groups=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach($job in $Jobs){
         $printer=[string]$job.Printer;$client=[string]$job.Client
         # Length-prefixed identity avoids collisions between client and printer names.
