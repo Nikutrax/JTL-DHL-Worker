@@ -17,7 +17,7 @@ function Get-GuiShipments {
             if($ref -cne $f.BaseName -or (Get-Field $s 'environment') -cne $Environment){throw 'Identitaet stimmt nicht.'}
             $carrier=Get-Field $s 'carrier'
             if(-not $carrier -and (Get-Field $s 'product') -cmatch '^V[0-9]+[A-Z]+$'){$carrier='DHL'}
-            if($carrier -cnotin @('DHL','GLS')){$carrier='Unbekannt'}
+            if($carrier -cnotin @('DHL','GLS','HERMES')){$carrier='Unbekannt'}
             $status=Get-Field $s 'status'
             if(-not $status){throw 'Status fehlt.'}
             [pscustomobject]@{Paket=$ref;Carrier=$carrier;Produkt=(Get-Field $s 'product');Versandart=(Get-Field $s 'versandart');Status=$status;Tracking=(Get-Field $s 'tracking');Datum=(Get-Field $s 'createdAt');Label=(Get-Field $s 'labelPath');Backup=(Get-Field $s 'trackingBackup');Umgebung=$Environment}
@@ -159,4 +159,76 @@ function Add-GuiPrintStatus {
     }
 }
 
-Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
+# Read-only dashboard. Unknown source availability never becomes a zero count.
+function Get-GuiDashboard {
+    [CmdletBinding()]
+    param(
+        [ValidateSet('Sandbox','Production')][string]$Environment='Production',
+        [AllowEmptyCollection()][object[]]$Shipments=@(),
+        [AllowEmptyCollection()][object[]]$Jobs=@(),
+        [AllowEmptyCollection()][object[]]$AgentRows=@(),
+        [bool]$ShipmentAvailable=$false,[bool]$QueueAvailable=$false,[bool]$AgentAvailable=$false,
+        [datetimeoffset]$Now=[datetimeoffset]::Now
+    )
+    $counts=[ordered]@{DHL=0;GLS=0;HERMES=0;Unbekannt=0}
+    $today=0;$unconfirmed=0;$review=0;$unreadable=0;$dateUnknown=0
+    if($ShipmentAvailable){
+        foreach($r in $Shipments){
+            if($r.Umgebung -cne $Environment -or $r.Status -ceq 'UNREADABLE_OR_MISMATCH'){$unreadable++;continue}
+            if($r.Status -cne 'CSV_PUBLISHED_UNCONFIRMED'){$review++;continue}
+            if($r.Tracking -cnotmatch '^[A-Za-z0-9._-]{1,128}$'){$review++;continue}
+            $unconfirmed++
+            $d=[datetimeoffset]::MinValue
+            if(-not [datetimeoffset]::TryParse([string]$r.Datum,[ref]$d) -or $d -gt $Now){$dateUnknown++;continue}
+            if($d.LocalDateTime.Date -ne $Now.LocalDateTime.Date){continue}
+            $carrier=[string]$r.Carrier
+            if($carrier -cnotin @('DHL','GLS','HERMES')){$carrier='Unbekannt'}
+            $counts[$carrier]++
+            $today++
+        }
+    }
+    $pending=0;$blocked=0;$printReview=0;$submitted=0
+    if($QueueAvailable){
+        foreach($j in $Jobs){
+            switch -CaseSensitive ([string]$j.Status){
+                'pending' {$pending++;if($j.PSObject.Properties['PrinterWaitReason'] -and $j.PrinterWaitReason){$blocked++}}
+                'submitted' {$submitted++}
+                default {$printReview++}
+            }
+        }
+    }
+    $agentCount=0;$agentReview=0;$offline=0;$invalidReports=0
+    if($AgentAvailable){
+        # A report has one row per printer: count unique client IDs, not rows.
+        foreach($group in @($AgentRows|Where-Object {$_.Client}|Group-Object -Property Client)){
+            $agentCount++
+            if(@($group.Group|Where-Object Agent -CNE 'Aktuelle Meldung').Count -gt 0){$agentReview++}
+            # Only current, non-conflicting reports may assert offline status.
+            $offline+=@($group.Group|Where-Object {$_.Agent -ceq 'Aktuelle Meldung' -and $_.Druckerstatus -ceq 'OFFLINE' -and $_.Drucker}|Group-Object -Property Rechner,Drucker).Count
+        }
+        foreach($r in @($AgentRows|Where-Object {-not $_.Client})){
+            if($r.Agent -match '^([0-9]+) unlesbare Statusmeldung'){ $invalidReports+=[int]$Matches[1] }
+        }
+    }
+    $carrierRows=@(foreach($name in $counts.Keys){
+        [pscustomobject]@{Carrier=$name;HeuteBereitgestellt=if($ShipmentAvailable){$counts[$name]}else{$null}}
+    })
+    [pscustomobject]@{
+        Environment=$Environment;Carriers=$carrierRows
+        Today=if($ShipmentAvailable){$today}else{$null}
+        Unconfirmed=if($ShipmentAvailable){$unconfirmed}else{$null}
+        ShipmentReview=if($ShipmentAvailable){$review}else{$null}
+        ShipmentUnreadable=if($ShipmentAvailable){$unreadable}else{$null}
+        DateUnknown=if($ShipmentAvailable){$dateUnknown}else{$null}
+        PrintPending=if($QueueAvailable){$pending}else{$null}
+        PrintBlocked=if($QueueAvailable){$blocked}else{$null}
+        PrintReview=if($QueueAvailable){$printReview}else{$null}
+        PrintSubmitted=if($QueueAvailable){$submitted}else{$null}
+        AgentCount=if($AgentAvailable){$agentCount}else{$null}
+        AgentReview=if($AgentAvailable){$agentReview}else{$null}
+        OfflinePrinters=if($AgentAvailable){$offline}else{$null}
+        InvalidReports=if($AgentAvailable){$invalidReports}else{$null}
+    }
+}
+
+Export-ModuleMember -Function Get-GuiShipments,Get-GuiStatistics,Get-GuiDashboard,Get-GuiRecoveryHint,Export-GuiTrackingReview,Get-GuiWorkerTasks,Get-GuiWorkerProcesses,Save-GuiCarrierCredential,Get-GuiReleaseInfo,Add-GuiPrintStatus
