@@ -61,6 +61,16 @@ Die Druckzahlen beziehen sich auf die ausgewählte lokale oder NAS-Warteschlange
 
 Ein Gedankenstrich bedeutet: keine verlässlichen Daten für diese Quelle verfügbar. Null bedeutet: Die Quelle konnte gelesen werden, es wurden keine passenden Einträge gefunden. Versand-, Druck- und Agentdaten werden unabhängig voneinander gelesen. Die Übersicht und ihre optionalen 30-Sekunden-Aktualisierungen sind rein lesend. Schaltflächen öffnen die jeweiligen Detailreiter, ohne Aktionen auszulösen. NAS-Abfragen können die GUI bei einer gestörten Verbindung vorübergehend blockieren.
 
+## Warnungszentrale
+
+Der Reiter **Warnungen** fasst die aktuell erkennbaren Auffälligkeiten aus Versandstatus, Druckwarteschlange und zentralen PrintAgent-Meldungen zusammen. Auf der Startseite erscheinen die Anzahl kritischer Prüffälle und Warnungen sowie ein direkter Zugang zum Reiter.
+
+- **Kritisch:** unklare Versandbuchung, unklare CSV-Freigabe, widersprüchliche Statusdatei oder unklarer Druckauftrag. Manuelle Klärung erforderlich; keine automatische Neubuchung oder Wiederholung.
+- **Warnung:** Druckerfehler, nicht verfügbare Datenquelle, veraltete oder widersprüchliche Agent-Meldung sowie nicht auswertbares Buchungsdatum.
+- **Hinweis:** zusammengefasste Tracking-CSV-Bereitstellungen ohne bestätigte JTL-Übernahme; dieser normale Zwischenstatus allein gilt nicht als Störung.
+
+Die Liste zeigt Referenz, Bereich, Priorität, Beschreibung, Handlungsempfehlung, Abfragezeit und gegebenenfalls die in der Quelldatei enthaltene Zeitangabe. Die Quellzeit kann das ursprüngliche Buchungs- oder Auftragsdatum sein, nicht der Eintrittszeitpunkt eines Fehlers. Die Liste ist eine aktuelle Momentaufnahme, kein dauerhaftes Ereignisprotokoll. Kritische Fälle können separat gefiltert werden. Die Aktualisierung liest dieselben Quellen wie das Dashboard und verändert keine Versand- oder Druckdaten. Eine fehlende zentrale Agent-Abfrage wird nur bei ausgewählter NAS-Warteschlange als Warnung behandelt. Bei einem nicht lesbaren Status sind keine Rückschlüsse auf tatsächliche Druckausgabe oder physische Erreichbarkeit möglich.
+
 ## Lokale Abnahme vor Einsatz
 
 - [ ] Separater Testordner und Testinstallation, keine produktive Warteschlange.
