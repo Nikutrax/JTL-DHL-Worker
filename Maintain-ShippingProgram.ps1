@@ -7,7 +7,7 @@ if($root -notmatch '^[A-Za-z]:\\[^\\]+' -or $root -match '[*?]'){throw 'Dedicate
 $marker=Join-Path $root 'installation.manifest.json'
 if(-not (Test-Path -LiteralPath $marker -PathType Leaf)){throw 'Managed installation manifest missing. No changes allowed.'}
 $m=Get-Content -LiteralPath $marker -Raw -Encoding UTF8|ConvertFrom-Json
-if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Channel -cnotin @('v1.18-Test','v1.18-Beta') -or $m.Root -ine $root){throw 'Installation identity mismatch.'}
+if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Channel -cnotin @('v1.18-Test','v1.18-Beta','v1.18.0-beta.2','v1.19-dev') -or $m.Root -ine $root){throw 'Installation identity mismatch.'}
 # Inspect only the declared installation; refuse junctions and unexpected content.
 foreach($p in @($root,$marker)){
     if((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Reparse point refused.'}
@@ -84,7 +84,7 @@ if($Action -eq 'Activate'){
             $staged+=$tmp
             $sc=$shell.CreateShortcut($tmp)
             $sc.TargetPath=$wscript;$sc.Arguments='"'+$launcher+'"';$sc.WorkingDirectory=$target
-            $sc.IconLocation=$icon+',0';$sc.Description='JTL Shipping Worker v1.18.0-beta.2';$sc.Save()
+            $sc.IconLocation=$icon+',0';$sc.Description='JTL Shipping Worker (geprüfte Zielinstallation)';$sc.Save()
         }
         [IO.File]::WriteAllText((Join-Path $backup 'restore.json'),($saved|ConvertTo-Json -Depth 4),[Text.Encoding]::UTF8)
         foreach($entry in $plan){
