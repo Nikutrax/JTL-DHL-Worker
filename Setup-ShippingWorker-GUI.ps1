@@ -43,6 +43,7 @@ $ui.RegisterApp.IsChecked=[bool]$Bootstrapper
 $ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.19-Dev'
 $ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Data'
 Import-Module (Join-Path $PSScriptRoot 'GUI\ClientPrinting.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GUI\GuiCore.psm1') -Force
 $script:rendererFound=Find-PrintRenderer
 $script:offlineRenderer=Join-Path $PSScriptRoot 'SumatraPDF-3.6.1-64.zip'
 $script:offlineAvailable=(Test-Path -LiteralPath $script:offlineRenderer -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -PathType Leaf)
@@ -93,16 +94,36 @@ function Invoke-SetupPreview {
     if(-not $dest){throw 'Programmordner fehlt.'}
     $program=Join-Path $PSScriptRoot 'Install-ShippingProgram.ps1'
     $setup=Join-Path $PSScriptRoot 'Setup-ShippingWorker.ps1'
-    $preview=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true))
-    $preview+=@(& $setup @setupArgs)
-    $ui.Result.Text=($preview|Format-List|Out-String)
+    $programArgs=@{Destination=$dest;Shortcuts=($ui.Shortcuts.IsChecked -eq $true)}
+    if($role -ne 'Client'){
+        $layout=New-GuiShippingLayout -Root $setupArgs.ShippingRoot
+        $programRoot=[IO.Path]::GetFullPath($dest).TrimEnd('\')
+        if($layout.Root -ieq $programRoot -or $layout.Root.StartsWith($programRoot+'\',[StringComparison]::OrdinalIgnoreCase) -or $programRoot.StartsWith($layout.Root+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Programmordner und Versand-Hauptordner müssen getrennt sein.'}
+        $setupArgs.DraftId=[guid]::NewGuid().ToString('N')
+        $programArgs.InitialDraftPath=Join-Path $layout.Shared.ConfigPath ('config.gui-draft.setup-'+$setupArgs.DraftId+'.json')
+    }
+    $programPreview=& $program @programArgs
+    $setupPreview=& $setup @setupArgs
+    $ui.Result.Text=([ordered]@{
+        'Programmordner'=$programPreview.Destination
+        'Programmdateien'=$programPreview.Files
+        'Verknüpfungen'=if($programPreview.Shortcuts){'Ja'}else{'Nein'}
+        'Installationsart'=@('Einzelplatz','Server','Client')[$ui.Role.SelectedIndex]
+        'Versand-Hauptordner'=if($role -eq 'Client'){'Nicht erforderlich'}else{$setupPreview.ShippingRoot}
+        'PDF-Druck'=if($mode -eq 'Print'){'Einrichten'}else{'Nur speichern'}
+        'PDF-Programm installieren'=if($installMissing){'Ja'}else{'Nein'}
+        'Autostart'='Nein'
+        'Testdruck'='Nein'
+        'Produktivbetrieb'='Nein'
+        'Vorschau'='Keine Änderungen vorgenommen'
+    }|Out-String)
     if($useOffline){$ui.Result.Text+="`nOffline-PDF-Programm: SumatraPDF 3.6.1 x64; SHA-256-Prüfung, keine Überschreibung."}
     if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenlöschung."}
     if(-not $Apply){return}
     if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1
     try{
-        $log=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true) -Apply *>&1)
+        $log=@(& $program @programArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
         if($useOffline){
             $renderer=& (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Archive $script:offlineRenderer
@@ -112,7 +133,7 @@ function Invoke-SetupPreview {
         $log=@(& (Join-Path $dest 'Setup-ShippingWorker.ps1') @setupArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
         if($ui.RegisterApp.IsChecked){
-            $log=@(& (Join-Path $dest 'Windows-ProgramRegistration.ps1') -Action Register *>&1)
+            $log=@(& (Join-Path $dest 'Windows-ProgramRegistration.ps1') -Action Register -Installation $dest *>&1)
             $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
         }
         $script:installedGui=Join-Path $dest 'GUI\ShippingWorker-GUI.ps1'

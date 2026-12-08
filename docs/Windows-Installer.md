@@ -65,3 +65,7 @@ Der Windows-Workflow rendert die tatsächliche WPF-Pfadseite mit synthetischem H
 ## Abnahme vor Release
 
 Siehe [Windows-Installer-Abnahme.md](Windows-Installer-Abnahme.md). Der Workflow testet zusätzlich die bytegleiche Erhaltung vorhandener Druckprofile, parallele Updates sowie Aufgaben-Sicherheitsregeln mit simuliertem Scheduler (keine echte Druckaufgabe). Ein tatsächlicher Windows-Neustart und physischer Druck müssen separat protokolliert werden.
+
+## Automatische Konfigurationsübernahme
+
+Neue Einzelplatz- und Serverinstallationen verknüpfen im Installationsmanifest ausschließlich den eigens erzeugten, gesperrten Sandbox-Entwurf. Beim Start wird dieser lesend geprüft und geladen; bei fehlender, geänderter oder nicht gesperrter Konfiguration erfolgt kein automatisches Laden. Client- und bisherige Installationen ohne diese Verknüpfung bleiben unverändert. Programm- und Datenordner müssen getrennt sein. Praxisabnahme vom 08.12.2026: 20/20 Ordner erreichbar und beschreibbar, Windows-App-Registrierung und reversible Stilllegung per explizitem PowerShell-Aufruf bestätigt; direkter Windows-App-Aufruf mit korrigiertem Build noch praktisch zu prüfen.

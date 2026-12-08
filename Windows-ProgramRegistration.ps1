@@ -12,14 +12,14 @@ if(-not $PSBoundParameters.ContainsKey('Installation')){
 }
 if([string]::IsNullOrWhiteSpace($Installation)){throw 'Installationspfad fehlt.'}
 $root=[IO.Path]::GetFullPath($Installation).TrimEnd('\')
-if($root -notmatch '^[A-Za-z]:\\[^\\]+' -or $root -match '[*?"]'){throw 'Dedicated local program folder required.'}
+if($root -notmatch '^[A-Za-z]:\\[^\\]+' -or $root -match '[*?"]'){throw 'Eigener lokaler Programmordner erforderlich.'}
 $sha=[Security.Cryptography.SHA256]::Create()
 try{$id=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToUpperInvariant())))).Replace('-','')}finally{$sha.Dispose()}
 $base='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $key=Join-Path $base ('JTL-Shipping-Worker-'+$id)
 $owner='JTL-Shipping-Worker'
 $entry=if(Test-Path -LiteralPath $key){Get-ItemProperty -LiteralPath $key}else{$null}
-if($entry -and ($entry.JtlOwner -cne $owner -or $entry.InstallLocation -ine $root)){throw 'Unrelated uninstall registry entry preserved.'}
+if($entry -and ($entry.JtlOwner -cne $owner -or $entry.InstallLocation -ine $root)){throw 'Fremder Windows-Registrierungseintrag bleibt unverändert.'}
 if($Action -eq 'Inspect'){
     [pscustomobject]@{RegistryPath=$key;Registered=[bool]$entry;Installation=$root}
     return
@@ -32,10 +32,10 @@ $maintenance=Join-Path $root 'Maintain-ShippingProgram.ps1'
 $helper=Join-Path $root 'Windows-ProgramRegistration.ps1'
 foreach($file in @($maintenance,$helper)){
     $item=Get-Item -LiteralPath $file -Force
-    if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Unsafe program file.'}
+    if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Unsichere Programmdatei.'}
 }
 $inspection=& $maintenance -Installation $root -Action Inspect
-if($inspection.ChangedOrExtra.Count -or $inspection.Missing.Count){throw 'Installation integrity check failed. Review manually.'}
+if($inspection.ChangedOrExtra.Count -or $inspection.Missing.Count){throw 'Integritätsprüfung der Installation fehlgeschlagen. Bitte manuell prüfen.'}
 if($Action -eq 'Register'){
     # Registration is explicitly requested only for a successfully prepared program.
     $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -59,7 +59,7 @@ if($Action -eq 'Register'){
 }
 # Windows Apps invokes the helper in the installed folder. Keep all data and
 # retire via the existing manifest-based maintenance, never recursively delete.
-if(-not $entry){throw 'No matching registered installation.'}
+if(-not $entry){throw 'Keine passende registrierte Installation gefunden.'}
 if(-not $ConfirmRetirement){
     Add-Type -AssemblyName PresentationFramework
     $answer=[Windows.MessageBox]::Show("Programmordner reversibel stilllegen? $root. Versanddaten, Zugangsdaten und Druckprofile bleiben erhalten. Bitte vorher alle zugehörigen Aufgaben und Verknüpfungen entfernen und Programme schließen.",'JTL Shipping Worker deinstallieren','YesNo','Question')
@@ -73,11 +73,11 @@ try{
     [IO.File]::Copy($maintenance,$copy,$false)
     Set-Location -LiteralPath $temp
     & $copy -Installation $root -Action Uninstall -Apply
-    if(Test-Path -LiteralPath $root){throw 'Program folder was not retired.'}
+    if(Test-Path -LiteralPath $root){throw 'Programmordner wurde nicht stillgelegt.'}
     # The maintenance script also removes a matching registry record on success.
     if(Test-Path -LiteralPath $key){
         $current=Get-ItemProperty -LiteralPath $key
-        if($current.JtlOwner -cne $owner -or $current.InstallLocation -ine $root){throw 'Registry identity changed; entry preserved.'}
+        if($current.JtlOwner -cne $owner -or $current.InstallLocation -ine $root){throw 'Registrierungskennung geändert; Eintrag bleibt erhalten.'}
         Remove-Item -LiteralPath $key
     }
     if(-not $ConfirmRetirement){[void][Windows.MessageBox]::Show('Programm stillgelegt. Daten und bisheriger Programmordner bleiben erhalten.','JTL Shipping Worker','OK','Information')}

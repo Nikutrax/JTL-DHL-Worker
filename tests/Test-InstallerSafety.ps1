@@ -40,7 +40,22 @@ try{
     Assert ([IO.File]::ReadAllText($marker) -ceq 'not a real order') 'Update changed data.'
     Reject {& $maintenance -Installation $a -Action Update -NewDestination $b -Apply}
     Assert (Test-Path -LiteralPath $a) 'Old program missing.'
-    Write-Host 'Installer preservation and side-by-side update tests passed.'
+    $program=Join-Path $root 'program-startup'
+    $shipping=Join-Path $root 'startup-data'
+    $id=[guid]::NewGuid().ToString('N')
+    $draft=Join-Path $shipping ('Konfiguration\config.gui-draft.setup-'+$id+'.json')
+    & (Join-Path $repo 'Install-ShippingProgram.ps1') -Destination $program -InitialDraftPath $draft -Apply|Out-Null
+    & (Join-Path $program 'Setup-ShippingWorker.ps1') -Role Single -ShippingRoot $shipping -DraftId $id -Apply|Out-Null
+    Import-Module (Join-Path $program 'GUI\GuiCore.psm1') -Force
+    $initial=Get-GuiInitialDraft -ProgramRoot $program
+    Assert ($initial.Environment -ceq 'Sandbox' -and $initial.ExportPath -ieq (Join-Path $shipping 'Export')) 'Initial setup draft not loaded.'
+    Assert ($null -eq (Get-GuiInitialDraft -ProgramRoot $a)) 'Unlinked program loaded configuration.'
+    $initial.ProductionEnabled=$true
+    [IO.File]::WriteAllText($draft,($initial|ConvertTo-Json -Depth 50))
+    Reject {Get-GuiInitialDraft -ProgramRoot $program}
+    $check=& $maintenance -Installation $program -Action Inspect
+    Assert (-not $check.ChangedOrExtra.Count -and -not $check.Missing.Count) 'Initial draft linkage changed program integrity.'
+    Write-Host 'Installer preservation, initial draft and side-by-side update tests passed.'
 }finally{
     $env:LOCALAPPDATA=$oldLocal
     if(Test-Path -LiteralPath $root){Remove-Item -LiteralPath $root -Recurse -Force}

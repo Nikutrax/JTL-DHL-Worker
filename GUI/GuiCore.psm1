@@ -204,4 +204,31 @@ function Get-GuiStandardRoot {
     }catch{return}
 }
 
-Export-ModuleMember -Function Get-GuiPathLabel,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
+# Only the exact setup-created, locked draft may be loaded automatically.
+function Get-GuiInitialDraft {
+    param([Parameter(Mandatory)][string]$ProgramRoot)
+    $root=[IO.Path]::GetFullPath($ProgramRoot).TrimEnd('\')
+    $manifestPath=Join-Path $root 'installation.manifest.json'
+    if(-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)){return}
+    $m=Read-GuiConfig $manifestPath
+    if(-not $m.PSObject.Properties['InitialDraftPath']){return}
+    if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Root -ine $root){throw 'Installationskennung ungültig.'}
+    $path=[string]$m.InitialDraftPath
+    if($path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $path -match '[*?]' -or [IO.Path]::GetFileName($path) -cnotmatch '^config\.gui-draft\.setup-[a-f0-9]{32}\.json,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
+){throw 'Ungültiger Einrichtungsentwurf.'}
+    $item=Get-Item -LiteralPath $path -Force
+    if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 1048576){throw 'Einrichtungsentwurf nicht sicher lesbar.'}
+    $cfg=Read-GuiConfig $path
+    if($cfg.Environment -cne 'Sandbox'){throw 'Automatisches Laden nur im Testbetrieb zulässig.'}
+    foreach($flag in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','HermesDispatchEnabled','AutoPrintPdf','SharedPrintEnabled')){
+        $prop=$cfg.PSObject.Properties[$flag]
+        if(-not $prop -or $prop.Value -isnot [bool] -or $prop.Value){throw 'Einrichtungsentwurf nicht gesperrt.'}
+    }
+    $shippingRoot=Get-GuiStandardRoot -Config $cfg
+    if(-not $shippingRoot){throw 'Einrichtungsentwurf hat keine Standardpfade.'}
+    $layout=New-GuiShippingLayout -Root $shippingRoot
+    if($item.DirectoryName -ine $layout.Shared.ConfigPath -or $shippingRoot -ieq $root -or $shippingRoot.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -or $root.StartsWith($shippingRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Einrichtungsentwurf passt nicht zur getrennten Ordnerstruktur.'}
+    return $cfg
+}
+
+Export-ModuleMember -Function Get-GuiInitialDraft,Get-GuiPathLabel,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot

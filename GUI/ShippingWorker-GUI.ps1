@@ -259,7 +259,7 @@ function Invoke-PathDiagnostics {
         }
         $lines=@(foreach($key in $targets.Keys){
             $r=Test-GuiDirectoryAccess -Path $targets[$key] -WriteProbe:$WriteProbe
-            "$key : Erreichbar=$($r.Reachable); Auflisten=$($r.ListAccess); Schreiben=$($r.WriteAccess) | $($r.Path) | $($r.Detail)"
+            "$key : Erreichbar=$(if($r.Reachable){'Ja'}else{'Nein'}); Auflisten=$(if($r.ListAccess){'Ja'}else{'Nein'}); Schreiben=$($r.WriteAccess) | $($r.Path) | $($r.Detail)"
         })
         $ui.PathResults.Text=$lines -join [Environment]::NewLine
     }catch{$ui.PathResults.Text="Prüfung nicht möglich: $($_.Exception.Message)"}
@@ -685,11 +685,8 @@ $ui.IncidentOpenOnly.Add_Unchecked({Update-IncidentView})
 $ui.WarningCriticalOnly.Add_Checked({Update-WarningView})
 $ui.WarningCriticalOnly.Add_Unchecked({Update-WarningView})
 $ui.Refresh.Add_Click({Refresh-Summary})
-$ui.Load.Add_Click({
-    try {
-        $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
-        if($d.ShowDialog() -eq $true){
-            $candidate=Read-GuiConfig $d.FileName
+function Set-LoadedGuiConfig($candidate){
+
             foreach($key in (Get-GuiPathFields)){if(-not $candidate.PSObject.Properties[$key]){throw "Pfadangabe fehlt: $(Get-GuiPathLabel $key)"}}
             $ui.LayoutMode.SelectedIndex=1
             $script:config=$candidate
@@ -717,7 +714,14 @@ $ui.Load.Add_Click({
                     }
                 }
             }
-            $ui.Message.Text='Konfiguration geladen, Original unverändert.';Refresh-Summary
+            $ui.Message.Text='Konfiguration geladen, Original unverändert.'
+}
+$ui.Load.Add_Click({
+    try {
+        $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='JSON (*.json)|*.json'
+        if($d.ShowDialog() -eq $true){
+            Set-LoadedGuiConfig (Read-GuiConfig $d.FileName)
+            Refresh-Summary
         }
     } catch {$ui.Message.Text='Konfiguration konnte nicht geladen werden.'}
 })
@@ -1353,5 +1357,9 @@ if($SmokeTest){
     $window.Close();Write-Host 'WPF construction and theme switch passed.';return}
 Set-SampleProfile
 Set-SampleDefaultFormat
+try{
+    $initial=Get-GuiInitialDraft -ProgramRoot $repo
+    if($initial){Set-LoadedGuiConfig $initial;$ui.Message.Text='Einrichtungsentwurf automatisch geladen (Testbetrieb).'}
+}catch{$ui.Message.Text='Einrichtungsentwurf nicht geladen. Bitte JSON manuell prüfen: '+$_.Exception.Message}
 Refresh-Summary
 [void]$window.ShowDialog()
