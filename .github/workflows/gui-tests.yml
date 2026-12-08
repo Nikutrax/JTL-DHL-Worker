@@ -34,6 +34,9 @@ jobs:
       - name: Central PrintAgent heartbeat reporting
         shell: powershell
         run: .\tests\Test-PrintAgentHeartbeat.ps1
+      - name: Isolated physical acceptance preparation (no printing)
+        shell: powershell
+        run: .\tests\Test-LocalPrintAcceptancePreparation.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
