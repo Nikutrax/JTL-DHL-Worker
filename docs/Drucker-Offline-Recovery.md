@@ -25,6 +25,16 @@ Windows und Druckertreiber können veraltete oder unvollständige Zustände meld
 
 tests/Test-PrintAgentReadiness.ps1 verwendet synthetische Druckerzustände, eine temporäre Warteschlange und ersetzt die privaten Druckerabfrage- und Rendererfunktionen ausschließlich in der Testmodulinstanz. Kein realer Drucker oder PDF-Renderer wird aufgerufen.
 
+## Parallele Agenten und Neustart
+
+Die Übernahme erfolgt über eine atomare Umbenennung von pending nach inflight im Auftragsordner. Die Claim-Datei wird exklusiv neu angelegt und auf den Datenträger geschrieben; sie enthält Auftrags-ID, Client, Rechner, Zeit und PDF-Prüfsumme. Vorhandene Claim- oder Fehlernachweise verhindern eine automatische erneute Übergabe, auch wenn ein pending-Marker auftaucht.
+
+Während der Übergabe an den Renderer hält der Agent die geprüfte PDF-Datei schreibgeschützt geöffnet. Die SHA-256-Prüfsumme und PDF-Signatur werden anhand dieser geöffneten Datei überprüft. Verknüpfte PDF-Dateien und widersprüchliche Auftragsidentitäten werden abgelehnt.
+
+Der Test `tests/Test-PrintAgentConcurrency.ps1` startet zwei getrennte PowerShell-Prozesse, die denselben synthetischen Auftrag gleichzeitig übernehmen wollen. Die Abnahme verlangt genau einen simulierten Renderer-Aufruf, eine unveränderbare PDF während der Übergabe und keine erneute Übergabe nach einem Neustart. Der Test läuft auf einem lokalen Windows-Dateisystem; die konkrete NAS-/SMB-Freigabe muss vor produktivem Einsatz separat geprüft werden.
+
+Ein unterbrochener inflight-Auftrag wird bewusst nicht automatisch zurückgesetzt. Eine unklare physische Druckausgabe erfordert eine manuelle Prüfung.
+
 ## Lokale Abnahme vor Einsatz
 
 - [ ] Separater Testordner und Testinstallation, keine produktive Warteschlange.
