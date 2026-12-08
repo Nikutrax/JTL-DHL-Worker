@@ -35,8 +35,8 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 </StackPanel>
 <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
 <TabControl x:Name="MainTabs" TabStripPlacement="Left">
-<TabItem Header="Übersicht"><StackPanel Margin="20">
-<TextBlock Text="Versandstatus" FontSize="24" FontWeight="SemiBold"/>
+<TabItem Header="Übersicht"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TextBlock Text="Versand- und Druckübersicht" FontSize="24" FontWeight="SemiBold"/>
 <TextBlock x:Name="EnvironmentLabel" Margin="0,12,0,8"/>
 <UniformGrid Columns="2" Margin="0,8,0,6">
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Heute bereitgestellt" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricToday" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
@@ -44,11 +44,27 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Zur Pr&#252;fung" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricReview" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Nicht lesbar" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricUnreadable" Text="&#8211;" FontSize="32" FontWeight="SemiBold"/></StackPanel></Border>
 </UniformGrid><TextBlock x:Name="Summary" TextWrapping="Wrap" Margin="0,8,0,12"/>
+<TextBlock Text="Heute nach Versanddienstleister" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<UniformGrid Columns="4" Margin="0,4,0,6">
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="DHL" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricDhl" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="GLS" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricGls" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Hermes" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricHermes" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Unbekannt" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricUnknownCarrier" Text="&#8211;" FontSize="24" FontWeight="SemiBold"/></StackPanel></Border>
+</UniformGrid>
+<TextBlock Text="Druckwarteschlange und PrintAgents" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,4"/>
+<UniformGrid Columns="2" Margin="0,4,0,6">
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Wartende Druckaufträge" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricPrintPending" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Druckprüffälle" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricPrintReview" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Clients zur Prüfung" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricAgentReview" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Offline gemeldete Drucker" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricOfflinePrinters" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
+</UniformGrid>
+<TextBlock x:Name="DashboardPrintInfo" TextWrapping="Wrap" Margin="0,6,0,10"/>
+<WrapPanel Margin="0,4,0,8"><Button x:Name="DashboardShipments" Content="Sendungen" Margin="0,0,8,0"/><Button x:Name="DashboardQueue" Content="Druckwarteschlange" Margin="0,0,8,0"/><Button x:Name="DashboardAgents" Content="PrintAgents"/></WrapPanel>
 <CheckBox x:Name="AutoRefresh" Content="Automatisch alle 30 Sekunden aktualisieren (optional)" Margin="0,0,0,10"/>
 <TextBlock x:Name="LastRefresh" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
 <Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
 <TextBlock Text="CSV bereitgestellt ist keine bestätigte JTL-Übernahme. Prozesskandidaten und Aufgabenstatus im Bereich System." TextWrapping="Wrap" Margin="0,16,0,0"/>
-</StackPanel></TabItem>
+</StackPanel></ScrollViewer></TabItem>
 <TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
 <WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
@@ -163,7 +179,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -501,16 +517,55 @@ function Update-HeaderStatus {
     $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
 }
 function Refresh-Summary {
-    foreach($key in @('MetricToday','MetricPending','MetricReview','MetricUnreadable')){$ui[$key].Text=[string][char]0x2013}
+    $metricMap=[ordered]@{MetricToday='Today';MetricPending='Unconfirmed';MetricReview='ShipmentReview';MetricUnreadable='ShipmentUnreadable';MetricPrintPending='PrintPending';MetricPrintReview='PrintReview';MetricAgentReview='AgentReview';MetricOfflinePrinters='OfflinePrinters'}
+    $carrierMap=@{DHL='MetricDhl';GLS='MetricGls';HERMES='MetricHermes';Unbekannt='MetricUnknownCarrier'}
+    foreach($key in @($metricMap.Keys)+@($carrierMap.Values)){$ui[$key].Text=[string][char]0x2013}
+    $ui.Summary.Text='Versandstatus nicht verfügbar.'
+    $ui.DashboardPrintInfo.Text='Druck- und Agentstatus nicht verfügbar.'
     try {
-        $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $($script:config.Environment)"
+        $environment=[string]$script:config.Environment
+        $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $environment"
         Update-HeaderStatus
-        $s=Get-GuiShipmentSummary -StatePath $boxes.StatePath.Text -Environment $script:config.Environment
-        if($s.Available){$ui.MetricToday.Text=[string]$s.Today;$ui.MetricPending.Text=[string]$s.Unconfirmed;$ui.MetricReview.Text=[string]$s.Review;$ui.MetricUnreadable.Text=[string]$s.Unreadable}
-        $ui.Summary.Text=if($s.Available){"Heute bereitgestellt (Buchungsdatum): $($s.Today)`nJTL-Import unbestätigt (alle): $($s.Unconfirmed)`nAndere Status zur Prüfung: $($s.Review)`nNicht lesbar: $($s.Unreadable)"}else{'Keine Statusablage gefunden. Keine Versandstatistik verfügbar.'}
-    } catch { $ui.Summary.Text='Statusablage nicht lesbar.' }
+        $shipments=@();$jobs=@();$agents=@()
+        $shipAvailable=$false;$queueAvailable=$false;$agentAvailable=$false
+        $scope=if($ui.SharedQueue.IsChecked){'NAS-Warteschlange'}else{'Lokale Warteschlange'}
+        try{
+            $shipments=@(Get-GuiShipments -StatePath $boxes.StatePath.Text -Environment $environment -ErrorAction Stop)
+            $shipAvailable=$true
+        }catch{}
+        try{
+            $q=Get-QueueSelection
+            if(Test-Path -LiteralPath $q.Path -PathType Container){
+                $jobs=@(Get-PrintQueue -QueuePath $q.Path -ErrorAction Stop)
+                $queueAvailable=$true
+                if($ui.SharedQueue.IsChecked){
+                    $expected=@($q.Client)+@($jobs|ForEach-Object Client)
+                    if($script:config.PSObject.Properties['SharedPrintQueuePath'] -and $script:config.SharedPrintQueuePath -ieq $q.Path -and $script:config.PSObject.Properties['SharedPrintRoutes']){
+                        $expected+=@($script:config.SharedPrintRoutes|ForEach-Object Client)
+                    }
+                    try{
+                        $agents=@(Get-PrintAgentHeartbeatRows -QueuePath $q.Path -ExpectedClients @($expected|Where-Object {$_}|Sort-Object -Unique))
+                        $agentAvailable=$true
+                    }catch{}
+                }
+            }
+        }catch{}
+        $s=Get-GuiDashboard -Environment $environment -Shipments $shipments -Jobs $jobs -AgentRows $agents -ShipmentAvailable $shipAvailable -QueueAvailable $queueAvailable -AgentAvailable $agentAvailable
+        foreach($key in $metricMap.Keys){$value=$s.($metricMap[$key]);if($null -ne $value){$ui[$key].Text=[string]$value}}
+        foreach($r in $s.Carriers){if($null -ne $r.HeuteBereitgestellt){$ui[$carrierMap[$r.Carrier]].Text=[string]$r.HeuteBereitgestellt}}
+        $ui.Summary.Text=if($shipAvailable){"Heute bereitgestellt (Buchungsdatum): $($s.Today) | JTL-Import unbestätigt: $($s.Unconfirmed) | Datum nicht auswertbar: $($s.DateUnknown)"}else{'Keine lesbare Statusablage. Keine Versandstatistik verfügbar.'}
+        $printText=if($queueAvailable){"$scope (alle Umgebungen): $($s.PrintBlocked) mit Wartegrund, $($s.PrintSubmitted) übergeben (kein Drucknachweis)."}else{"$scope nicht verfügbar. Keine Druckzahlen."}
+        $agentText=if($agentAvailable){"Clients mit oder ohne Meldung: $($s.AgentCount) | Ungültige Statusmeldungen: $($s.InvalidReports). Offline-Zahl nur aus aktuellen eindeutigen Agent-Meldungen."}else{'Keine zentrale Agent-Abfrage verfügbar.'}
+        $ui.DashboardPrintInfo.Text="$printText $agentText"
+    }catch{$ui.Summary.Text='Übersicht nicht lesbar.'}
     finally{$ui.LastRefresh.Text='Letzte Abfrage: '+(Get-Date -Format 'HH:mm:ss')}
 }
+function Open-DashboardTab([string]$Header){
+    foreach($tab in $ui.MainTabs.Items){if($tab.Header -ceq $Header){$ui.MainTabs.SelectedItem=$tab;return}}
+}
+$ui.DashboardShipments.Add_Click({Open-DashboardTab 'Sendungen'})
+$ui.DashboardQueue.Add_Click({Open-DashboardTab 'Druckwarteschlange'})
+$ui.DashboardAgents.Add_Click({Open-DashboardTab 'PrintAgents'})
 $ui.Refresh.Add_Click({Refresh-Summary})
 $ui.Load.Add_Click({
     try {
