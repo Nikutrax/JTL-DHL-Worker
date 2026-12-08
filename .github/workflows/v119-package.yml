@@ -36,7 +36,7 @@ jobs:
           [IO.File]::WriteAllText((Join-Path $out 'COMMIT.txt'),($commit+[Environment]::NewLine),[Text.Encoding]::ASCII)
           $verify=Join-Path $env:RUNNER_TEMP 'jtl-v119-extracted'
           Expand-Archive -LiteralPath $zip -DestinationPath $verify
-          foreach($script in @('tests\Test-GuiCore.ps1','tests\Test-GuiOperations.ps1','tests\Test-PrintQueue.ps1','tests\Test-PrintAgentReadiness.ps1','tests\Test-PrintAgentConcurrency.ps1','tests\Test-PrinterOverview.ps1','tests\Test-PrintAgentHeartbeat.ps1','tests\Test-InstalledPackage.ps1')){
+          foreach($script in @('tests\Test-GuiCore.ps1','tests\Test-GuiOperations.ps1','tests\Test-PrintQueue.ps1','tests\Test-PrintAgentReadiness.ps1','tests\Test-PrintAgentConcurrency.ps1','tests\Test-PrinterOverview.ps1','tests\Test-PrintAgentHeartbeat.ps1','tests\Test-LocalPrintAcceptancePreparation.ps1','tests\Test-InstalledPackage.ps1')){
             & (Join-Path $verify $script)
           }
           if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -cne $hash){throw 'Archive changed during validation.'}
