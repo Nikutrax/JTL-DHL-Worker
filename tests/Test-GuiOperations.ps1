@@ -62,5 +62,52 @@ try{
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Nur PDF speichern';RequestedAutoPrint=$true})) -eq 0) 'Legacy save-only mode'
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$false})) -eq 2) 'Legacy manual mode'
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$true})) -eq 1) 'Legacy auto mode'
+    # Dashboard aggregates each source independently, without using mock data as production data.
+    $now=[datetimeoffset]::Now
+    function Ship($carrier,$status,$date,$tracking='MOCK123',$environment='Production'){
+        [pscustomobject]@{Carrier=$carrier;Status=$status;Datum=$date;Tracking=$tracking;Umgebung=$environment}
+    }
+    $ship=@(
+        (Ship DHL CSV_PUBLISHED_UNCONFIRMED $now.ToString('o'))
+        (Ship GLS CSV_PUBLISHED_UNCONFIRMED $now.ToString('o'))
+        (Ship HERMES CSV_PUBLISHED_UNCONFIRMED $now.AddDays(-1).ToString('o'))
+        (Ship Unbekannt CSV_PUBLISHED_UNCONFIRMED $now.ToString('o'))
+        (Ship DHL BOOKING_RESERVED '')
+        (Ship DHL UNREADABLE_OR_MISMATCH '')
+        (Ship DHL CSV_PUBLISHED_UNCONFIRMED 'invalid')
+        (Ship DHL CSV_PUBLISHED_UNCONFIRMED $now.AddDays(1).ToString('o'))
+        (Ship DHL CSV_PUBLISHED_UNCONFIRMED $now.ToString('o') '')
+        (Ship DHL CSV_PUBLISHED_UNCONFIRMED $now.ToString('o') 'MOCK' Sandbox)
+    )
+    $jobs=@(
+        [pscustomobject]@{Status='pending';PrinterWaitReason='OFFLINE'}
+        [pscustomobject]@{Status='pending'}
+        [pscustomobject]@{Status='submitted'}
+        [pscustomobject]@{Status='inflight'}
+        [pscustomobject]@{Status='unreadable'}
+    )
+    function Agent($client,$hostName,$agent,$printer,$status){
+        [pscustomobject]@{Client=$client;Rechner=$hostName;Agent=$agent;Drucker=$printer;Druckerstatus=$status}
+    }
+    $agents=@(
+        (Agent PC1 PC1 'Aktuelle Meldung' A OFFLINE)
+        (Agent PC1 PC1 'Aktuelle Meldung' B READY)
+        (Agent PC1 PC1 'Aktuelle Meldung' A OFFLINE)
+        (Agent PC2 PC2 'Meldung veraltet' A NICHT_AKTUELL)
+        (Agent PC3 PC3 'Keine Statusmeldung' '' UNBEKANNT)
+        (Agent PC4 PC4 'Mehrere aktuelle Instanzen - pruefen' A NICHT_AKTUELL)
+        (Agent '' '' '2 unlesbare Statusmeldung(en)' '' UNBEKANNT)
+    )
+    $d=Get-GuiDashboard -Shipments $ship -Jobs $jobs -AgentRows $agents -ShipmentAvailable $true -QueueAvailable $true -AgentAvailable $true -Now $now
+    Assert ($d.Today -eq 3 -and $d.Unconfirmed -eq 6 -and $d.ShipmentReview -eq 2 -and $d.ShipmentUnreadable -eq 2 -and $d.DateUnknown -eq 2) 'Dashboard shipment counters'
+    Assert (($d.Carriers|Where-Object Carrier -CEQ DHL).HeuteBereitgestellt -eq 1 -and ($d.Carriers|Where-Object Carrier -CEQ HERMES).HeuteBereitgestellt -eq 0) 'Carrier counts'
+    Assert ($d.PrintPending -eq 2 -and $d.PrintBlocked -eq 1 -and $d.PrintReview -eq 2 -and $d.PrintSubmitted -eq 1) 'Dashboard print counters'
+    Assert ($d.AgentCount -eq 4 -and $d.AgentReview -eq 3 -and $d.OfflinePrinters -eq 1 -and $d.InvalidReports -eq 2) 'Dashboard agent counters'
+    $d=Get-GuiDashboard -Shipments $ship -Jobs $jobs -AgentRows $agents
+    Assert ($null -eq $d.Today -and $null -eq $d.PrintPending -and $null -eq $d.AgentReview -and $null -eq $d.Carriers[0].HeuteBereitgestellt) 'Unknown availability must remain unknown'
+    $d=Get-GuiDashboard -ShipmentAvailable $true -QueueAvailable $true -AgentAvailable $true
+    Assert ($d.Today -eq 0 -and $d.PrintPending -eq 0 -and $d.AgentReview -eq 0) 'Empty available source'
+    $d=Get-GuiDashboard -Environment Sandbox -Shipments @($ship[-1]) -ShipmentAvailable $true -Now $now
+    Assert ($d.Today -eq 1 -and $d.Environment -ceq 'Sandbox' -and $null -eq $d.PrintPending) 'Sandbox isolation'
     Write-Host 'GUI operations tests passed; no API, task mutation or physical printing.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
