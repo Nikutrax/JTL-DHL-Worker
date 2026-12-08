@@ -686,7 +686,7 @@ if(-not $SmokeTest -and (Test-Path -LiteralPath $script:clientSettings)){
 function Refresh-PrintQueue {
     Set-QueueSelection
     $ui.QueueGrid.ItemsSource=@(Get-PrintQueue -QueuePath $script:queuePath)
-    $ui.QueueInfo.Text='submitted = an Renderer uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen. Keine automatische Wiederholung.'
+    $ui.QueueInfo.Text='pending mit PrinterWaitReason = wartet auf Drucker; der PrintAgent prueft erneut. submitted = uebergeben, kein physischer Drucknachweis. inflight/review = manuell pruefen, keine automatische Wiederholung.'
 }
 $ui.QueueRefresh.Add_Click({try{Refresh-PrintQueue}catch{$ui.Message.Text='Druckwarteschlange nicht lesbar.'}})
 $ui.QueueSubmit.Add_Click({
