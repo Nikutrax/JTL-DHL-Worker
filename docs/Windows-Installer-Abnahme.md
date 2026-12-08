@@ -86,3 +86,31 @@ Build `d05a4b5f6f1017e13ee996416d5e67a98ae70836`, Workflow [48084107897](https:/
 Der neue Rollenregressionstest erzeugt getrennte Server-/Client-Installationen in temporären Ordnern, startet die Serverdiagnose genau einmal und prüft Sperrschalter, Sandbox-Pfade, unveränderte Konfiguration, Client-Profile und GUI. Kein Scheduler und kein physischer Druck. Die Testdateien werden automatisch entfernt. Der Test läuft sowohl vor dem EXE-Build als auch im eingebetteten Smoke-Test.
 
 Für den echten Druck ausschließlich eine separate lokale Testwarteschlange und ein synthetisches PDF („KEIN VERSANDLABEL“) verwenden. Keine vorhandene NAS-Warteschlange, keinen vorhandenen Autostart und keine produktiven Druckprofile ändern. Ein Status submitted beweist nur die Übergabe, nicht den physischen Ausdruck. Die Prüfung von Anmeldung, Neustart und Offline-Wiederanlauf erfolgt auf einem dafür verfügbaren Testsystem, nicht durch Unterbrechung einer laufenden Produktionsinstallation.
+
+
+### Rollenprüfung und physischer Drucktest – 08.12.2026
+
+Build `1258e3e6b572a7c2697aaaa1f897ade89b7809c8`. [Installer-CI](https://github.com/Nikutrax/JTL-Shipping-Worker/actions/runs/48087429397) und [GUI-CI](https://github.com/Nikutrax/JTL-Shipping-Worker/actions/runs/48087429564) erfolgreich. Rollenprüfung in Windows CI: separate Server-/Client-Installation, einmalige Sandbox-Diagnose, GUI-Pfade, Profil- und Manifestintegrität. Keine echten Server-Anmeldedaten oder geplanten Aufgaben.
+
+Lokale Client-Praxisabnahme: separate Installation unter C:\JTL-Test\Druckclient-v119, ohne Windows-App-Registrierung, Druckeinrichtung oder Verknüpfungen. Vorhandenes SumatraPDF verwendet. Die normale Windows-PowerShell-Sitzung blockierte zunächst den Import (Restricted); die Testmodule wurden anschließend in einer separaten Sitzung mit prozessbezogener Ausführungsrichtlinie erfolgreich geladen. Keine systemweite Änderung.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| Physischer Erstdruck | V119-TEST, DHL Label, submitted, genau eine Seite laut Tester |
+| Wiederholte Verarbeitung | Drei weitere Aufrufe, unverändert submitted |
+| Zweiter Testauftrag bei eingeschaltetem Drucker | V119-OFFLINE-TEST, submitted, eine Seite |
+| Drucker ausgeschaltet | V119-OFFLINE-TEST-02, pending / OFFLINE; beide älteren Aufträge submitted |
+| Drucker erneut eingeschaltet | Manuell ausgelöster erneuter Durchlauf: alle drei Aufträge submitted; genau eine weitere Seite laut Tester |
+| Produktionsschutz | Ausschließlich separate lokale Testwarteschlange und synthetisches PDF; kein produktiver Autostart oder Druckprofil für den Test verändert |
+
+Der Offline-Test belegt die reale Druckerzustandserkennung und erneute Verarbeitung eines noch nicht übernommenen Auftrags. Er ist kein Nachweis eines unbeaufsichtigten Watchdog-Durchlaufs.
+
+### Übernahme früherer Autostart-Ergebnisse
+
+Der Betreiber bestätigt, dass Autostart und Wiederanlauf bereits mit dem früheren v1.18-Stand erfolgreich praktisch getestet wurden. Der frühere Code unter `7dbdce7` wurde mit dem aktuellen Stand verglichen: `Start-PrintClientHidden.vbs` ist inhaltlich identisch; Anmelde- und minütlicher Watchdog-Trigger, IgnoreNew, interaktives Konto und Limited-RunLevel sind weiterhin vorgesehen. Der Agent selbst wurde seitdem erweitert.
+
+Die neue v1.19-Aufgabenverwaltung unterscheidet sich: explizite deaktivierte Registrierung, Eigentümer-/Pfadprüfung, separate Aktivierung und Entfernung, kein erzwungenes Überschreiben. Diese Regeln sind mit simuliertem Scheduler automatisiert getestet. Die frühere praktische Abnahme bleibt als Nachweis des Grundmechanismus erhalten; sie ersetzt nicht die praktische Prüfung der geänderten v1.19-Aufgabenregistrierung. Keine produktive Aufgabe für eine Wiederholung stoppen oder ersetzen. Ein neuer tatsächlicher Neustart-/Anmeldetest bleibt für eine ausdrücklich als vollständig abgenommene v1.19-Installation offen.
+
+### Freigabestatus
+
+Einzelplatz-Setup, Windows-App-Stilllegung und lokaler physischer Druck einschließlich Offline-Wiederaufnahme sind praktisch erprobt. Server-/Client-Installationsabläufe und Aufgaben-Schutzregeln sind automatisiert geprüft. Zielsystem-Serverbetrieb und neue Aufgabenverwaltung sind noch nicht vollständig praktisch abgenommen. GLS-/Hermes-API-Freigaben, DHL-Musterlabel-Veröffentlichung, Entscheidung zur Signatur und ausdrückliche Release-Freigabe bleiben getrennte Punkte. Standard-Setup ohne eingebetteten Renderer bevorzugen; kein stabiles Release oder produktiver Carrierstart ohne Freigabe.
