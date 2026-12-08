@@ -79,3 +79,10 @@ Build `d05a4b5f6f1017e13ee996416d5e67a98ae70836`, Workflow [48084107897](https:/
 | Aufräumen | Testordner und stillgelegte Testprogramme laut Tester entfernt |
 
 **Bewertung:** Kernablauf der Einzelplatzinstallation und der interaktiven Windows-App-Stilllegung praktisch erprobt. Keine Freigabe für physischen Druck, Serverbetrieb, weitere Windows-Versionen, Anmeldung/Neustart oder reale GLS-/Hermes-Buchungen. Lizenzprüfung, Signaturentscheidung und ausdrückliche Release-Freigabe bleiben offen. Die oben stehende allgemeine Checkliste bleibt für weitere Umgebungen maßgeblich.
+
+
+## Isolierte Rollen- und Druckabnahme
+
+Der neue Rollenregressionstest erzeugt getrennte Server-/Client-Installationen in temporären Ordnern, startet die Serverdiagnose genau einmal und prüft Sperrschalter, Sandbox-Pfade, unveränderte Konfiguration, Client-Profile und GUI. Kein Scheduler und kein physischer Druck. Die Testdateien werden automatisch entfernt. Der Test läuft sowohl vor dem EXE-Build als auch im eingebetteten Smoke-Test.
+
+Für den echten Druck ausschließlich eine separate lokale Testwarteschlange und ein synthetisches PDF („KEIN VERSANDLABEL“) verwenden. Keine vorhandene NAS-Warteschlange, keinen vorhandenen Autostart und keine produktiven Druckprofile ändern. Ein Status submitted beweist nur die Übergabe, nicht den physischen Ausdruck. Die Prüfung von Anmeldung, Neustart und Offline-Wiederanlauf erfolgt auf einem dafür verfügbaren Testsystem, nicht durch Unterbrechung einer laufenden Produktionsinstallation.
