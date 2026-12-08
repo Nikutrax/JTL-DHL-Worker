@@ -42,7 +42,7 @@ jobs:
           if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -cne $hash){throw 'Archive changed during validation.'}
           Write-Host "Verified archive $name"
       - name: Upload validated development package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: JTL-Shipping-Worker-v1.19-dev
           path: |
