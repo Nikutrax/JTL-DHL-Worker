@@ -22,6 +22,34 @@ $p=Printer;$p.PrinterStatus=2;$p.ExtendedPrinterStatus=2
 Assert ((Get-ReportedPrinterReadiness $p) -ceq 'STATUS_UNKNOWN') 'Unknown printer'
 $p=Printer;$p.DetectedErrorState=3
 Assert ((Get-ReportedPrinterReadiness $p) -ceq 'READY') 'Low paper warning'
+# Windows can report READY while a standard TCP/IP printer is unreachable.
+& $module {
+    $script:probeResult=$false;$script:probeCalls=0;$script:lastEndpoint=''
+    function script:Test-PrinterTcpConnection {
+        param([string]$Address,[int]$Port)
+        $script:probeCalls++
+        $script:lastEndpoint=$Address+':'+$Port
+        return $script:probeResult
+    }
+    $p=[pscustomobject]@{PortName='ConfiguredPort'}
+    $port=[pscustomobject]@{Name='ConfiguredPort';HostAddress='192.0.2.1';PortNumber=515;Protocol=2}
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'OFFLINE' -or $script:lastEndpoint -cne '192.0.2.1:515'){throw 'Unreachable LPR port must block dispatch'}
+    $script:probeResult=$true
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'READY'){throw 'Reachable LPR port recovery'}
+    $port.Protocol=1;$port.PortNumber=19100
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'READY' -or $script:lastEndpoint -cne '192.0.2.1:19100'){throw 'Configured RAW port must be used'}
+    $before=$script:probeCalls
+    $port.PortNumber=0
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'STATUS_UNKNOWN'){throw 'Invalid port refused'}
+    $port.PortNumber=515;$port.Protocol=3
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'STATUS_UNKNOWN'){throw 'Unknown protocol refused'}
+    if((Get-PrinterPortReadiness $p @($port,$port)) -cne 'STATUS_UNKNOWN'){throw 'Ambiguous port refused'}
+    $p.PortName='USB001'
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'READY'){throw 'Nonstandard port uses Windows status'}
+    $p.PortName='one,two'
+    if((Get-PrinterPortReadiness $p @($port)) -cne 'STATUS_UNKNOWN'){throw 'Pooled ports must not be guessed'}
+    if($script:probeCalls -ne $before){throw 'Unexpected TCP connection attempt'}
+}
 $root=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PRINT-READY-'+[guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($root)|Out-Null
 try{
