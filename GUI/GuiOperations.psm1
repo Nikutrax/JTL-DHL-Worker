@@ -139,7 +139,17 @@ function Add-GuiPrintStatus {
                 elseif(@($jobsForRow|Where-Object Status -CNOTIN @('pending','inflight','submitted','review')).Count -gt 0){$status='Unklar - pruefen'}
                 elseif(@($jobsForRow|Where-Object Status -CIN @('inflight','review')).Count -gt 0){$status='Pruefen (inflight/review)'}
                 elseif($count -gt 1){$status='Mehrere Auftraege - pruefen'}
-                elseif($jobsForRow[0].Status -ceq 'pending'){$status='Wartend'}
+                elseif($jobsForRow[0].Status -ceq 'pending'){
+                    $wait=if($jobsForRow[0].PSObject.Properties['PrinterWaitReason']){[string]$jobsForRow[0].PrinterWaitReason}else{''}
+                    $status=switch -CaseSensitive ($wait){
+                        'OFFLINE' {'Wartet: Drucker offline'}
+                        'PRINTER_BLOCKED' {'Wartet: Druckerfehler'}
+                        'SPOOLER_STOPPED' {'Wartet: Druckdienst gestoppt'}
+                        'PRINTER_UNAVAILABLE' {'Wartet: Drucker nicht verfuegbar'}
+                        'STATUS_UNKNOWN' {'Wartet: Druckerstatus unbekannt'}
+                        default {'Wartend'}
+                    }
+                }
                 else{$status='Uebergeben (kein Drucknachweis)'}
             }
         }
