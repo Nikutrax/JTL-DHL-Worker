@@ -270,4 +270,110 @@ function Get-PrintQueueOverview {
     }
 }
 
-Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness,Get-PrintQueueOverview
+# Heartbeats are advisory only, never dispatch or retry authorization.
+function Get-PrintAgentHeartbeatDirectory {
+    param([string]$QueuePath,[switch]$Create)
+    if(-not (Test-Path -LiteralPath $QueuePath -PathType Container)){throw 'Queue unavailable.'}
+    $dir=Join-Path $QueuePath '.agent-status'
+    if($Create){[void][IO.Directory]::CreateDirectory($dir)}
+    if(Test-Path -LiteralPath $dir){
+        $item=Get-Item -LiteralPath $dir -Force
+        if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid agent status directory.'}
+    }
+    return $dir
+}
+function Assert-PrintAgentHeartbeat {
+    param($Record)
+    if($Record.Version -ne 1 -or $Record.Instance -isnot [string] -or $Record.Instance -cnotmatch '^[a-f0-9]{32}$' -or
+       $Record.Client -isnot [string] -or $Record.Client -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$' -or
+       $Record.Computer -isnot [string] -or $Record.Computer -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$' -or
+       $Record.Phase -cnotin @('POLLING','STOPPING') -or $Record.Utc -isnot [string] -or
+       $Record.Printers -isnot [array] -or $Record.Printers.Count -gt 128){throw 'Invalid agent status.'}
+    $parsed=[datetimeoffset]::MinValue
+    if(-not [datetimeoffset]::TryParseExact($Record.Utc,'o',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$parsed) -or $parsed.Offset -ne [timespan]::Zero){throw 'Invalid agent timestamp.'}
+    $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach($p in $Record.Printers){
+        if($p.Name -isnot [string] -or [string]::IsNullOrWhiteSpace($p.Name) -or $p.Name.Length -gt 256 -or $p.Name -match '[\x00-\x1f\x7f]' -or -not $seen.Add($p.Name) -or
+           $p.Status -cnotin @('READY','OFFLINE','PRINTER_BLOCKED','SPOOLER_STOPPED','PRINTER_UNAVAILABLE','STATUS_UNKNOWN')){throw 'Invalid printer status.'}
+    }
+    return $parsed
+}
+function Write-PrintAgentHeartbeat {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$QueuePath,[Parameter(Mandatory)][string]$Client,[Parameter(Mandatory)][string]$Computer,
+        [Parameter(Mandatory)][string]$Instance,[ValidateSet('POLLING','STOPPING')][string]$Phase='POLLING',
+        [AllowEmptyCollection()][object[]]$Printers=@(),[datetimeoffset]$Now=[datetimeoffset]::UtcNow)
+    # Copy only whitelisted diagnostic fields; no credentials, labels or customer data.
+    $record=[pscustomobject]@{Version=1;Client=$Client;Computer=$Computer;Instance=$Instance;Utc=$Now.ToUniversalTime().ToString('o',[Globalization.CultureInfo]::InvariantCulture);Phase=$Phase;Printers=@(foreach($p in $Printers){[pscustomobject]@{Name=$p.Name;Status=$p.Status}})}
+    [void](Assert-PrintAgentHeartbeat $record)
+    $dir=Get-PrintAgentHeartbeatDirectory -QueuePath $QueuePath -Create
+    $path=Join-Path $dir ($Instance+'.json')
+    $temp=Join-Path $dir ('.stage-'+[guid]::NewGuid().ToString('N'))
+    $bytes=[Text.Encoding]::UTF8.GetBytes(($record|ConvertTo-Json -Depth 5 -Compress))
+    if($bytes.Length -gt 262144){throw 'Agent status too large.'}
+    try{
+        $stream=[IO.File]::Open($temp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+        if(Test-Path -LiteralPath $path){
+            if((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked status file.'}
+            [IO.File]::Replace($temp,$path,$null)
+        }else{[IO.File]::Move($temp,$path)}
+    }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+}
+function Get-PrintAgentPrinterSnapshot {
+    param([AllowEmptyCollection()][string[]]$AssignedPrinters=@())
+    $installed=@()
+    $known=$true
+    try{$installed=@(Get-CimInstance -ClassName Win32_Printer -OperationTimeoutSec 5 -ErrorAction Stop)}catch{$known=$false}
+    $spooler=$null
+    try{$spooler=(Get-Service -Name Spooler -ErrorAction Stop).Status -eq 'Running'}catch{}
+    $names=@($AssignedPrinters)+@($installed|ForEach-Object Name)
+    foreach($name in @($names|Where-Object {$_ -and $_.Length -le 256 -and $_ -notmatch '[\x00-\x1f\x7f]'}|Sort-Object -Unique|Select-Object -First 128)){
+        $matches=@($installed|Where-Object Name -IEQ $name)
+        $status=if($spooler -eq $false){'SPOOLER_STOPPED'}elseif($null -eq $spooler -or -not $known){'STATUS_UNKNOWN'}elseif($matches.Count -ne 1){'PRINTER_UNAVAILABLE'}else{Get-ReportedPrinterReadiness $matches[0]}
+        [pscustomobject]@{Name=$name;Status=$status}
+    }
+}
+function Get-PrintAgentHeartbeatRows {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$QueuePath,[AllowEmptyCollection()][string[]]$ExpectedClients=@(),[datetimeoffset]$Now=[datetimeoffset]::UtcNow,[ValidateRange(15,3600)][int]$StaleSeconds=60)
+    $dir=Get-PrintAgentHeartbeatDirectory -QueuePath $QueuePath
+    $records=@()
+    $invalid=0
+    if(Test-Path -LiteralPath $dir -PathType Container){
+        $files=@(Get-ChildItem -LiteralPath $dir -File -Filter '*.json' -ErrorAction Stop|Select-Object -First 2001)
+        if($files.Count -gt 2000){throw 'Too many status files; archive old reports manually.'}
+        foreach($file in $files){
+            try{
+                if($file.Name -cnotmatch '^[a-f0-9]{32}\.json$' -or $file.Length -gt 262144 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid report file.'}
+                $r=Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+                $stamp=Assert-PrintAgentHeartbeat $r
+                if($file.BaseName -cne $r.Instance){throw 'Report identity mismatch.'}
+                $age=($Now-$stamp).TotalSeconds
+                $state=if($age -lt -15){'CLOCK_SKEW'}elseif($age -gt $StaleSeconds){'STALE'}elseif($r.Phase -ceq 'STOPPING'){'STOPPED'}else{'FRESH'}
+                $records+= [pscustomobject]@{Record=$r;Stamp=$stamp;Age=$age;State=$state}
+            }catch{$invalid++}
+        }
+    }
+    # Keep fresh instances visible; for inactive clients retain only latest report per client/host.
+    $chosen=@(foreach($g in ($records|Group-Object -Property { $_.Record.Client+':'+$_.Record.Computer } -CaseSensitive)){
+        $active=@($g.Group|Where-Object State -CEQ 'FRESH')
+        if($active.Count){$active}else{$g.Group|Sort-Object Stamp -Descending|Select-Object -First 1}
+    })
+    foreach($entry in $chosen){
+        $r=$entry.Record
+        $duplicate=@($records|Where-Object {$_.State -ceq 'FRESH' -and $_.Record.Client -ieq $r.Client}).Count -gt 1
+        $agent=if($entry.State -ceq 'FRESH' -and $duplicate){'Mehrere aktuelle Instanzen - pruefen'}else{switch($entry.State){'FRESH'{'Aktuelle Meldung'} 'STALE'{'Meldung veraltet'} 'STOPPED'{'Beendet gemeldet'} default{'Uhrzeitabweichung - pruefen'}}}
+        $printers=@($r.Printers)
+        if(-not $printers.Count){$printers=@([pscustomobject]@{Name='';Status='STATUS_UNKNOWN'})}
+        foreach($p in $printers){
+            [pscustomobject]@{Client=$r.Client;Rechner=$r.Computer;Agent=$agent;Drucker=$p.Name;Druckerstatus=if($entry.State -ceq 'FRESH' -and -not $duplicate){$p.Status}else{'NICHT_AKTUELL'};LetzteMeldungUtc=$r.Utc;AlterSekunden=[math]::Round($entry.Age);Instanz=$r.Instance}
+        }
+    }
+    foreach($client in @($ExpectedClients|Where-Object {$_ -and $_ -cnotin @($records|ForEach-Object {$_.Record.Client})}|Sort-Object -Unique)){
+        [pscustomobject]@{Client=$client;Rechner='';Agent='Keine Statusmeldung';Drucker='';Druckerstatus='UNBEKANNT';LetzteMeldungUtc='';AlterSekunden=$null;Instanz=''}
+    }
+    if($invalid){[pscustomobject]@{Client='';Rechner='';Agent="$invalid unlesbare Statusmeldung(en)";Drucker='';Druckerstatus='UNBEKANNT';LetzteMeldungUtc='';AlterSekunden=$null;Instanz=''}}
+}
+
+Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness,Get-PrintQueueOverview,Write-PrintAgentHeartbeat,Get-PrintAgentPrinterSnapshot,Get-PrintAgentHeartbeatRows
