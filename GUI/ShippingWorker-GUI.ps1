@@ -10,6 +10,7 @@ Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 $repo=Split-Path $PSScriptRoot -Parent
 Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
+Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 [xml]$xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="JTL Shipping Worker - Community Edition | v1.18.0-beta.2" Width="1050" Height="740" MinWidth="780" MinHeight="540" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
@@ -65,7 +66,7 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 <TextBox x:Name="PathResults" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,5,0,10"/>
 <TextBlock Text="Nur neue Sandbox-Entwürfe. Keine vorhandene Konfiguration wird überschrieben." TextWrapping="Wrap" Margin="0,10"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="Versanddienstleister"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten für GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline prüfen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></TabItem>
+<TabItem Header="Versanddienstleister"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><Border Background="#FFCC00" CornerRadius="6" Padding="14" Margin="0,0,0,8"><TextBlock Text="DHL" Foreground="#BA0C2F" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="DHL API-Etikettenformat (unabhängig vom Windows-Papierformat)" FontWeight="SemiBold" Margin="0,6"/><TextBlock Text="Versandschein"/><ComboBox x:Name="DhlLabelFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="Retouren-Versandschein (optional, nur getrennte OTTO-Retoure)"/><ComboBox x:Name="DhlReturnFormat" Margin="0,4,0,10" DisplayMemberPath="Name" SelectedValuePath="Code"/><TextBlock Text="API-Formate vor Produktivfreigabe validieren. Drucker, Papierzufuhr und Skalierung separat unter Drucker konfigurieren." TextWrapping="Wrap"/><Border Background="#162A7B" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="GLS" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="GLS-Buchungen gesperrt bis zur API-Abnahme." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten für GLS (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="GlsMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="GLS Paket"/><Button x:Name="CheckGlsMethods" Content="Versandarten offline prüfen" Margin="0,8,0,0" HorizontalAlignment="Left"/><Border Background="#0088A8" CornerRadius="6" Padding="14" Margin="0,20,0,8"><TextBlock Text="Hermes" Foreground="White" FontSize="27" FontWeight="Bold"/></Border><TextBlock Text="Hermes: kundeneigene OAuth2-Zugangsdaten. Alle API-Aufrufe bis zur Abnahme gesperrt." TextWrapping="Wrap"/><TextBlock Text="JTL-Versandarten für Hermes (eine pro Zeile)" Margin="0,10,0,4"/><TextBox x:Name="HermesMethods" AcceptsReturn="True" Height="70" VerticalScrollBarVisibility="Auto" Text="Hermes Paket"/><Button x:Name="CheckHermesMethods" Content="Hermes-Versandarten offline prüfen" Margin="0,8,0,0" HorizontalAlignment="Left"/></StackPanel></ScrollViewer></TabItem>
 <TabItem Header="DHL Stationen"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Packstation und Postfiliale" FontSize="23" FontWeight="SemiBold"/>
 <TextBlock Text="Offline-Adressprüfung. Keine Buchung, keine API-Abfrage, keine Speicherung. Die tatsächliche Stationszuordnung prüft DHL beim Versand." TextWrapping="Wrap" Margin="0,8"/>
@@ -108,7 +109,7 @@ Import-Module (Join-Path $repo 'Carriers/CarrierRouting.psm1') -Force
 </StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="RecoveryHint" Margin="0,8" TextWrapping="Wrap"/><WrapPanel><Button x:Name="CopyTracking" Content="Tracking kopieren" Padding="10,5"/><Button x:Name="ReviewExport" Content="Recovery-Prüfdatei exportieren" Padding="10,5" Margin="6,0"/><Button x:Name="RecoverPrint" Content="Druckübergabe wiederherstellen" Margin="6,0"/><Button x:Name="QueueLabel" Content="Neuen Nachdruck vormerken" Margin="6,0"/><Button x:Name="OpenLabel" Content="Etikett ansehen / manuell nachdrucken" Padding="10,5"/></WrapPanel></StackPanel>
 <DataGrid x:Name="ShipmentGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserAddRows="False"><DataGrid.Columns><DataGridTextColumn Header="Paket" Binding="{Binding Paket}"/><DataGridTextColumn Header="Carrier" Binding="{Binding Carrier}"/><DataGridTextColumn Header="Produkt" Binding="{Binding Produkt}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/><DataGridTextColumn Header="Druckstatus" Binding="{Binding Druckstatus}" Width="180"/><DataGridTextColumn Header="Tracking" Binding="{Binding Tracking}"/><DataGridTextColumn Header="Datum" Binding="{Binding Datum}"/></DataGrid.Columns></DataGrid>
 </DockPanel></TabItem>
-<TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/></ComboBox>
+<TabItem Header="Zugangsdaten"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20"><TextBlock Text="Windows DPAPI" FontSize="24"/><TextBlock Text="Nur neue Dateien. An Windows-Konto und Rechner gebunden. Keine API-Aufrufe." TextWrapping="Wrap" Margin="0,8"/><ComboBox x:Name="CredentialCarrier" SelectedIndex="0"><ComboBoxItem Content="DHL Production"/><ComboBoxItem Content="GLS Sandbox"/><ComboBoxItem Content="Hermes Sandbox"/><ComboBoxItem Content="Hermes Production (gesperrt)"/></ComboBox>
 <TextBlock Text="API Key / Client-ID" Margin="0,8,0,0"/><PasswordBox x:Name="CredId"/><TextBlock Text="API Secret / Client-Secret"/><PasswordBox x:Name="CredSecret"/><TextBlock x:Name="CredUserLabel" Text="DHL Benutzername"/><PasswordBox x:Name="CredUser"/><TextBlock x:Name="CredPasswordLabel" Text="DHL Passwort"/><PasswordBox x:Name="CredPassword"/><Button x:Name="SaveCredential" Content="Neue verschlüsselte Datei speichern" HorizontalAlignment="Left" Margin="0,12" Padding="10,5"/></StackPanel></ScrollViewer></TabItem>
 <TabItem Header="System"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="15">
 <TextBlock Text="Windows-Aufgabenplanung und Prozesse" FontSize="22"/>
@@ -162,7 +163,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -238,12 +239,12 @@ function Get-ScaleLabel([string]$Code){switch($Code){'noscale'{'Originalgröße 
 $printRows=@{}
 $printers=@()
 try { $printers+=@(Get-CimInstance Win32_Printer -ErrorAction Stop|Select-Object -ExpandProperty Name|Sort-Object -Unique) } catch {}
-foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)')) {
-    if($product -in @('DHL Paket DE','GLS Paket (gesperrt)')){
+foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenpost International','DHL Retoure','GLS Paket (gesperrt)','GLS Retoure (gesperrt)','Hermes Paket (gesperrt)','Hermes Retoure (gesperrt)')) {
+    if($product -in @('DHL Paket DE','GLS Paket (gesperrt)','Hermes Paket (gesperrt)')){
         $heading=[Windows.Controls.Border]::new();$heading.CornerRadius=[Windows.CornerRadius]::new(5);$heading.Padding=[Windows.Thickness]::new(12,6,12,6);$heading.Margin=[Windows.Thickness]::new(0,8,0,8)
         $brand=[Windows.Controls.TextBlock]::new();$brand.FontSize=20;$brand.FontWeight=[Windows.FontWeights]::Bold
         $converter=[Windows.Media.BrushConverter]::new()
-        if($product.StartsWith('DHL')){$brand.Text='DHL';$heading.Background=$converter.ConvertFromString('#FFCC00');$brand.Foreground=$converter.ConvertFromString('#BA0C2F')}else{$brand.Text='GLS - gesperrt';$heading.Background=$converter.ConvertFromString('#162A7B');$brand.Foreground=[Windows.Media.Brushes]::White}
+        if($product.StartsWith('DHL')){$brand.Text='DHL';$heading.Background=$converter.ConvertFromString('#FFCC00');$brand.Foreground=$converter.ConvertFromString('#BA0C2F')}elseif($product.StartsWith('Hermes')){$brand.Text='Hermes - gesperrt';$heading.Background=$converter.ConvertFromString('#0088A8');$brand.Foreground=[Windows.Media.Brushes]::White}else{$brand.Text='GLS - gesperrt';$heading.Background=$converter.ConvertFromString('#162A7B');$brand.Foreground=[Windows.Media.Brushes]::White}
         $heading.Child=$brand;[void]$ui.PrinterRows.Children.Add($heading)
     }
     $card=[Windows.Controls.Border]::new();$card.SetResourceReference([Windows.Controls.Border]::BackgroundProperty,'Canvas');$card.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty,'Line');$card.BorderThickness=[Windows.Thickness]::new(1);$card.CornerRadius=[Windows.CornerRadius]::new(6);$card.Padding=[Windows.Thickness]::new(10);$card.Margin=[Windows.Thickness]::new(0,0,0,6)
@@ -521,6 +522,7 @@ $ui.Load.Add_Click({
             $script:config=$candidate
             Set-DhlFormatControls $candidate
             $ui.GlsMethods.Text=if($candidate.PSObject.Properties['GlsShippingMethods']){ @($candidate.GlsShippingMethods) -join "`n" }else{'GLS Paket'}
+            $ui.HermesMethods.Text=if($candidate.PSObject.Properties['HermesShippingMethods']){ @($candidate.HermesShippingMethods) -join "`n" }else{'Hermes Paket'}
             foreach($key in (Get-GuiPathFields)){$boxes[$key].Text=[string]$candidate.$key}
             $standardRoot=Get-GuiStandardRoot -Config $candidate
             if($standardRoot){
@@ -548,11 +550,19 @@ $ui.Load.Add_Click({
 })
 function Get-GuiGlsMethods {
     $methods=@($ui.GlsMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})
-    $probe=[pscustomobject]@{GlsShippingMethods=$methods}
+    $probe=[pscustomobject]@{GlsShippingMethods=$methods;HermesShippingMethods=@($ui.HermesMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})}
     [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $probe)
     foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'GLS'){throw 'Invalid GLS mapping.'}}
     return ,$methods
 }
+function Get-GuiHermesMethods {
+    $methods=@($ui.HermesMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})
+    $probe=[pscustomobject]@{HermesShippingMethods=$methods;GlsShippingMethods=@($ui.GlsMethods.Text -split '\r?\n' | Where-Object {$_ -ne ''})}
+    [void](Get-ShippingCarrier -ShippingMethod 'Versicherter Versand DHL' -Config $probe)
+    foreach($method in $methods){if((Get-ShippingCarrier -ShippingMethod $method -Config $probe) -cne 'HERMES'){throw 'Invalid Hermes mapping.'}}
+    return ,$methods
+}
+$ui.CheckHermesMethods.Add_Click({try{$m=Get-GuiHermesMethods;$ui.Message.Text="Hermes: $($m.Count) Versandarten offline geprüft. API-Aufrufe gesperrt."}catch{$ui.Message.Text='Ungültige oder kollidierende Hermes-Versandart.'}})
 $ui.StationCheck.Add_Click({
     $kind = [string]$ui.StationType.SelectedItem.Content
     $number = $ui.StationNumber.Text.Trim()
@@ -581,7 +591,11 @@ $ui.Save.Add_Click({
         })
         $candidate|Add-Member -NotePropertyName GuiPrintPlan -NotePropertyValue $routes -Force
         $candidate|Add-Member -NotePropertyName GlsShippingMethods -NotePropertyValue (Get-GuiGlsMethods) -Force
+        $candidate|Add-Member -NotePropertyName HermesShippingMethods -NotePropertyValue (Get-GuiHermesMethods) -Force
+        $candidate|Add-Member -NotePropertyName HermesDispatchEnabled -NotePropertyValue $false -Force
         $draftClient=$ui.PrintClientId.Text.Trim()
+        $hermesDraft=New-GuiHermesPrintDraft -Route $routes -Config $candidate -Client $draftClient
+        $candidate|Add-Member -NotePropertyName GuiHermesPrintDraft -NotePropertyValue $hermesDraft -Force
         $glsDraft=New-GuiGlsPrintDraft -Route $routes -ShippingMethods $candidate.GlsShippingMethods -Client $draftClient
         $candidate|Add-Member -NotePropertyName GuiGlsPrintDraft -NotePropertyValue $glsDraft -Force
         $candidate|Add-Member -NotePropertyName PrintFormat -NotePropertyValue ([string]$ui.DhlLabelFormat.SelectedValue) -Force
@@ -909,6 +923,20 @@ $ui.CheckRelease.Add_Click({
 $ui.OpenReleases.Add_Click({Start-Process 'https://github.com/Nikutrax/JTL-DHL-Worker/releases'})
 $ui.SaveCredential.Add_Click({
     try{
+        if($ui.CredentialCarrier.SelectedIndex -in @(2,3)){
+            $environment=if($ui.CredentialCarrier.SelectedIndex -eq 2){'Sandbox'}else{'Production'}
+            $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='DPAPI (*.dpapi)|*.dpapi';$d.FileName="hermes-$($environment.ToLowerInvariant())-credentials.dpapi"
+            if($d.ShowDialog() -eq $true){
+                if([IO.Path]::GetFileName($d.FileName) -cne "hermes-$($environment.ToLowerInvariant())-credentials.dpapi"){throw 'Invalid credential filename.'}
+                $idPtr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($ui.CredId.SecurePassword)
+                try{
+                    $credential=[pscredential]::new([Runtime.InteropServices.Marshal]::PtrToStringBSTR($idPtr),$ui.CredSecret.SecurePassword)
+                    Save-HermesCredential -Credential $credential -Path $d.FileName -Environment $environment
+                }finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($idPtr)}
+                $ui.Message.Text='Hermes DPAPI-Datei gespeichert. Keine API-Freigabe.'
+            }
+            return
+        }
         $carrier=if($ui.CredentialCarrier.SelectedIndex -eq 0){'DHL'}else{'GLS'}
         $fields=if($carrier -ceq 'DHL'){@{ApiKey=$ui.CredId.SecurePassword;ApiSecret=$ui.CredSecret.SecurePassword;Username=$ui.CredUser.SecurePassword;Password=$ui.CredPassword.SecurePassword}}else{@{ClientId=$ui.CredId.SecurePassword;ClientSecret=$ui.CredSecret.SecurePassword}}
         $d=[Microsoft.Win32.SaveFileDialog]::new();$d.Filter='JSON (*.json)|*.json';$d.FileName=if($carrier -ceq 'DHL'){'production-credentials.json'}else{'gls-sandbox-credentials.json'}
@@ -994,6 +1022,16 @@ if($SmokeTest){
     try{Get-GuiGlsMethods|Out-Null}catch{$blocked=$true}
     if(-not $blocked){throw 'GLS mapping accepted DHL collision.'}
     $ui.GlsMethods.Text='GLS Paket'
+    $ui.HermesMethods.Text='Hermes Paket'
+    if((Get-GuiHermesMethods).Count -ne 1){throw 'Hermes methods roundtrip failed.'}
+    $ui.HermesMethods.Text='GLS Paket'
+    $blocked=$false
+    try{Get-GuiHermesMethods|Out-Null}catch{$blocked=$true}
+    if(-not $blocked){throw 'Hermes mapping accepted GLS collision.'}
+    $ui.HermesMethods.Text='Hermes Paket'
+    $ui.CredentialCarrier.SelectedIndex=2
+    if($ui.CredUser.Visibility -ne 'Collapsed'){throw 'Hermes credentials require no DHL user.'}
+    $ui.CredentialCarrier.SelectedIndex=0
     foreach($r in $printRows.Values){if($r.Details.Visibility -ne 'Collapsed'){throw 'Save-only details visible.'};$r.Mode.SelectedIndex=1;if($r.Details.Visibility -ne 'Visible'){throw 'Print details hidden.'};$r.Mode.SelectedIndex=2;if($r.Details.Visibility -ne 'Visible'){throw 'Manual details hidden.'};$r.Mode.SelectedIndex=0;if($r.Details.Visibility -ne 'Collapsed'){throw 'Details not collapsed.'}};Set-GuiTheme $true;Set-GuiTheme $false;for($i=0;$i -lt $ui.MainTabs.Items.Count;$i++){$ui.MainTabs.SelectedIndex=$i;$window.ApplyTemplate()|Out-Null;$window.UpdateLayout()};$window.Close();Write-Host 'WPF construction and theme switch passed.';return}
 Set-SampleProfile
 Set-SampleDefaultFormat
