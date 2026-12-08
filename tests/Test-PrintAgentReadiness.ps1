@@ -77,6 +77,10 @@ try{
     [IO.File]::Move((Join-Path (Join-Path $queue $f) 'pending'),(Join-Path (Join-Path $queue $f) 'inflight'))
     Run|Out-Null
     Assert ((Job $f).Status -ceq 'inflight' -and (Calls) -eq 2) 'Interrupted claim must not retry'
+    $g=New-PrintQueueJob -QueuePath $queue -PdfPath $pdf -PrinterName Synthetic -Reference 'DHL-P9900007' -Client TEST
+    [IO.File]::WriteAllText((Join-Path (Join-Path $queue $g) 'claim.json'),'{}')
+    Run|Out-Null
+    Assert ((Job $g).Status -ceq 'review' -and (Calls) -eq 2) 'Pending with prior claim must not retry'
     Write-Host 'Shared PrintAgent readiness, retry and duplicate protection tests passed. No printer or renderer invoked.'
 }finally{
     Remove-Module PrintAgent -Force
