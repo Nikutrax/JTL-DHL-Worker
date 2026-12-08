@@ -37,3 +37,24 @@ jobs:
           .\tests\Test-CarrierContract.ps1
           .\tests\Test-DHL-Adapter.ps1
           .\tests\Test-GLS-Adapter.ps1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Hermes loopback HTTP and JTL CSV integration
+        shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList 'tests/hermes_mock_server.py','--port','18766' -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 20; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:18766/health' -TimeoutSec 2
+                if ($health.mock -eq $true -and $health.carrier -ceq 'HERMES') { $ready=$true; break }
+              } catch {}
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $ready) { throw 'Hermes mock server startup failed.' }
+            .\tests\Test-Hermes-MockCsv.ps1
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
