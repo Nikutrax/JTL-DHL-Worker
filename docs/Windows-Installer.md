@@ -1,0 +1,35 @@
+# Windows-Setup v1.19-dev
+
+Entwicklungsstand, keine Produktionsfreigabe. Der Windows-Setup-Branch basiert auf der v1.19-Entwicklung. Keine Änderungen an produktiven Installationen oder an veröffentlichten Releases.
+
+## Bezug und Einrichtung
+
+Nach erfolgreichem Workflow „Windows setup development build“ das Artefakt herunterladen und entpacken. SHA-256 der EXE mit SHA256.txt vergleichen und COMMIT.txt prüfen. Nur Artefakte des erwarteten GitHub-Commits verwenden. Die EXE ist noch nicht digital signiert; keine Windows-Sicherheitsrichtlinien umgehen.
+
+Die EXE entpackt ausschließlich die freigegebenen Programmdateien in einen temporären Ordner und startet den vorhandenen deutschen WPF-Einrichtungsassistenten. Keine Administratorrechte werden angefordert. Windows 10/11 x64 bzw. Windows Server mit Desktop Experience und Windows PowerShell 5.1 sind vorgesehen; reale Zielsysteme noch separat abnehmen.
+
+- Einzelplatz, Server oder Druckclient wählen.
+- Neuen Programmordner und getrennte Datenpfade wählen; Vorschau prüfen.
+- Optional Desktop-/Startmenü-Verknüpfungen und PDF-Druck einrichten.
+- SumatraPDF wird erkannt oder auf ausdrückliche Zustimmung über WinGet installiert. Kein mitgelieferter Renderer, keine unbeaufsichtigte Installation.
+- Kein Versandworker, keine Versandbuchung und keine geplante Aufgabe werden automatisch gestartet.
+
+Der Inno-Dialog startet den Assistenten; dessen Schließen ist keine Bestätigung einer erfolgreichen Programminstallation. Den Installationsstatus im WPF-Assistenten prüfen.
+
+## Wartung
+
+Die vorhandene manifestbasierte Wartung bleibt maßgeblich: Integritätsprüfung, parallele Updates, getrennte Aktivierung, reversible Stilllegung. Für Stilllegung die Wartung aus einem separaten Setup-Paket öffnen und zuvor aktive Aufgaben/Verknüpfungen prüfen. Die EXE registriert bewusst keinen Windows-Standarduninstaller, der Dateien oder Daten unkontrolliert löschen könnte. Kein automatischer Wechsel produktiver Aufgaben. Konfigurationen und Zugangsdaten bleiben erhalten.
+
+## Build und Test
+
+Mit Inno Setup 6.3+ und einem sauberen Git-Checkout in Windows PowerShell 5.1:
+
+```powershell
+.\installer\Build-WindowsSetup.ps1 -OutputDirectory C:\Temp\JtlSetupNeu
+```
+
+Der Compiler muss auf PATH liegen, im Standardordner von Inno Setup 6 installiert sein oder über -Compiler angegeben werden. Der Build nutzt die bestehende Installations-Allowlist, prüft das Staging-Manifest und erzeugt eine EXE mit SHA256.txt und COMMIT.txt. Kein echtes config.json, keine Zugangsdaten, Logs oder Versandaufträge einbetten.
+
+Der Workflow prüft das isolierte installierte Paket vor dem Build, die Ablehnung eines unbeaufsichtigten Setups sowie die eingebettete Installation und GUI über /SMOKETEST. Letzterer Modus erstellt ausschließlich temporäre Testinstallationen und konfiguriert keinen Versand. Die manuelle Abnahme von Installationsdialog, Update, Wartung, PDF-Druck und realen Windows-Systemen bleibt zusätzlich notwendig.
+
+Vor öffentlicher produktiver Bereitstellung Inno-Setup-Lizenzbedingungen (insbesondere kommerzielle Nutzung: https://jrsoftware.org/inno-setup/purchase), digitale Signatur, Renderer-Integration, Windows-Uninstaller-Konzept und die vollständige Freigabe prüfen. Kein automatischer Release-Upload.

@@ -1,5 +1,5 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-only
-param([switch]$SmokeTest)
+param([switch]$SmokeTest,[switch]$Bootstrapper)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 [xml]$xaml=@'
@@ -63,7 +63,7 @@ $ui.Maintenance.Add_Click({
     try{
         $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $scriptPath=Join-Path $PSScriptRoot 'Maintain-ShippingProgram-GUI.ps1'
-        Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -STA -File "'+$scriptPath+'"')
+        Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -STA -File "'+$scriptPath+'"') -Wait:$Bootstrapper
     }catch{$ui.Result.Text=$_.Exception.Message}
 })
 Update-Existing
