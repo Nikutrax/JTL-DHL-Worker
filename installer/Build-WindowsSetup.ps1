@@ -30,6 +30,8 @@ try{
     [void][IO.Directory]::CreateDirectory((Join-Path $payload 'tests'))
     Copy-Item -LiteralPath (Join-Path $repo 'tests\Test-InstalledPackage.ps1') -Destination (Join-Path $payload 'tests')
     Copy-Item -LiteralPath (Join-Path $repo 'tests\Test-WindowsProgramRegistration.ps1') -Destination (Join-Path $payload 'tests')
+    Copy-Item -LiteralPath (Join-Path $repo 'tests\Test-InstallerSafety.ps1') -Destination (Join-Path $payload 'tests')
+    Copy-Item -LiteralPath (Join-Path $repo 'tests\Test-PrintClientTaskSafety.ps1') -Destination (Join-Path $payload 'tests')
     $name='JTL-Shipping-Worker-v1.19-dev-Setup'
     if($OfflineRendererZip){
         & (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Archive $OfflineRendererZip -VerifyOnly

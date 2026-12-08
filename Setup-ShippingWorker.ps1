@@ -15,7 +15,7 @@ $repo=$PSScriptRoot
 $gui=Join-Path $repo 'GUI'
 Import-Module (Join-Path $gui 'GuiCore.psm1') -Force
 if(-not $Role){
-    Write-Host 'JTL Shipping Worker v1.18 - Einrichtungsassistent'
+    Write-Host 'JTL Shipping Worker v1.19-dev - Einrichtungsassistent'
     Write-Host '1 Einzelplatz | 2 Server | 3 Client'
     switch(Read-Host 'Installationsart'){
         '1' {$Role='Single'}
@@ -66,7 +66,7 @@ if($plan){
     Write-Host 'Existing configurations and booking states remain unchanged.'
 }
 if($Role -ne 'Server' -and $PrintMode -eq 'Print'){
-    & (Join-Path $gui 'Setup-PrintClient.ps1') -Mode Print -InstallMissing:$InstallMissingRenderer -TestPrint:$TestPrint -PrinterName $PrinterName
+    & (Join-Path $gui 'Setup-PrintClient.ps1') -Mode Print -InstallMissing:$InstallMissingRenderer -TestPrint:$TestPrint -PrinterName $PrinterName -PreserveExisting
 }
 if($RegisterPrintTask){
     & (Join-Path $gui 'Install-PrintClientTask.ps1') -Install

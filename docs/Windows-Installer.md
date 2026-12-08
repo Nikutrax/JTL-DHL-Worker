@@ -61,3 +61,7 @@ Nach Einrichtung der dedizierten NAS-Druckwarteschlange und Speichern der lokale
 ## GUI-Bildnachweis
 
 Der Windows-Workflow rendert die tatsächliche WPF-Pfadseite mit synthetischem Hauptordner C:\JTL-Shipping im Smoke-Test als PNG. Kein Versandordner wird angelegt, keine Daten geladen oder gedruckt. Das PNG wird als separates GitHub-Actions-Artefakt gespeichert.
+
+## Abnahme vor Release
+
+Siehe [Windows-Installer-Abnahme.md](Windows-Installer-Abnahme.md). Der Workflow testet zusätzlich die bytegleiche Erhaltung vorhandener Druckprofile, parallele Updates sowie Aufgaben-Sicherheitsregeln mit simuliertem Scheduler (keine echte Druckaufgabe). Ein tatsächlicher Windows-Neustart und physischer Druck müssen separat protokolliert werden.
