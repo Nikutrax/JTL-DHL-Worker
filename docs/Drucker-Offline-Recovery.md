@@ -71,6 +71,16 @@ Der Reiter **Warnungen** fasst die aktuell erkennbaren Auffälligkeiten aus Vers
 
 Die Liste zeigt Referenz, Bereich, Priorität, Beschreibung, Handlungsempfehlung, Abfragezeit und gegebenenfalls die in der Quelldatei enthaltene Zeitangabe. Die Quellzeit kann das ursprüngliche Buchungs- oder Auftragsdatum sein, nicht der Eintrittszeitpunkt eines Fehlers. Die Liste ist eine aktuelle Momentaufnahme, kein dauerhaftes Ereignisprotokoll. Kritische Fälle können separat gefiltert werden. Die Aktualisierung liest dieselben Quellen wie das Dashboard und verändert keine Versand- oder Druckdaten. Eine fehlende zentrale Agent-Abfrage wird nur bei ausgewählter NAS-Warteschlange als Warnung behandelt. Bei einem nicht lesbaren Status sind keine Rückschlüsse auf tatsächliche Druckausgabe oder physische Erreichbarkeit möglich.
 
+## Lokales Störungsprotokoll
+
+Der Reiter **Störungsprotokoll** kann kritische Prüffälle und Warnungen dauerhaft auf diesem Windows-Arbeitsplatz aufzeichnen. Die Option **Lokal aufzeichnen** ist beim Programmstart ausgeschaltet; sie wird bewusst je GUI-Sitzung aktiviert. Die Dateien unter `%LOCALAPPDATA%\JTL-Shipping-Worker\IncidentHistory` bleiben beim Beenden erhalten. Die Aufzeichnung erfolgt bei manueller Statusabfrage oder der aktivierten Aktualisierung der Übersicht, nicht als unabhängiger Serverdienst. Bei geschlossener GUI entstehen keine neuen Beobachtungen.
+
+Pro Fall werden erste und letzte Beobachtung, Priorität, Bereich, Referenz, Meldung sowie gegebenenfalls das Ende der Beobachtung in UTC gespeichert. Identische erneut gemeldete Fälle aktualisieren den bestehenden Eintrag. Nach einer zwischenzeitlich nicht mehr gemeldeten Störung beginnt bei erneutem Auftreten ein neuer Eintrag. Normale Hinweise zur unbestätigten JTL-Übernahme werden nicht protokolliert.
+
+**Nicht mehr gemeldet** bedeutet lediglich, dass dieselbe Auffälligkeit bei einer späteren erfolgreichen Abfrage der zugehörigen Quelle nicht mehr auftrat. Das ist keine bestätigte Reparatur, keine JTL-Importbestätigung und kein physischer Drucknachweis. Wenn die betreffende Quelle nicht verfügbar ist, bleiben bestehende Fälle offen. Die Zeiten geben die Beobachtungen dieser GUI wieder, nicht den tatsächlichen Beginn oder das tatsächliche Ende einer Störung.
+
+Die Protokolle sind nach Versandumgebung, eingegebenem Status- und Druckwarteschlangenpfad sowie Client-Einstellung getrennt. Pfad- oder Konfigurationswechsel können daher eine andere Historie anzeigen. Nur lokale Festplatten sind zulässig; die Protokolle werden nicht auf die NAS-Freigabe geschrieben. Exklusive Dateisperre und atomare Dateiersetzung verhindern konkurrierende Schreibvorgänge derselben aktualisierten GUI. Unlesbare Protokolle werden nicht überschrieben. Geschlossene Beobachtungen werden nach 30 Tagen bei einer erfolgreichen Aktualisierung bereinigt; offene Fälle bleiben erhalten. Bei mehr als 2.000 Einträgen oder 4 MiB pro Historie wird die Speicherung abgebrochen, bis der Betreiber die Datei geprüft hat. Die Historie enthält Diagnose- und Auftragsreferenzen und soll nicht öffentlich weitergegeben werden.
+
 ## Lokale Abnahme vor Einsatz
 
 - [ ] Separater Testordner und Testinstallation, keine produktive Warteschlange.
