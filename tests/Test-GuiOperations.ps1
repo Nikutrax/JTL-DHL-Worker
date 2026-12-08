@@ -109,5 +109,30 @@ try{
     Assert ($d.Today -eq 0 -and $d.PrintPending -eq 0 -and $d.AgentReview -eq 0) 'Empty available source'
     $d=Get-GuiDashboard -Environment Sandbox -Shipments @($ship[-1]) -ShipmentAvailable $true -Now $now
     Assert ($d.Today -eq 1 -and $d.Environment -ceq 'Sandbox' -and $null -eq $d.PrintPending) 'Sandbox isolation'
+    # Warning snapshot: critical ambiguous operations, temporary blockers and ordinary notices.
+    $s1=[pscustomobject]@{Paket='P9900101';Umgebung='Production';Status='DHL_BOOKING_RESERVED';Datum=$now.ToString('o');Tracking=''}
+    $s2=[pscustomobject]@{Paket='P9900102';Umgebung='Production';Status='CSV_PUBLISHED_UNCONFIRMED';Datum=$now.ToString('o');Tracking='MOCK123'}
+    $s3=[pscustomobject]@{Paket='P9900103';Umgebung='Production';Status='UNREADABLE_OR_MISMATCH';Datum='';Tracking=''}
+    $j1=[pscustomobject]@{Id='JOB1';Reference='DHL-P9900101';Status='pending';PrinterWaitReason='OFFLINE';CreatedUtc=$now.ToString('o')}
+    $j2=[pscustomobject]@{Id='JOB2';Reference='DHL-P9900102';Status='inflight';CreatedUtc=$now.ToString('o')}
+    $j3=[pscustomobject]@{Id='JOB3';Reference='DHL-P9900103';Status='submitted'}
+    $j4=[pscustomobject]@{Id='JOB4';Reference='DHL-P9900104';Status='pending'}
+    $findings=@(Get-GuiOperationalWarnings -Shipments @($s1,$s2,$s3) -Jobs @($j1,$j2,$j3,$j4) -AgentRows $agents -ShipmentAvailable $true -QueueAvailable $true -AgentAvailable $true -ExpectAgents $true -Now $now)
+    Assert (@($findings|Where-Object Prioritaet -CEQ 'Kritisch').Count -eq 3) 'Critical findings'
+    Assert (@($findings|Where-Object Prioritaet -CEQ 'Warnung').Count -eq 6) 'Operational warning count'
+    Assert (@($findings|Where-Object Prioritaet -CEQ 'Hinweis').Count -eq 1) 'Ordinary unconfirmed CSV notice'
+    Assert ($findings[0].Prioritaet -ceq 'Kritisch' -and $findings[-1].Prioritaet -ceq 'Hinweis') 'Severity order'
+    $f=$findings|Where-Object Referenz -CEQ P9900101
+    Assert ($f.Empfehlung -match 'Keine Neubuchung' -and $f.Quellzeit -ceq $s1.Datum -and $f.Erkannt -ceq $now.ToString('yyyy-MM-dd HH:mm:ss zzz')) 'Booking recovery and timestamp'
+    $f=$findings|Where-Object Referenz -CEQ 'DHL-P9900102'
+    Assert ($f.Empfehlung -match 'Kein automatischer Nachdruck') 'Uncertain print guidance'
+    Assert (@($findings|Where-Object Referenz -CIN @('DHL-P9900103','DHL-P9900104')).Count -eq 0) 'Normal jobs should not warn'
+    Assert (@($findings|Where-Object Referenz -CEQ 'PC1 / A').Count -eq 1) 'Deduplicate printer alerts'
+    $f=@(Get-GuiOperationalWarnings -ExpectAgents $true)
+    Assert ($f.Count -eq 3 -and @($f|Where-Object Prioritaet -CNE 'Warnung').Count -eq 0) 'Unavailable data warnings'
+    $f=@(Get-GuiOperationalWarnings -ShipmentAvailable $true -QueueAvailable $true -AgentAvailable $false -ExpectAgents $false)
+    Assert ($f.Count -eq 0) 'No false agent warning for local queue'
+    $f=@(Get-GuiOperationalWarnings -Shipments @($s2) -ShipmentAvailable $true -QueueAvailable $true -Environment Sandbox)
+    Assert ($f.Count -eq 1 -and $f[0].Prioritaet -ceq 'Kritisch') 'Environment mismatch must not appear as ordinary shipment'
     Write-Host 'GUI operations tests passed; no API, task mutation or physical printing.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
