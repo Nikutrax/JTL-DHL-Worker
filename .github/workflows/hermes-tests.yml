@@ -28,6 +28,9 @@ jobs:
           .\tests\Test-Hermes-Credentials.ps1
           .\tests\Test-Hermes-Returns.ps1
           .\tests\Test-Hermes-MockBooking.ps1
+      - name: Hermes shipment info and goods issue
+        shell: powershell
+        run: .\tests\Test-Hermes-ShipmentInfo.ps1
       - name: Existing carrier contracts
         shell: powershell
         run: |
