@@ -40,6 +40,47 @@ function New-PrintQueueJob {
     }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}
     return $id
 }
+# Windows-reported readiness only; a driver may report stale or incomplete status.
+function Get-ReportedPrinterReadiness {
+    param([Parameter(Mandatory)]$Printer)
+    try{
+        if($Printer.WorkOffline -isnot [bool]){return 'STATUS_UNKNOWN'}
+        if($Printer.WorkOffline -or ($null -ne $Printer.Attributes -and ($Printer.Attributes -band 1024))){return 'OFFLINE'}
+        $basic=$Printer.PrinterStatus
+        $extended=$Printer.ExtendedPrinterStatus
+        $errorState=$Printer.DetectedErrorState
+        $extendedError=$Printer.ExtendedDetectedErrorState
+        if($basic -eq 7 -or $extended -eq 7 -or $errorState -eq 9){return 'OFFLINE'}
+        if($basic -eq 6 -or $extended -in @(6,8,9,11,16,18) -or $errorState -in @(1,4,6,7,8,10,11) -or $extendedError -in @(1,4,6,7,8,9,10,11,12,13,14,15)){return 'PRINTER_BLOCKED'}
+        if($basic -in @(3,4,5) -or $extended -in @(3,4,5,10,12,13,14,15,17)){return 'READY'}
+        return 'STATUS_UNKNOWN'
+    }catch{return 'STATUS_UNKNOWN'}
+}
+function Get-PrintPrinterReadiness {
+    param([Parameter(Mandatory)][string]$PrinterName)
+    try{
+        if((Get-Service -Name Spooler -ErrorAction Stop).Status -ne 'Running'){return 'SPOOLER_STOPPED'}
+        $matches=@(Get-CimInstance -ClassName Win32_Printer -OperationTimeoutSec 5 -ErrorAction Stop|Where-Object {$_.Name -ieq $PrinterName})
+        if($matches.Count -ne 1){return 'PRINTER_UNAVAILABLE'}
+        $status=Get-ReportedPrinterReadiness -Printer $matches[0]
+        if($status -cne 'READY'){return $status}
+        $settings=[Drawing.Printing.PrinterSettings]::new()
+        $settings.PrinterName=$PrinterName
+        if(-not $settings.IsValid){return 'PRINTER_UNAVAILABLE'}
+        return 'READY'
+    }catch{return 'STATUS_UNKNOWN'}
+}
+function Set-PrintWaitReason {
+    param([string]$Directory,[string]$Reason)
+    # Advisory only. The pending marker remains the sole retry authority.
+    $path=Join-Path $Directory 'printer-wait.txt'
+    try{
+        if($Reason -cnotin @('OFFLINE','PRINTER_BLOCKED','SPOOLER_STOPPED','PRINTER_UNAVAILABLE','STATUS_UNKNOWN')){return}
+        if((Test-Path -LiteralPath $path) -and [IO.File]::ReadAllText($path) -ceq $Reason){return}
+        [IO.File]::WriteAllText($path,$Reason,[Text.Encoding]::ASCII)
+    }catch{# A failed diagnostic write must not authorize dispatch.
+    }
+}
 function Get-PrintQueue {
     param([string]$QueuePath)
     if(-not (Test-Path -LiteralPath $QueuePath)){return}
@@ -48,9 +89,20 @@ function Get-PrintQueue {
         try{
             $j=Get-Content -LiteralPath (Join-Path $d.FullName 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
             $state='unknown'
-            foreach($s in @('pending','inflight','submitted','review')){if(Test-Path -LiteralPath (Join-Path $d.FullName $s)){$state=$s;break}}
-            [pscustomobject]@{Id=$d.Name;Reference=$j.Reference;Printer=$j.Printer;Client=if($j.PSObject.Properties['Client']){$j.Client}else{''};Status=$state;CreatedUtc=$j.CreatedUtc}
-        }catch{[pscustomobject]@{Id=$d.Name;Reference='';Printer='';Client='';Status='unreadable';CreatedUtc=''}}
+            $markers=@(foreach($s in @('pending','inflight','submitted','review')){if(Test-Path -LiteralPath (Join-Path $d.FullName $s)){$s}})
+            if($markers.Count -eq 1){$state=$markers[0]}elseif($markers.Count -gt 1){$state='review'}
+            $waitReason=''
+            if($state -ceq 'pending'){
+                try{
+                    $waitPath=Join-Path $d.FullName 'printer-wait.txt'
+                    if((Test-Path -LiteralPath $waitPath -PathType Leaf) -and (Get-Item -LiteralPath $waitPath).Length -le 64){
+                        $reason=[IO.File]::ReadAllText($waitPath)
+                        if($reason -cin @('OFFLINE','PRINTER_BLOCKED','SPOOLER_STOPPED','PRINTER_UNAVAILABLE','STATUS_UNKNOWN')){$waitReason=$reason}
+                    }
+                }catch{}
+            }
+            [pscustomobject]@{Id=$d.Name;Reference=$j.Reference;Printer=$j.Printer;Client=if($j.PSObject.Properties['Client']){$j.Client}else{''};Status=$state;PrinterWaitReason=$waitReason;CreatedUtc=$j.CreatedUtc}
+        }catch{[pscustomobject]@{Id=$d.Name;Reference='';Printer='';Client='';Status='unreadable';PrinterWaitReason='';CreatedUtc=''}}
     }
 }
 function Invoke-PrintQueue {
@@ -64,12 +116,16 @@ function Invoke-PrintQueue {
     foreach($job in @(Get-PrintQueue -QueuePath $QueuePath|Where-Object Status -eq 'pending')){
         $dir=Join-Path $QueuePath $job.Id
         if($job.Client -cne $Client){continue}
+        # Only a job that has never been claimed may be retried automatically.
+        $readiness=Get-PrintPrinterReadiness -PrinterName $job.Printer
+        if($readiness -cne 'READY'){Set-PrintWaitReason -Directory $dir -Reason $readiness;continue}
         $pending=Join-Path $dir 'pending';$inflight=Join-Path $dir 'inflight'
         try{[IO.File]::Move($pending,$inflight)}catch{continue}
         try{
             $j=Get-Content -LiteralPath (Join-Path $dir 'job.json') -Raw -Encoding UTF8|ConvertFrom-Json
             $assigned=if($j.PSObject.Properties['Client']){[string]$j.Client}else{''}
-            if($assigned -cne $Client){throw 'Client assignment changed.'}
+            if($assigned -cne $Client -or $j.Printer -cne $job.Printer -or $j.Id -cne $job.Id){throw 'Job assignment changed.'}
+            if(@(foreach($marker in @('pending','submitted','review')){if(Test-Path -LiteralPath (Join-Path $dir $marker)){$marker}}).Count -gt 0){throw 'Conflicting queue markers.'}
             [IO.File]::WriteAllText((Join-Path $dir 'claim.json'),(@{Client=$Client;Computer=$env:COMPUTERNAME;Utc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json))
             $pdf=Join-Path $dir 'label.pdf'
             if((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ine $j.Hash){throw 'PDF hash mismatch.'}
@@ -94,6 +150,7 @@ function Invoke-PrintQueue {
                 $options+=('bin='+$bins[0].RawKind)
             }
             $argsLine='-print-to "'+$j.Printer+'" -print-settings "'+($options -join ',')+'" -silent "'+$pdf+'"'
+            # Never restore pending after this point, even when the renderer fails.
             $p=Start-Process -FilePath $exe.FullName -ArgumentList $argsLine -PassThru
             try{
                 if(-not $p.WaitForExit(60000)){throw 'Timeout; print outcome unknown.'}
@@ -107,4 +164,4 @@ function Invoke-PrintQueue {
     }
     Get-PrintQueue -QueuePath $QueuePath
 }
-Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue
+Export-ModuleMember -Function New-PrintQueueJob,Get-PrintQueue,Invoke-PrintQueue,Get-ReportedPrinterReadiness
