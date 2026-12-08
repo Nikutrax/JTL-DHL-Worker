@@ -56,6 +56,36 @@ function Get-ReportedPrinterReadiness {
         return 'STATUS_UNKNOWN'
     }catch{return 'STATUS_UNKNOWN'}
 }
+# Only inspect endpoints configured by Windows, never an address supplied by a queue job.
+function Test-PrinterTcpConnection {
+    param([string]$Address,[int]$Port,[int]$TimeoutMs=1200)
+    $client=$null;$wait=$null
+    try{
+        $client=[Net.Sockets.TcpClient]::new()
+        $pending=$client.BeginConnect($Address,$Port,$null,$null)
+        $wait=$pending.AsyncWaitHandle
+        if(-not $wait.WaitOne($TimeoutMs)){return $false}
+        $client.EndConnect($pending)
+        return $client.Connected
+    }catch{return $false}
+    finally{if($client){$client.Dispose()};if($wait){$wait.Dispose()}}
+}
+function Get-PrinterPortReadiness {
+    param($Printer,[AllowEmptyCollection()][object[]]$Ports)
+    try{
+        $name=[string]$Printer.PortName
+        if([string]::IsNullOrWhiteSpace($name) -or $name.Contains(',')){return 'STATUS_UNKNOWN'}
+        $matches=@($Ports|Where-Object {$_.Name -ieq $name})
+        if($matches.Count -eq 0){return 'READY'} # nonstandard port: Windows status only
+        if($matches.Count -ne 1){return 'STATUS_UNKNOWN'}
+        $port=$matches[0]
+        if($port.Protocol -notin @(1,2)){return 'STATUS_UNKNOWN'}
+        $address=[string]$port.HostAddress
+        if([string]::IsNullOrWhiteSpace($address) -or $address -match '[\s/\\\x00-\x1f\x7f]' -or [int]$port.PortNumber -lt 1 -or [int]$port.PortNumber -gt 65535){return 'STATUS_UNKNOWN'}
+        if(Test-PrinterTcpConnection -Address $address -Port ([int]$port.PortNumber)){return 'READY'}
+        return 'OFFLINE'
+    }catch{return 'STATUS_UNKNOWN'}
+}
 function Get-PrintPrinterReadiness {
     param([Parameter(Mandatory)][string]$PrinterName)
     try{
@@ -68,7 +98,8 @@ function Get-PrintPrinterReadiness {
         $settings=[Drawing.Printing.PrinterSettings]::new()
         $settings.PrinterName=$PrinterName
         if(-not $settings.IsValid){return 'PRINTER_UNAVAILABLE'}
-        return 'READY'
+        $ports=@(Get-CimInstance -ClassName Win32_TCPIPPrinterPort -OperationTimeoutSec 5 -ErrorAction Stop)
+        return (Get-PrinterPortReadiness -Printer $matches[0] -Ports $ports)
     }catch{return 'STATUS_UNKNOWN'}
 }
 function Set-PrintWaitReason {
@@ -382,10 +413,17 @@ function Get-PrintAgentPrinterSnapshot {
     try{$installed=@(Get-CimInstance -ClassName Win32_Printer -OperationTimeoutSec 5 -ErrorAction Stop)}catch{$known=$false}
     $spooler=$null
     try{$spooler=(Get-Service -Name Spooler -ErrorAction Stop).Status -eq 'Running'}catch{}
+    $ports=@();$portsKnown=$true
+    try{$ports=@(Get-CimInstance -ClassName Win32_TCPIPPrinterPort -OperationTimeoutSec 5 -ErrorAction Stop)}catch{$portsKnown=$false}
+    $probeBudget=[Diagnostics.Stopwatch]::StartNew()
     $names=@($AssignedPrinters)+@($installed|ForEach-Object Name)
     foreach($name in @($names|Where-Object {$_ -and $_.Length -le 256 -and $_ -notmatch '[\x00-\x1f\x7f]'}|Sort-Object -Unique|Select-Object -First 128)){
         $matches=@($installed|Where-Object Name -IEQ $name)
         $status=if($spooler -eq $false){'SPOOLER_STOPPED'}elseif($null -eq $spooler -or -not $known){'STATUS_UNKNOWN'}elseif($matches.Count -ne 1){'PRINTER_UNAVAILABLE'}else{Get-ReportedPrinterReadiness $matches[0]}
+        if($status -ceq 'READY'){
+            if(-not $portsKnown -or $probeBudget.ElapsedMilliseconds -gt 8000){$status='STATUS_UNKNOWN'}
+            else{$status=Get-PrinterPortReadiness -Printer $matches[0] -Ports $ports}
+        }
         [pscustomobject]@{Name=$name;Status=$status}
     }
 }
