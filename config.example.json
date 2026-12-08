@@ -71,5 +71,9 @@
   "GlsSandboxCredentialFile": "gls-sandbox-credentials.json",
   "GlsShippingMethods": [
     "GLS Paket"
-  ]
+  ],
+  "HermesShippingMethods": [
+    "Hermes Paket"
+  ],
+  "HermesDispatchEnabled": false
 }
