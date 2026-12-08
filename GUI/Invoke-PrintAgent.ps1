@@ -26,6 +26,7 @@ $heartbeatEnabled=($Client -cmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$')
 $instance=[guid]::NewGuid().ToString('N')
 $lastHeartbeat=[datetimeoffset]::MinValue
 $heartbeatFailed=$false
+$lastRetention=[datetimeoffset]::MinValue
 $lastPrinters=@()
 function Update-AgentHeartbeat {
     if(-not $heartbeatEnabled){return}
@@ -37,6 +38,13 @@ function Update-AgentHeartbeat {
         Write-PrintAgentHeartbeat -QueuePath $QueuePath -Client $Client -Computer $env:COMPUTERNAME -Instance $instance -Printers $script:lastPrinters
         if($script:heartbeatFailed){try{Write-AgentLog 'Agent status reporting restored.'}catch{}}
         $script:heartbeatFailed=$false
+        if(([datetimeoffset]::UtcNow-$script:lastRetention).TotalHours -ge 24){
+            $script:lastRetention=[datetimeoffset]::UtcNow
+            try{
+                $removed=Remove-ExpiredPrintAgentReports -QueuePath $QueuePath -Client $Client -Computer $env:COMPUTERNAME -CurrentInstance $instance -Confirm:$false
+                if($removed -gt 0){Write-AgentLog "Expired diagnostic status reports removed: $removed"}
+            }catch{try{Write-AgentLog 'Diagnostic status retention unavailable.'}catch{}}
+        }
     }catch{
         if(-not $script:heartbeatFailed){try{Write-AgentLog 'Agent status reporting unavailable; no change to print authorization.'}catch{}}
         $script:heartbeatFailed=$true
