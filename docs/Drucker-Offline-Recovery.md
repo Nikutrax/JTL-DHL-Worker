@@ -53,6 +53,14 @@ Der Statusordner benötigt dieselben vertrauenswürdigen SMB-Zugriffsrechte wie 
 
 Automatisierter Test: `tests/Test-PrintAgentHeartbeat.ps1`. Reale NAS-/SMB- und Druckertreiber-Abnahme steht aus.
 
+## Versand- und Druck-Dashboard
+
+Der Startreiter **Übersicht** zeigt die bereitgestellten Pakete des heutigen Buchungsdatums nach DHL, GLS, Hermes und unbekanntem Versanddienstleister. Die Versandstatistik verwendet nur Statusdateien der ausgewählten Umgebung. Die Paketreferenz und Umgebung müssen zur Datei passen; unlesbare oder widersprüchliche Dateien werden gesondert gezählt. Bereitgestellte Tracking-CSV-Dateien sind kein Nachweis einer JTL-Übernahme oder der Zustellung. Ein ungültiges oder zukünftiges Buchungsdatum wird nicht in die Tagesstatistik einbezogen.
+
+Die Druckzahlen beziehen sich auf die ausgewählte lokale oder NAS-Warteschlange (alle Umgebungen), nicht auf die ausgewählte Versandumgebung. Angezeigt werden wartende Aufträge, Druckprüffälle, Aufträge mit Wartegrund und bereits übergebene Aufträge. Die zentrale Agent-Zahl zählt eindeutige Client-IDs; veraltete, fehlende oder widersprüchliche Meldungen zählen als Prüffälle. Offline-Drucker werden nur aus aktuellen eindeutigen Agent-Meldungen gezählt. Die Zahl erfasst keine Drucker ohne aktuelle Meldung.
+
+Ein Gedankenstrich bedeutet: keine verlässlichen Daten für diese Quelle verfügbar. Null bedeutet: Die Quelle konnte gelesen werden, es wurden keine passenden Einträge gefunden. Versand-, Druck- und Agentdaten werden unabhängig voneinander gelesen. Die Übersicht und ihre optionalen 30-Sekunden-Aktualisierungen sind rein lesend. Schaltflächen öffnen die jeweiligen Detailreiter, ohne Aktionen auszulösen. NAS-Abfragen können die GUI bei einer gestörten Verbindung vorübergehend blockieren.
+
 ## Lokale Abnahme vor Einsatz
 
 - [ ] Separater Testordner und Testinstallation, keine produktive Warteschlange.
