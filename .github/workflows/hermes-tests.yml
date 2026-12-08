@@ -16,6 +16,9 @@ jobs:
       - name: Hermes authentication fixtures
         shell: powershell
         run: .\tests\Test-Hermes-Auth.ps1
+      - name: Hermes customer token cache
+        shell: powershell
+        run: .\tests\Test-Hermes-MockToken.ps1
       - name: Hermes order and PDF fixtures
         shell: powershell
         run: .\tests\Test-Hermes-Adapter.ps1
