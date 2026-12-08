@@ -31,6 +31,9 @@ jobs:
       - name: Hermes shipment info and goods issue
         shell: powershell
         run: .\tests\Test-Hermes-ShipmentInfo.ps1
+      - name: Hermes read-only reconciliation
+        shell: powershell
+        run: .\tests\Test-Hermes-Reconciliation.ps1
       - name: Existing carrier contracts
         shell: powershell
         run: |
