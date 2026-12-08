@@ -68,5 +68,30 @@ try{
     [IO.File]::WriteAllText((Join-Path (Join-Path $root 'Import/backup') 'tracking_MOCK_P9900110.csv'),'conflicting backup')
     Reject {& $worker -Workspace $root -FileName 'mock-fixture.csv'} 'backup differs'
     Assert (-not(Test-Path -LiteralPath (Csv P9900110))) 'Conflicting backup published'
+    # Confirmed local CSV evidence -> isolated print intent and read-only status.
+    Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierPrintIntent.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot '../Carriers/CarrierPrintStatus.psm1') -Force
+    $printRoot=Join-Path ([IO.Path]::GetTempPath()) ('JTL-PRINT-MOCK-'+[guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($printRoot)|Out-Null
+    try{
+        $s=State P9900103
+        $pdf=Join-Path (Join-Path $root 'Labels') 'P9900103-MOCK.pdf'
+        Assert ((Get-FileHash -LiteralPath $pdf -Algorithm SHA256).Hash -ceq $s.LabelHash) 'Print evidence mismatch'
+        $route=[pscustomobject]@{Carrier='HERMES';Product='HERMES-MOCK-PARCEL';ShippingMethod='Hermes Test';OutputMode='SaveAndAutoPrint';PrinterName='Hermes synthetic printer';Client='TEST';PaperFormat='Original';PaperSource='Default';Scaling='noscale'}
+        $intent=New-MockCarrierPrintIntent -State $s -Product $route.Product -ShippingMethod $route.ShippingMethod -Routes @($route)
+        Assert ($intent.Carrier -ceq 'HERMES' -and -not $intent.DispatchAllowed) 'Unsafe Hermes print intent'
+        $first=Save-MockCarrierPrintIntent $intent $printRoot
+        Assert ((Save-MockCarrierPrintIntent $intent $printRoot) -ceq $first) 'Duplicate print intent'
+        $status=@(Get-MockCarrierPrintStatus $printRoot)
+        Assert ($status.Count -eq 1 -and $status[0].Status -ceq 'PreparedMock' -and -not $status[0].DispatchAllowed) 'Print status'
+        $intent.PrinterName='Changed'
+        Reject {Save-MockCarrierPrintIntent $intent $printRoot} 'differs'
+        $intent.DispatchAllowed=$true
+        Reject {Save-MockCarrierPrintIntent $intent $printRoot} 'Invalid'
+        $route.OutputMode='SaveOnly'
+        Assert ($null -eq (New-MockCarrierPrintIntent -State $s -Product $route.Product -ShippingMethod $route.ShippingMethod -Routes @($route))) 'Save-only produced intent'
+        $s.Tracking='12345678901234'
+        Reject {New-MockCarrierPrintIntent -State $s -Product $route.Product -ShippingMethod $route.ShippingMethod -Routes @($route)} 'Not a Hermes mock'
+    }finally{Remove-Item -LiteralPath $printRoot -Recurse -Force}
     Write-Host 'Hermes local HTTP and JTL CSV mock tests passed. No live dispatch.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
