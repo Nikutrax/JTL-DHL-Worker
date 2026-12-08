@@ -40,7 +40,7 @@ function Get-GuiStatusLabel([string]$Code) {
 function Read-GuiConfig {
     param([Parameter(Mandatory)][string]$Path)
     $config=Get-Content -LiteralPath $Path -Raw -Encoding UTF8|ConvertFrom-Json
-    if ($config -isnot [pscustomobject]) { throw 'JSON object required.' }
+    if ($config -isnot [pscustomobject]) { throw 'Ein JSON-Objekt ist erforderlich.' }
     return $config
 }
 function Test-GuiPaths {
@@ -48,11 +48,11 @@ function Test-GuiPaths {
     $seen=@()
     foreach($name in (Get-GuiPathFields)) {
         $p=[string]$Config.$name
-        if ($p -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $p -match '[*?]') { throw "Absoluter Windows- oder UNC-Pfad erforderlich: $name" }
+        if ($p -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $p -match '[*?]') { throw "Absoluter Windows- oder UNC-Pfad erforderlich: $(Get-GuiPathLabel $name)" }
         $full=[IO.Path]::GetFullPath($p).TrimEnd('\')
         if ($full -match '^[A-Za-z]:$' -or $full -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Kein Laufwerks- oder Freigabewurzelordner.' }
         foreach($other in $seen) {
-            if ($full -ieq $other -or $full.StartsWith($other+'\',[StringComparison]::OrdinalIgnoreCase) -or $other.StartsWith($full+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Versandordner muessen getrennt sein.' }
+            if ($full -ieq $other -or $full.StartsWith($other+'\',[StringComparison]::OrdinalIgnoreCase) -or $other.StartsWith($full+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Versandordner müssen getrennt sein.' }
         }
         $seen+=$full
     }
@@ -100,7 +100,7 @@ function New-GuiShippingLayout {
     param([Parameter(Mandatory)][string]$Root)
     if ($Root -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Root -match '[*?]' -or $Root -match '^\\\\[?.]\\') { throw 'Absoluter Windows- oder UNC-Hauptordner erforderlich.' }
     $base=[IO.Path]::GetFullPath($Root).TrimEnd('\')
-    if ($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel waehlen.' }
+    if ($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel wählen.' }
     $paths=[ordered]@{
         ExportPath=(Join-Path $base 'Export')
         ImportPath=(Join-Path $base 'Import')
@@ -152,7 +152,7 @@ function Test-GuiDirectoryAccess {
     $result=[pscustomobject]@{Path=$Path;Reachable=$false;ListAccess=$false;WriteAccess='Nicht getestet';Detail=''}
     $probe=$null
     try {
-        if ($Path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Path -match '[*?]' -or $Path -match '^\\\\[?.]\\') {throw 'Ungueltiger Pfad.'}
+        if ($Path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Path -match '[*?]' -or $Path -match '^\\\\[?.]\\') {throw 'Ungültiger Pfad.'}
         $full=[IO.Path]::GetFullPath($Path)
         if (-not (Test-Path -LiteralPath $full -PathType Container -ErrorAction Stop)){throw 'Ordner fehlt oder ist nicht erreichbar.'}
         $result.Reachable=$true
@@ -162,7 +162,7 @@ function Test-GuiDirectoryAccess {
             $p=$full.TrimEnd('\')
             while($p){
                 $item=Get-Item -LiteralPath $p -Force -ErrorAction Stop
-                if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknuepfung: Schreibprobe verweigert.'}
+                if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknüpfung: Schreibprobe verweigert.'}
                 $p=[IO.Path]::GetDirectoryName($p)
             }
             $name=Join-Path $full ('.jtl-gui-probe-'+[guid]::NewGuid().ToString('N')+'.tmp')
@@ -170,7 +170,7 @@ function Test-GuiDirectoryAccess {
             $probe=$name
             try{$stream.WriteByte(42);$stream.Flush($true)}finally{$stream.Dispose()}
             $bytes=[IO.File]::ReadAllBytes($probe)
-            if($bytes.Length -ne 1 -or $bytes[0] -ne 42){throw 'Ruecklesen fehlgeschlagen.'}
+            if($bytes.Length -ne 1 -or $bytes[0] -ne 42){throw 'Rücklesen fehlgeschlagen.'}
             [IO.File]::Delete($probe);$probe=$null
             $result.WriteAccess='OK'
         }

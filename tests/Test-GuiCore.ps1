@@ -1,10 +1,16 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSScriptRoot '../GUI/GuiCore.psm1') -Force
 $root=Join-Path ([IO.Path]::GetTempPath()) ('JtlGuiTest-'+[guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($root)|Out-Null
 function Assert([bool]$ok,[string]$message){if(-not $ok){throw $message}}
 function Reject([scriptblock]$action){$failed=$false;try{& $action|Out-Null}catch{$failed=$true};Assert $failed 'Expected rejection'}
 try {
+    $expected=@('ExportPath','ImportPath','LabelPath','ProcessedPath','ErrorPath','StatePath','LogPath')
+    Assert (((Get-GuiPathFields) -join '|') -ceq ($expected -join '|')) 'Configuration keys changed'
+    $labels=@('JTL-Exportordner','JTL-Importordner','Versandetiketten','Verarbeitete Aufträge','Fehlerhafte Aufträge','Statusordner','Protokollordner')
+    for($i=0;$i -lt $expected.Count;$i++){Assert ((Get-GuiPathLabel $expected[$i]) -ceq $labels[$i]) 'German label mismatch'}
+    Assert ((Get-GuiPathLabel 'ReturnLabelPath') -ceq 'Retourenetiketten') 'Return path label mismatch'
+    Assert ((Get-GuiPathLabel 'unknown-key') -ceq 'unknown-key') 'Unknown key fallback changed'
     $c=Read-GuiConfig (Join-Path $PSScriptRoot '../config.example.json')
     foreach($key in (Get-GuiPathFields)){$c.$key=Join-Path $root $key}
     $c.ProductionEnabled=$true;$c.AutoProductionEnabled=$true;$c.CsvAutomationEnabled=$true;$c.ApiSecret='synthetic-secret'

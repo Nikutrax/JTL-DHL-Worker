@@ -49,3 +49,7 @@ Der eingebettete Smoke-Test prüft die optionale Windows-App-Registrierung, unve
 ## Deutsche Benutzeroberfläche
 
 Die Pfadfelder und Pfadprüfungen zeigen deutsche Namen; technische JSON-Schlüssel bleiben als Tooltip bzw. unveränderte Konfigurationsfelder erhalten. Navigation, ausgewählte Tabellenüberschriften und Statusmeldungen wurden angepasst. Rohstatuscodes, Windows-Treibernamen und API-Produktcodes bleiben für Diagnose und Kompatibilität unverändert. Der WPF-Smoke-Test prüft die sieben Pfadbezeichnungen und unveränderte Schlüssel sowie die Navigation und ausgewählte Statusübersetzungen. Eine vollständige visuelle Sprachabnahme aller Dialoge steht noch aus.
+
+## Deutschsprachige Oberfläche
+
+Die sieben JTL-Pfadfelder, Retouren- und Sicherungsordner, sichtbare Tabellenüberschriften, Druckstatusmeldungen sowie die Beschriftung der Zugangsdaten und des dunklen Designs werden deutsch angezeigt. Technische JSON-Schlüssel, API-Codes, tatsächliche Verzeichnisnamen und Druckertreiberwerte bleiben unverändert. Unbekannte Statuscodes und technische Fehlermeldungen können weiterhin im Original angezeigt werden; dies dient der Diagnose. Die Pfadbeschriftung wird im GUI-Smoke-Test geprüft.
