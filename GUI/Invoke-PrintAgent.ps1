@@ -22,12 +22,46 @@ function Write-AgentLog([string]$Message){
 }
 Write-AgentLog "Started; client=$Client"
 $previous=''
+$heartbeatEnabled=($Client -cmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$')
+$instance=[guid]::NewGuid().ToString('N')
+$lastHeartbeat=[datetimeoffset]::MinValue
+$heartbeatFailed=$false
+$lastPrinters=@()
+function Update-AgentHeartbeat {
+    if(-not $heartbeatEnabled){return}
+    if(([datetimeoffset]::UtcNow-$script:lastHeartbeat).TotalSeconds -lt 15){return}
+    $script:lastHeartbeat=[datetimeoffset]::UtcNow
+    try{
+        $assigned=@(Get-PrintQueue -QueuePath $QueuePath|Where-Object {$_.Client -ceq $Client -and $_.Status -ceq 'pending'}|ForEach-Object Printer)
+        $script:lastPrinters=@(Get-PrintAgentPrinterSnapshot -AssignedPrinters $assigned)
+        Write-PrintAgentHeartbeat -QueuePath $QueuePath -Client $Client -Computer $env:COMPUTERNAME -Instance $instance -Printers $script:lastPrinters
+        if($script:heartbeatFailed){try{Write-AgentLog 'Agent status reporting restored.'}catch{}}
+        $script:heartbeatFailed=$false
+    }catch{
+        if(-not $script:heartbeatFailed){try{Write-AgentLog 'Agent status reporting unavailable; no change to print authorization.'}catch{}}
+        $script:heartbeatFailed=$true
+    }
+}
+try{
 while($true){
+    # Advisory reporting on the polling loop, not an independent liveness guarantee.
+    Update-AgentHeartbeat
     try{
         if(-not (Test-Path -LiteralPath $QueuePath -PathType Container)){throw 'Queue unavailable.'}
         $jobs=@(Invoke-PrintQueue -QueuePath $QueuePath -SumatraPath $SumatraPath -Client $Client -Submit)
         $state=(@($jobs|Where-Object Client -CEQ $Client|Sort-Object Id|ForEach-Object {"$($_.Id):$($_.Status):$($_.PrinterWaitReason)"}) -join ';')
         if($state -cne $previous){Write-AgentLog $state;$previous=$state}
     }catch{Write-AgentLog ("Queue error: "+$_.Exception.Message)}
-    Start-Sleep -Seconds $IntervalSeconds
+    # Keep reporting during longer configured poll intervals without changing dispatch frequency.
+    $deadline=[datetimeoffset]::UtcNow.AddSeconds($IntervalSeconds)
+    while([datetimeoffset]::UtcNow -lt $deadline){
+        Update-AgentHeartbeat
+        $remaining=($deadline-[datetimeoffset]::UtcNow).TotalMilliseconds
+        if($remaining -gt 0){Start-Sleep -Milliseconds ([int][math]::Min(1000,[math]::Ceiling($remaining)))}
+    }
+}
+}finally{
+    if($heartbeatEnabled){
+        try{Write-PrintAgentHeartbeat -QueuePath $QueuePath -Client $Client -Computer $env:COMPUTERNAME -Instance $instance -Phase STOPPING -Printers $lastPrinters}catch{}
+    }
 }
