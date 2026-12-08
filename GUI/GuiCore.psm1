@@ -27,7 +27,7 @@ function Save-GuiDraft {
     Test-GuiPaths $Config
     # Export a new, non-production draft only. Never overwrite an existing config.
     $copy=$Config|ConvertTo-Json -Depth 50|ConvertFrom-Json
-    foreach($key in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','AutoPrintPdf','SharedPrintEnabled')) {
+    foreach($key in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','HermesDispatchEnabled','AutoPrintPdf','SharedPrintEnabled')) {
         $copy|Add-Member -NotePropertyName $key -NotePropertyValue $false -Force
     }
     $copy|Add-Member -NotePropertyName CsvAutomationNotBefore -NotePropertyValue '' -Force
@@ -77,7 +77,7 @@ function New-GuiShippingLayout {
     }
     Test-GuiPaths ([pscustomobject]$paths)
     $carriers=[ordered]@{}
-    foreach($carrier in @('DHL','GLS')){
+    foreach($carrier in @('DHL','GLS','HERMES')){
         $dir=Join-Path $base $carrier
         $carriers[$carrier]=[pscustomobject]@{
             LabelPath=(Join-Path $dir 'Labels')
@@ -94,7 +94,7 @@ function New-GuiLayoutDirectories {
     $plan=New-GuiShippingLayout $Root
     $dirs=@($plan.Root)
     $dirs+=@($plan.Shared.PSObject.Properties|ForEach-Object {$_.Value})
-    foreach($carrier in @('DHL','GLS')){$dirs+=@($plan.Carriers.$carrier.PSObject.Properties|ForEach-Object {$_.Value})}
+    foreach($carrier in @('DHL','GLS','HERMES')){$dirs+=@($plan.Carriers.$carrier.PSObject.Properties|ForEach-Object {$_.Value})}
     $dirs+=@(Join-Path $plan.Shared.StatePath 'Sandbox')
     # Preflight existing ancestors: never follow junctions/symlinks.
     foreach($dir in $dirs){
