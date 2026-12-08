@@ -50,6 +50,14 @@ try{
     Assert ($draft.Environment -ceq 'Mock' -and -not $draft.DispatchAllowed -and $draft.Routes.Count -eq 2 -and $draft.Routes[0].Carrier -ceq 'GLS' -and $draft.Routes[0].Client -ceq 'TEST') 'GLS print draft mismatch'
     Reject {New-GuiGlsPrintDraft -Route @($gls) -ShippingMethods @('Versicherter Versand DHL') -Client 'TEST'}
     Reject {New-GuiGlsPrintDraft -Route @($gls) -ShippingMethods @('GLS Paket') -Client 'bad client'}
+    $hp=New-GuiPrintRoute -Product 'Hermes Paket (gesperrt)' -ModeIndex 1 -PrinterName 'Synthetic Hermes printer' -PaperFormat A5
+    $hr=New-GuiPrintRoute -Product 'Hermes Retoure (gesperrt)' -ModeIndex 0 -PrinterName '' -PaperFormat Original
+    $hcfg=[pscustomobject]@{HermesShippingMethods=@('Hermes Paket','Hermes Test');GlsShippingMethods=@('GLS Paket')}
+    $hd=New-GuiHermesPrintDraft -Route @($hp,$hr) -Config $hcfg -Client 'TEST'
+    Assert ($hd.Environment -ceq 'Mock' -and -not $hd.DispatchAllowed -and $hd.Routes.Count -eq 4 -and @($hd.Routes|Where-Object {$_.Carrier -cne 'HERMES'}).Count -eq 0) 'Hermes draft mismatch'
+    Reject {New-GuiHermesPrintDraft -Route @($hp,$hr) -Config $hcfg -Client 'bad client'}
+    $hcfg.HermesShippingMethods=@('GLS Paket')
+    Reject {New-GuiHermesPrintDraft -Route @($hp,$hr) -Config $hcfg -Client TEST}
 
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Nur PDF speichern';RequestedAutoPrint=$true})) -eq 0) 'Legacy save-only mode'
     Assert ((Get-GuiPrintModeIndex ([pscustomobject]@{PrinterName='Synthetic';RequestedAutoPrint=$false})) -eq 2) 'Legacy manual mode'
