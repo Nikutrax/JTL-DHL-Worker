@@ -59,13 +59,13 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="Offline gemeldete Drucker" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="MetricOfflinePrinters" Text="&#8211;" FontSize="28" FontWeight="SemiBold"/></StackPanel></Border>
 </UniformGrid>
 <TextBlock x:Name="DashboardPrintInfo" TextWrapping="Wrap" Margin="0,6,0,10"/>
-<WrapPanel Margin="0,4,0,8"><Button x:Name="DashboardShipments" Content="Sendungen" Margin="0,0,8,0"/><Button x:Name="DashboardQueue" Content="Druckwarteschlange" Margin="0,0,8,0"/><Button x:Name="DashboardAgents" Content="PrintAgents"/></WrapPanel>
+<WrapPanel Margin="0,4,0,8"><Button x:Name="DashboardShipments" Content="Sendungen" Margin="0,0,8,0"/><Button x:Name="DashboardQueue" Content="Druckwarteschlange" Margin="0,0,8,0"/><Button x:Name="DashboardAgents" Content="PrintAgents" Margin="0,0,8,0"/><Button x:Name="DashboardWarnings" Content="Warnungen"/><TextBlock x:Name="DashboardWarningInfo" Margin="8,4,0,0" TextWrapping="Wrap"/></WrapPanel>
 <CheckBox x:Name="AutoRefresh" Content="Automatisch alle 30 Sekunden aktualisieren (optional)" Margin="0,0,0,10"/>
 <TextBlock x:Name="LastRefresh" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/>
 <Button x:Name="Refresh" Content="Statusdateien aktualisieren" HorizontalAlignment="Left" Padding="12,6"/>
 <TextBlock Text="CSV bereitgestellt ist keine bestätigte JTL-Übernahme. Prozesskandidaten und Aufgabenstatus im Bereich System." TextWrapping="Wrap" Margin="0,16,0,0"/>
 </StackPanel></ScrollViewer></TabItem>
-<TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TabItem Header="Warnungen"><DockPanel Margin="15"><StackPanel DockPanel.Dock="Top"><TextBlock Text="Warnungen und Prüffälle" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Aktuelle Diagnose, kein historisches Ereignisprotokoll. Erkannt = Zeitpunkt der Abfrage; Quellzeit = vorhandene Zeitangabe der Statusdatei." TextWrapping="Wrap" Margin="0,6"/><WrapPanel Margin="0,8"><Button x:Name="WarningRefresh" Content="Warnungen aktualisieren" Margin="0,0,10,0"/><CheckBox x:Name="WarningCriticalOnly" Content="Nur kritische Prüffälle" VerticalAlignment="Center"/></WrapPanel><TextBlock x:Name="WarningInfo" TextWrapping="Wrap" Margin="0,4"/><TextBlock Text="Keine automatische Buchung, Druckfreigabe oder Wiederholung." TextWrapping="Wrap" Margin="0,4"/></StackPanel><DataGrid x:Name="WarningGrid" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="True" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem><TabItem Header="JTL / Pfade"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
 <TextBlock Text="Konfiguration" FontSize="24" FontWeight="SemiBold"/>
 <WrapPanel Margin="0,10"><Button x:Name="Load" Content="Bestehende JSON laden" Padding="10,5" Margin="0,0,8,0"/><Button x:Name="Save" Content="Gesperrten Entwurf speichern" Padding="10,5"/></WrapPanel>
 <TextBlock Text="Ordnerstruktur" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,5"/>
@@ -179,7 +179,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -516,12 +516,30 @@ function Update-HeaderStatus {
     $ui.HeaderStatus.Text="Community Edition | v1.19-dev (Hermes gesperrt) | $label"
     $ui.HeaderStatus.Foreground=([Windows.Media.BrushConverter]::new()).ConvertFromString($color)
 }
+$script:warningRows=@()
+$script:warningLoaded=$false
+function Update-WarningView {
+    $rows=@($script:warningRows)
+    if($ui.WarningCriticalOnly.IsChecked){$rows=@($rows|Where-Object Prioritaet -CEQ 'Kritisch')}
+    $ui.WarningGrid.ItemsSource=$rows
+    if(-not $script:warningLoaded){
+        $ui.WarningInfo.Text='Noch keine auswertbare Abfrage.'
+        $ui.DashboardWarningInfo.Text='Warnstatus unbekannt'
+        return
+    }
+    $critical=@($script:warningRows|Where-Object Prioritaet -CEQ 'Kritisch').Count
+    $warning=@($script:warningRows|Where-Object Prioritaet -CEQ 'Warnung').Count
+    $ui.WarningInfo.Text="$($rows.Count) angezeigte Meldungen | $critical kritisch | $warning Warnungen | Stand: $($script:warningReadTime)"
+    $ui.DashboardWarningInfo.Text="$critical kritisch / $warning Warnungen"
+}
 function Refresh-Summary {
     $metricMap=[ordered]@{MetricToday='Today';MetricPending='Unconfirmed';MetricReview='ShipmentReview';MetricUnreadable='ShipmentUnreadable';MetricPrintPending='PrintPending';MetricPrintReview='PrintReview';MetricAgentReview='AgentReview';MetricOfflinePrinters='OfflinePrinters'}
     $carrierMap=@{DHL='MetricDhl';GLS='MetricGls';HERMES='MetricHermes';Unbekannt='MetricUnknownCarrier'}
     foreach($key in @($metricMap.Keys)+@($carrierMap.Values)){$ui[$key].Text=[string][char]0x2013}
     $ui.Summary.Text='Versandstatus nicht verfügbar.'
     $ui.DashboardPrintInfo.Text='Druck- und Agentstatus nicht verfügbar.'
+    $script:warningRows=@();$script:warningLoaded=$false
+    Update-WarningView
     try {
         $environment=[string]$script:config.Environment
         $ui.EnvironmentLabel.Text="Umgebung aus geladener Konfiguration: $environment"
@@ -557,6 +575,10 @@ function Refresh-Summary {
         $printText=if($queueAvailable){"$scope (alle Umgebungen): $($s.PrintBlocked) mit Wartegrund, $($s.PrintSubmitted) übergeben (kein Drucknachweis)."}else{"$scope nicht verfügbar. Keine Druckzahlen."}
         $agentText=if($agentAvailable){"Clients mit oder ohne Meldung: $($s.AgentCount) | Ungültige Statusmeldungen: $($s.InvalidReports). Offline-Zahl nur aus aktuellen eindeutigen Agent-Meldungen."}else{'Keine zentrale Agent-Abfrage verfügbar.'}
         $ui.DashboardPrintInfo.Text="$printText $agentText"
+        $script:warningRows=@(Get-GuiOperationalWarnings -Environment $environment -Shipments $shipments -Jobs $jobs -AgentRows $agents -ShipmentAvailable $shipAvailable -QueueAvailable $queueAvailable -AgentAvailable $agentAvailable -ExpectAgents ([bool]$ui.SharedQueue.IsChecked))
+        $script:warningReadTime=Get-Date -Format 'dd.MM.yyyy HH:mm:ss'
+        $script:warningLoaded=$true
+        Update-WarningView
     }catch{$ui.Summary.Text='Übersicht nicht lesbar.'}
     finally{$ui.LastRefresh.Text='Letzte Abfrage: '+(Get-Date -Format 'HH:mm:ss')}
 }
@@ -566,6 +588,10 @@ function Open-DashboardTab([string]$Header){
 $ui.DashboardShipments.Add_Click({Open-DashboardTab 'Sendungen'})
 $ui.DashboardQueue.Add_Click({Open-DashboardTab 'Druckwarteschlange'})
 $ui.DashboardAgents.Add_Click({Open-DashboardTab 'PrintAgents'})
+$ui.DashboardWarnings.Add_Click({Open-DashboardTab 'Warnungen'})
+$ui.WarningRefresh.Add_Click({Refresh-Summary})
+$ui.WarningCriticalOnly.Add_Checked({Update-WarningView})
+$ui.WarningCriticalOnly.Add_Unchecked({Update-WarningView})
 $ui.Refresh.Add_Click({Refresh-Summary})
 $ui.Load.Add_Click({
     try {
