@@ -26,7 +26,7 @@ while($true){
     try{
         if(-not (Test-Path -LiteralPath $QueuePath -PathType Container)){throw 'Queue unavailable.'}
         $jobs=@(Invoke-PrintQueue -QueuePath $QueuePath -SumatraPath $SumatraPath -Client $Client -Submit)
-        $state=(@($jobs|Where-Object Client -CEQ $Client|Sort-Object Id|ForEach-Object {"$($_.Id):$($_.Status)"}) -join ';')
+        $state=(@($jobs|Where-Object Client -CEQ $Client|Sort-Object Id|ForEach-Object {"$($_.Id):$($_.Status):$($_.PrinterWaitReason)"}) -join ';')
         if($state -cne $previous){Write-AgentLog $state;$previous=$state}
     }catch{Write-AgentLog ("Queue error: "+$_.Exception.Message)}
     Start-Sleep -Seconds $IntervalSeconds
