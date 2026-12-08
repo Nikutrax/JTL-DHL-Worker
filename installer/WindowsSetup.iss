@@ -41,6 +41,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{tmp}\payload"; Flags: recursesubdirs creat
 WizardReady=Einrichtungsassistent starten
 ReadyLabel1=Das Setup entpackt die Programmdateien temporär und öffnet den Einrichtungsassistenten.
 ReadyLabel2a=Vorhandene Installationen, Aufgaben und Versanddaten werden nicht automatisch verändert.
+ReadyLabel2b=Klicken Sie auf „Assistent starten“, um die Einrichtung zu öffnen.
 ButtonInstall=Assistent starten
 
 [Code]

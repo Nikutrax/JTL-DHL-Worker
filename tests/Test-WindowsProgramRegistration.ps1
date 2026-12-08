@@ -16,7 +16,14 @@ try{
     if(-not $state.Registered){throw 'Windows app registration missing.'}
     $entry=Get-ItemProperty -LiteralPath $state.RegistryPath
     if($entry.InstallLocation -ine $root -or $entry.UninstallString -notlike '*Windows-ProgramRegistration.ps1*' -or $entry.QuietUninstallString){throw 'Unexpected registration.'}
+    if($entry.UninstallString -notlike ('*-Action Retire -Installation "'+$root+'"')){throw 'Uninstall command must contain explicit installation path.'}
     & $installed -Action Register
+    $powershell=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    # Reproduce Windows Apps launching a separate powershell.exe -File process.
+    & $powershell -NoProfile -ExecutionPolicy Bypass -STA -File $installed -Action Inspect | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'External inspection without explicit path failed.'}
+    & $powershell -NoProfile -ExecutionPolicy Bypass -STA -File $installed -Action Inspect -Installation $root | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'External inspection with explicit path failed.'}
     # Extra data in the program folder must block retirement.
     $extra=Join-Path $root 'unexpected.txt'
     [IO.File]::WriteAllText($extra,'do not remove')
@@ -24,7 +31,8 @@ try{
     try{& $installed -Action Retire -ConfirmRetirement}catch{$blocked=$true}
     if(-not $blocked -or -not (Test-Path -LiteralPath $extra) -or -not (& $installed -Action Inspect).Registered){throw 'Unsafe retirement.'}
     Remove-Item -LiteralPath $extra
-    & $installed -Action Retire -ConfirmRetirement
+    & $powershell -NoProfile -ExecutionPolicy Bypass -STA -File $installed -Action Retire -Installation $root -ConfirmRetirement | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'External retirement failed.'}
     if(Test-Path -LiteralPath $root){throw 'Expected reversible retirement.'}
     if((& $helper -Action Inspect -Installation $root).Registered){throw 'Stale uninstall entry.'}
     $retired=@(Get-ChildItem -LiteralPath ([IO.Path]::GetDirectoryName($root)) -Directory -Filter ([IO.Path]::GetFileName($root)+'.retired-*'))

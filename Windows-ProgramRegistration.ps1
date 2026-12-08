@@ -1,11 +1,16 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding()]
 param(
     [ValidateSet('Register','Inspect','Retire','Unregister')][string]$Action='Inspect',
-    [string]$Installation=$PSScriptRoot,
+    [string]$Installation,
     [switch]$ConfirmRetirement
 )
 $ErrorActionPreference='Stop'
+try{
+if(-not $PSBoundParameters.ContainsKey('Installation')){
+    $Installation=[IO.Path]::GetDirectoryName($PSCommandPath)
+}
+if([string]::IsNullOrWhiteSpace($Installation)){throw 'Installationspfad fehlt.'}
 $root=[IO.Path]::GetFullPath($Installation).TrimEnd('\')
 if($root -notmatch '^[A-Za-z]:\\[^\\]+' -or $root -match '[*?"]'){throw 'Dedicated local program folder required.'}
 $sha=[Security.Cryptography.SHA256]::Create()
@@ -34,7 +39,7 @@ if($inspection.ChangedOrExtra.Count -or $inspection.Missing.Count){throw 'Instal
 if($Action -eq 'Register'){
     # Registration is explicitly requested only for a successfully prepared program.
     $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $command='"'+$exe+'" -NoProfile -ExecutionPolicy Bypass -STA -File "'+$helper+'" -Action Retire'
+    $command='"'+$exe+'" -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "'+$helper+'" -Action Retire -Installation "'+$root+'"'
     if(-not $entry){[void](New-Item -Path $key -Force)}
     $values=[ordered]@{
         JtlOwner=$owner;DisplayName=('JTL Shipping Worker v1.19-dev ('+[IO.Path]::GetFileName($root)+')')
@@ -76,10 +81,17 @@ try{
         Remove-Item -LiteralPath $key
     }
     if(-not $ConfirmRetirement){[void][Windows.MessageBox]::Show('Programm stillgelegt. Daten und bisheriger Programmordner bleiben erhalten.','JTL Shipping Worker','OK','Information')}
-}catch{
-    if(-not $ConfirmRetirement){[void][Windows.MessageBox]::Show($_.Exception.Message,'Stilllegung nicht abgeschlossen','OK','Warning')}
-    throw
 }finally{
     if(Test-Path -LiteralPath $originalLocation -PathType Container){Set-Location -LiteralPath $originalLocation}else{Set-Location -LiteralPath $env:LOCALAPPDATA}
     if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Recurse -Force}
+}
+
+}catch{
+    if($Action -eq 'Retire' -and -not $ConfirmRetirement){
+        try{
+            Add-Type -AssemblyName PresentationFramework
+            [void][Windows.MessageBox]::Show($_.Exception.Message,'Stilllegung nicht abgeschlossen','OK','Warning')
+        }catch{Write-Warning 'Fehlerdialog konnte nicht geöffnet werden.'}
+    }
+    throw
 }
