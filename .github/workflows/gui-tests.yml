@@ -31,6 +31,9 @@ jobs:
       - name: Read-only printer overview
         shell: powershell
         run: .\tests\Test-PrinterOverview.ps1
+      - name: Central PrintAgent heartbeat reporting
+        shell: powershell
+        run: .\tests\Test-PrintAgentHeartbeat.ps1
       - name: WPF construction smoke test
         shell: powershell
         run: |
