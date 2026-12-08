@@ -12,7 +12,7 @@ try{
         $p=Join-Path $root $entry.Path
         if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}
     }
-    foreach($rel in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','Carriers\GLS-Validation.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
+    foreach($rel in @('JTL-Shipping-Worker.ps1','JTL-DHL-Worker.ps1','Carriers\CarrierRouting.psm1','Carriers\GLS.psm1','Carriers\GLS-Credentials.psm1','Carriers\Hermes-Credentials.psm1','Carriers\GLS-Validation.psm1','GUI\ShippingWorker-GUI.ps1','GUI\WorkerPrintBridge.psm1','config.example.json','config.gls.example.json')){
         if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed file: $rel"}
     }
     foreach($rel in @('config.json','production-credentials.json','gls-credentials.json')){
@@ -78,6 +78,16 @@ try{
         }
     }
 
+    if((Get-ShippingCarrier -ShippingMethod 'Hermes Paket' -Config $config) -cne 'HERMES'){throw 'Installed Hermes route missing.'}
+    if($config.HermesDispatchEnabled -isnot [bool] -or $config.HermesDispatchEnabled){throw 'Hermes must remain disabled.'}
+    foreach($rel in @('hermes-sandbox-credentials.dpapi','hermes-production-credentials.dpapi')){
+        if(Test-Path -LiteralPath (Join-Path $root $rel)){throw 'Installer included Hermes credentials.'}
+    }
+    Import-Module (Join-Path $root 'Carriers\Hermes-Credentials.psm1') -Force
+    if(-not (Get-Command Save-HermesCredential -ErrorAction SilentlyContinue)){throw 'Hermes credential module missing.'}
+    $blocked=$false
+    try{Assert-CarrierDispatchAllowed HERMES}catch{$blocked=$true}
+    if(-not $blocked){throw 'Hermes dispatch allowed.'}
     Write-Host 'Installed GLS module and safety defaults passed.'
 
     & powershell.exe -NoProfile -STA -File (Join-Path $root 'GUI\ShippingWorker-GUI.ps1') -SmokeTest
