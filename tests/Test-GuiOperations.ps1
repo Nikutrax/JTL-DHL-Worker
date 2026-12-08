@@ -172,5 +172,34 @@ try{
     [IO.File]::WriteAllText($file,'invalid-json')
     Reject {Invoke-FixtureIncidentHistory @() ($start.AddDays(33))}
     Assert ([IO.File]::ReadAllText($file) -ceq 'invalid-json') 'Corrupt history must not be overwritten'
+    # Explicit exports: local CSV with formula neutralization, minimal support archive.
+    $csv=Join-Path $root 'Stoerungsprotokoll-test.csv'
+    $row=[pscustomobject]@{Status='Offen';Prioritaet='Warnung';Bereich='Druck';Referenz='=1+1';Meldung='  +SUM(1)';ErstmalsUtc=$start.ToString('o');ZuletztUtc=$start.ToString('o');EndeUtc=''}
+    Export-GuiIncidentCsv -Path $csv -Rows @($row)|Out-Null
+    $parsed=Import-Csv -LiteralPath $csv -Delimiter ';' -Encoding UTF8
+    Assert ($parsed.Referenz -ceq "'=1+1" -and $parsed.Meldung -ceq "'  +SUM(1)") 'CSV formulas must be neutralized'
+    $before=[IO.File]::ReadAllText($csv)
+    Reject {Export-GuiIncidentCsv -Path $csv -Rows @()}
+    Assert ([IO.File]::ReadAllText($csv) -ceq $before) 'Export overwrite refused'
+    Reject {Export-GuiIncidentCsv -Path (Join-Path $root 'P9900001.csv') -Rows @($row)}
+    $emptyCsv=Join-Path $root 'Stoerungsprotokoll-empty.csv'
+    Export-GuiIncidentCsv -Path $emptyCsv -Rows @()|Out-Null
+    Assert ((Get-Content -LiteralPath $emptyCsv -Raw -Encoding UTF8) -match 'ErstmalsUtc') 'Empty export header'
+    $support=Join-Path $root 'JTL-Diagnose-test.zip'
+    $diag=Get-GuiDashboard -ShipmentAvailable $true
+    $diag|Add-Member -NotePropertyName Secret -NotePropertyValue 'SECRET-FIXTURE'
+    $unsafe=[pscustomobject]@{Bereich='Druck';Prioritaet='Warnung';Referenz='PRIVATE-ID';Meldung='PRIVATE-ADDRESS'}
+    Export-GuiSupportPackage -Path $support -Dashboard $diag -Findings @($unsafe) -Now $start|Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip=[IO.Compression.ZipFile]::OpenRead($support)
+    try{
+        Assert ($zip.Entries.Count -eq 2) 'Support file allowlist'
+        $reader=[IO.StreamReader]::new($zip.GetEntry('diagnose.json').Open())
+        try{$raw=$reader.ReadToEnd()}finally{$reader.Dispose()}
+        Assert ($raw -notmatch 'SECRET-FIXTURE|PRIVATE-ID|PRIVATE-ADDRESS') 'Support data leakage'
+        $json=$raw|ConvertFrom-Json
+        Assert ($json.Today -eq 0 -and $null -eq $json.PrintPending -and $json.WarningCounts.Druck.Warnung -eq 1) 'Support counts and unavailable data'
+    }finally{$zip.Dispose()}
+    Reject {Export-GuiSupportPackage -Path $support -Dashboard $diag}
     Write-Host 'GUI operations tests passed; no API, task mutation or physical printing.'
 }finally{Remove-Item -LiteralPath $root -Recurse -Force}
