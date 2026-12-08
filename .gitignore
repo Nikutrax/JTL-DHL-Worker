@@ -34,3 +34,7 @@ Status/
 gls-sandbox-credentials.json*
 gls-production-credentials.json*
 __pycache__/
+
+# Hermes: never commit local DPAPI credentials or backups
+*.dpapi
+*.dpapi.*
