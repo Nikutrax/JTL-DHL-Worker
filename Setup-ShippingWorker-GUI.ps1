@@ -104,7 +104,7 @@ function Invoke-SetupPreview {
     }
     $programPreview=& $program @programArgs
     $setupPreview=& $setup @setupArgs
-    $ui.Result.Text=([ordered]@{
+    $previewRows=[ordered]@{
         'Programmordner'=$programPreview.Destination
         'Programmdateien'=$programPreview.Files
         'Verknüpfungen'=if($programPreview.Shortcuts){'Ja'}else{'Nein'}
@@ -116,7 +116,10 @@ function Invoke-SetupPreview {
         'Testdruck'='Nein'
         'Produktivbetrieb'='Nein'
         'Vorschau'='Keine Änderungen vorgenommen'
-    }|Out-String)
+    }
+    $previewLines=@('Einstellung / Wert')
+    foreach($name in $previewRows.Keys){$previewLines+=('{0}: {1}' -f $name,$previewRows[$name])}
+    $ui.Result.Text=$previewLines -join [Environment]::NewLine
     if($useOffline){$ui.Result.Text+="`nOffline-PDF-Programm: SumatraPDF 3.6.1 x64; SHA-256-Prüfung, keine Überschreibung."}
     if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenlöschung."}
     if(-not $Apply){return}
@@ -159,7 +162,7 @@ if($SmokeTest){
     foreach($i in 0..2){
         $ui.Role.SelectedIndex=$i;Set-RoleControls;$window.UpdateLayout()
         Invoke-SetupPreview
-        if($ui.Result.Text -notmatch 'Programmordner' -or $ui.Result.Text -notmatch 'Keine Änderungen vorgenommen' -or (Test-Path -LiteralPath $fixture)){throw 'Setup preview regression failed.'}
+        if($ui.Result.Text -notmatch '^Einstellung / Wert' -or $ui.Result.Text -notmatch 'Programmordner:' -or $ui.Result.Text -notmatch 'Keine Änderungen vorgenommen' -or (Test-Path -LiteralPath $fixture)){throw 'Setup preview regression failed.'}
     }
     $window.Close()
     Write-Host 'Setup GUI construction passed.'

@@ -46,3 +46,36 @@ Entwicklungsstand. Keine automatische Produktivfreigabe. Testergebnisse pro Betr
 - [ ] Inno-Setup-Lizenzbedingungen geklärt; Offline-SumatraPDF nur nach erfüllten Weitergabepflichten veröffentlichen.
 - [ ] Authenticode-Signatur und Zeitstempel (falls vorgesehen) auf der endgültigen EXE verifizieren; SHA256 danach neu erzeugen.
 - [ ] Release ausdrücklich freigeben. Bis dahin nur Entwicklungsartefakte.
+
+
+## Dokumentierte Praxisabnahme – 08.12.2026
+
+**Umgebung:** bestehender Windows-Desktop (kein separates Konto/keine VM verfügbar); ausschließlich getrennte lokale Testordner, kein produktiver Workerstart, keine Druckaufgabe, keine echten Versandbuchungen. Betriebssystem-Build nicht separat protokolliert.
+
+### Erste Runde
+
+Build `7c56cafa0a96175ef9bcfd97d121623393e8465b`, Workflow [48077238030](https://github.com/Nikutrax/JTL-Shipping-Worker/actions/runs/48077238030), ZIP-SHA256 `AAD28CF1F23D280C684E15857222C90D601C2A13195270F2D727393EA18497F1`.
+
+- Installation im neuen Programmordner und Windows-App-Eintrag bestätigt. Vorhandener Zielordner wurde abgewiesen.
+- Vorhandenes SumatraPDF erkannt. Alle 20 Ordner erreichbar, auflistbar und beschreibbar.
+- Fehler: automatisches Laden des Einrichtungsentwurfs fehlte; manuelles Laden funktionierte.
+- Fehler: direkter Windows-App-Deinstallationsaufruf scheiterte ohne expliziten Installationspfad; Umlaute im Dialog fehlerhaft.
+- Laufende Testprozesse blockierten die Stilllegung korrekt. Nach deren Beenden und expliziter Pfadübergabe: reversible Stilllegung erfolgreich, keine fehlenden/veränderten Programmdateien, Datenordner vorhanden, Registry-Eintrag entfernt (PowerShell-Ausgabe geprüft).
+
+### Zweite Runde (R2)
+
+Build `d05a4b5f6f1017e13ee996416d5e67a98ae70836`, Workflow [48084107897](https://github.com/Nikutrax/JTL-Shipping-Worker/actions/runs/48084107897), ZIP-SHA256 `D808DB922FAE4D22D2F347C5475015C50D618BDE65F6C742E5894041E2F327AF` (lokal abgeglichen).
+
+| Prüfschritt | Ergebnis |
+| --- | --- |
+| Unsigned-EXE / SmartScreen | Erwartete Warnung; ZIP-Hash vor Ausführung abgeglichen |
+| Deutscher Bootstrapper | Bestanden, Assistent-starten-Text korrekt |
+| Vorschau | Bestanden, Einzelplatz, 51 Programmdateien, keine Produktivfreigabe; Name/Value als rein optischer Restpunkt |
+| Installation | Bestanden, getrennte lokale Programm- und Datenordner |
+| Automatisches Laden | Bestanden, GUI zeigt den eingerichteten Hauptordner und Sandbox-Status |
+| Pfadprüfung | 20/20 Ordner, 60/60 Einzelprüfungen erfolgreich; deutsche Ja/Nein-Anzeige |
+| Windows-App-Deinstallation | Dialog direkt aus Windows-Einstellungen bestätigt; korrekte Umlaute und korrekter R2-Pfad |
+| Abschluss der Stilllegung | Vom Tester bestätigt; keine separate Registry-/Hash-Ausgabe für R2 dokumentiert |
+| Aufräumen | Testordner und stillgelegte Testprogramme laut Tester entfernt |
+
+**Bewertung:** Kernablauf der Einzelplatzinstallation und der interaktiven Windows-App-Stilllegung praktisch erprobt. Keine Freigabe für physischen Druck, Serverbetrieb, weitere Windows-Versionen, Anmeldung/Neustart oder reale GLS-/Hermes-Buchungen. Lizenzprüfung, Signaturentscheidung und ausdrückliche Release-Freigabe bleiben offen. Die oben stehende allgemeine Checkliste bleibt für weitere Umgebungen maßgeblich.
