@@ -443,11 +443,12 @@ function Get-SamplePdfPreview([string]$Path) {
             $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
             $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
             $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
+            $null=[Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime]
             $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
             $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
             $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
             $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
-            $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null;$options=$null
+            $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$reader=$null;$inputStream=$null;$options=$null
             try{
                 $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync($PdfPath)))
                 $file=$task.GetAwaiter().GetResult()
@@ -462,19 +463,25 @@ function Get-SamplePdfPreview([string]$Path) {
                 $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
                 $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
                 $task.Dispose();$task=$null
-                $stream.Seek(0)
-                $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
-                $managed=[IO.MemoryStream]::new()
-                $net.CopyTo($managed)
-                [pscustomobject]@{Png=$managed.ToArray();Width=$width;Height=$height}
+                # Read native bytes without WinRT-to-.NET stream adapters (which can own native handles).
+                $size=[uint64]$stream.Size
+                if($size -lt 8 -or $size -gt 67108864){throw 'Ungültige Größe der PDF-Vorschau.'}
+                $inputStream=$stream.GetInputStreamAt([uint64]0)
+                $reader=[Windows.Storage.Streams.DataReader]::new($inputStream)
+                $task=$generic.MakeGenericMethod([uint32]).Invoke($null,@($reader.LoadAsync([uint32]$size)))
+                $loaded=$task.GetAwaiter().GetResult()
+                $task.Dispose();$task=$null
+                if($loaded -ne $size){throw 'PDF-Vorschaudaten unvollständig.'}
+                $png=New-Object byte[] ([int]$size)
+                $reader.ReadBytes($png)
+                [pscustomobject]@{Png=$png;Width=$width;Height=$height}
             }finally{
                 try{
-                    if($managed){$managed.Dispose()}
-                    if($net){$net.Dispose()}elseif($stream){$stream.Dispose()}
+                    try{if($reader){$reader.Dispose()}elseif($inputStream){$inputStream.Dispose()}}finally{if($stream){$stream.Dispose()}}
                 }finally{
                     try{if($page){$page.Dispose()}}finally{
                         if($task -and $task.IsCompleted){$task.Dispose()}
-                        $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null;$options=$null
+                        $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$reader=$null;$inputStream=$null;$options=$null
                     }
                 }
             }
