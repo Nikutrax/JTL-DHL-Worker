@@ -1,5 +1,7 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-only
-param([switch]$SmokeTest,[string]$PathScreenshot,[switch]$VerifyInitialDraft)
+param([switch]$SmokeTest,[string]$PathScreenshot,[switch]$VerifyInitialDraft,[switch]$VerifySamplePreview)
+if($VerifySamplePreview -and (-not $SmokeTest -or $VerifyInitialDraft -or $PathScreenshot)){throw 'PDF-Vorschautest nur als separater isolierter Smoke-Test zulässig.'}
+$script:samplePreviewTestActive=$false
 if($VerifyInitialDraft -and -not $SmokeTest){throw 'Nur im isolierten Smoke-Test zulässig.'}
 if($PathScreenshot -and -not $SmokeTest){throw 'Screenshot nur im isolierten Smoke-Test zulässig.'}
 $ErrorActionPreference='Stop'
@@ -470,7 +472,7 @@ function Update-SampleInfo {
         $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmaß (Testformat): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
         # Do not initialize the native WinRT PDF renderer during startup or headless WPF construction tests.
-        if($SmokeTest -or -not $window.IsVisible -or $ui.MainTabs.SelectedItem.Header -ne 'Musteretiketten'){return}
+        if(-not $script:samplePreviewTestActive -and ($SmokeTest -or -not $window.IsVisible -or $ui.MainTabs.SelectedItem.Header -ne 'Musteretiketten')){return}
         try{$ui.SampleImage.Source=Get-SamplePdfPreview $file;Update-SampleZoom;Update-SamplePaperWarning}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
@@ -1311,6 +1313,61 @@ if($SmokeTest){
     $sampleFile=Get-SelectedSamplePath
     if(-not $sampleFile -or -not $ui.SamplePreview.IsEnabled -or -not $ui.SamplePrint.IsEnabled){throw 'Bundled sample selection failed.'}
     Write-Host '44 bundled test labels available in WPF selection (no printing).'
+    if($VerifySamplePreview){
+        # Exercise the actual product/format selectors and the same preview function as the live GUI.
+        # No renderer is invoked from ordinary smoke tests; no print, API, worker or task action here.
+        $ui.MainTabs.SelectedItem=@($ui.MainTabs.Items|Where-Object Header -eq 'Musteretiketten')[0]
+        $fixtureRows=@(Import-Csv -LiteralPath (Join-Path $script:bundledSampleFolder 'Formate.csv') -Delimiter ';')
+        if($fixtureRows.Count -ne 44){throw 'Expected 44 preview fixtures.'}
+        $tested=@()
+        try{
+            foreach($productName in $script:sampleProducts.Keys){
+                $ui.SampleProduct.SelectedItem=[string]$productName
+                foreach($formatItem in @($ui.SampleFormat.Items)){
+                    $ui.SampleFormat.SelectedItem=$formatItem
+                    $fixturePath=Get-SelectedSamplePath
+                    if(-not $fixturePath){throw "Missing selected fixture: $productName / $($formatItem.Tag)"}
+                    $fixtureName=[IO.Path]::GetFileName($fixturePath)
+                    $row=@($fixtureRows|Where-Object Datei -CEQ $fixtureName)
+                    if($row.Count -ne 1 -or $tested -contains $fixtureName){throw "Invalid or duplicate fixture: $fixtureName"}
+                    if((Get-FileHash -LiteralPath $fixturePath -Algorithm SHA256).Hash -ine $row[0].'SHA256 PDF'){throw "Preview fixture hash mismatch: $fixtureName"}
+                    $script:samplePreviewTestActive=$true
+                    try{Update-SampleInfo}finally{$script:samplePreviewTestActive=$false}
+                    $image=$ui.SampleImage.Source
+                    if($ui.SamplePreviewStatus.Text -or -not $image -or $image.PixelWidth -lt 100 -or $image.PixelHeight -lt 100){
+                        throw "Native PDF preview failed for $fixtureName : $($ui.SamplePreviewStatus.Text) $($ui.SampleInfo.Text)"
+                    }
+                    $culture=[Globalization.CultureInfo]::InvariantCulture
+                    $expectedW=[double]::Parse($row[0].'Breite mm',$culture)
+                    $expectedH=[double]::Parse($row[0].'Hoehe mm',$culture)
+                    $actualW=$script:samplePageWidth*25.4/96
+                    $actualH=$script:samplePageHeight*25.4/96
+                    if([math]::Abs($actualW-$expectedW) -gt 0.3 -or [math]::Abs($actualH-$expectedH) -gt 0.3){throw "Preview page dimensions mismatch: $fixtureName ($actualW x $actualH mm)"}
+                    # Verify actual rendered content, not merely a non-null placeholder bitmap.
+                    $gray=[Windows.Media.Imaging.FormatConvertedBitmap]::new($image,[Windows.Media.PixelFormats]::Gray8,$null,0)
+                    $stride=[int]$gray.PixelWidth
+                    $pixels=New-Object byte[] ($stride*$gray.PixelHeight)
+                    $gray.CopyPixels($pixels,$stride,0)
+                    $dark=$false;$light=$false
+                    for($pixel=0;$pixel -lt $pixels.Length;$pixel+=127){
+                        if($pixels[$pixel] -lt 160){$dark=$true}
+                        if($pixels[$pixel] -gt 230){$light=$true}
+                        if($dark -and $light){break}
+                    }
+                    if(-not $dark -or -not $light){throw "Preview image is blank or lacks contrast: $fixtureName"}
+                    $tested+=$fixtureName
+                    Write-Host ("PASS native PDF preview: {0} | {1} x {2} px | {3:N2} x {4:N2} mm" -f $fixtureName,$image.PixelWidth,$image.PixelHeight,$actualW,$actualH)
+                }
+            }
+            if($tested.Count -ne 44 -or (Compare-Object -ReferenceObject @($fixtureRows.Datei|Sort-Object) -DifferenceObject @($tested|Sort-Object))){throw 'Native preview coverage incomplete.'}
+        }finally{
+            $script:samplePreviewTestActive=$false
+            $ui.SampleImage.Source=$null
+            $window.Close()
+        }
+        Write-Host '44/44 native Windows PDF previews passed (WPF image, page dimensions, nonblank content and SHA256). No printing.'
+        return
+    }
     if($VerifyInitialDraft){
         $initial=Get-GuiInitialDraft -ProgramRoot $repo
         if(-not $initial){throw 'Linked test draft missing.'}

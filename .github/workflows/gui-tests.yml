@@ -8,7 +8,7 @@ permissions:
 jobs:
   gui:
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -46,3 +46,10 @@ jobs:
       - name: Installed package regression
         shell: powershell
         run: .\tests\Test-InstalledPackage.ps1
+
+      - name: Native Windows PDF preview of all 44 test labels
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest -VerifySamplePreview
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
