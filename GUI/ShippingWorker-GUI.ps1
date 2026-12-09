@@ -104,9 +104,9 @@ Import-Module (Join-Path $repo 'Carriers/Hermes-Credentials.psm1') -Force
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="Musteretiketten"><DockPanel Margin="10">
 <StackPanel DockPanel.Dock="Top">
-<Border Background="#FFCC00" CornerRadius="5" Padding="8,4"><TextBlock Text="DHL | Musteretiketten" Foreground="#BA0C2F" FontSize="20" FontWeight="Bold"/></Border>
-<TextBlock Text="Sandbox-Layouts können von Produktionsetiketten abweichen (z. B. Barcode über Perforation bei 910-300-700). Produktionslayout separat prüfen." TextWrapping="Wrap" FontSize="12" Margin="0,3"/>
-<DockPanel><Button x:Name="SampleBrowse" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="SampleFolder" ToolTip="Ordner mit entpackten Sandbox-PDFs"/></DockPanel>
+<Border Background="{DynamicResource Canvas}" CornerRadius="5" Padding="8,4"><TextBlock Text="Testetiketten | DHL-Druckformate" Foreground="{DynamicResource Ink}" FontSize="20" FontWeight="Bold"/></Border>
+<TextBlock Text="44 mitgelieferte NikuTRAX-Testetiketten: fiktive Daten, keine echten Versandcodes, keine Versandbuchung. Nur Druck- und Formatprüfung; Produktionslayout separat prüfen." TextWrapping="Wrap" FontSize="12" Margin="0,3"/>
+<DockPanel><Button x:Name="SampleBrowse" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><Button x:Name="SampleBuiltIn" DockPanel.Dock="Right" Content="Mitgelieferte Muster" Margin="5,0,0,0"/><TextBox x:Name="SampleFolder" ToolTip="Mitgelieferte Testetiketten oder eigener lokaler PDF-Ordner"/></DockPanel>
 <TextBlock x:Name="SampleCount" FontSize="12" Margin="0,3" TextWrapping="Wrap"/>
 </StackPanel>
 <StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="SampleWarning" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"/><WrapPanel Margin="0,4"><Button x:Name="SamplePrint" Content="Muster-Testdruck" Margin="0,0,5,0"/><Button x:Name="SamplePreview" Content="PDF öffnen"/></WrapPanel><TextBlock x:Name="SampleStatus" TextWrapping="Wrap" FontSize="12"/></StackPanel>
@@ -181,7 +181,7 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','IncidentEnabled','IncidentRefresh','IncidentExport','SupportExport','IncidentOpenOnly','IncidentInfo','IncidentGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrintTaskInspect','PrintTaskRegister','PrintTaskEnable','PrintTaskStop','PrintTaskRemove','PrintTaskInfo','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
+foreach($name in @('HeaderStatus','Message','EnvironmentLabel','Summary','Refresh','Load','Save','Paths','PrinterRows','LayoutMode','StandardPanel','ShippingRoot','ApplyLayout','CreateLayout','LayoutPreview','CheckPaths','CheckWrites','PathIdentity','PathResults','DarkMode','MainTabs','ReadShipments','ReviewOnly','SearchShipments','SearchButton','Statistics','RecoveryHint','CopyTracking','ReviewExport','OpenLabel','ShipmentGrid','CredentialCarrier','CredId','CredSecret','CredUser','CredPassword','SaveCredential','ReadTasks','ProcessSummary','OpenScheduler','OpenReleases','CheckRelease','ReleaseInfo','TaskGrid','ServerAccount','ServerConfig','ServerBrowse','ServerPlan','ServerRegister','ServerEnable','ServerStart','ServerStop','ServerStatus','ServerAutoRefresh','ServerPreview','ServerLogRead','ServerLog','MetricToday','MetricPending','MetricReview','MetricUnreadable','MetricDhl','MetricGls','MetricHermes','MetricUnknownCarrier','MetricPrintPending','MetricPrintReview','MetricAgentReview','MetricOfflinePrinters','DashboardPrintInfo','DashboardShipments','DashboardQueue','DashboardAgents','DashboardWarnings','DashboardWarningInfo','WarningRefresh','WarningCriticalOnly','WarningInfo','WarningGrid','IncidentEnabled','IncidentRefresh','IncidentExport','SupportExport','IncidentOpenOnly','IncidentInfo','IncidentGrid','AutoRefresh','LastRefresh','PrintRenderer','QueueRefresh','QueueSubmit','QueueInfo','QueueGrid','PrintTaskInspect','PrintTaskRegister','PrintTaskEnable','PrintTaskStop','PrintTaskRemove','PrintTaskInfo','PrinterOverviewRefresh','PrinterOverviewInfo','PrinterOverviewGrid','AgentStatusRefresh','AgentAutoRefresh','AgentStatusInfo','AgentStatusGrid','QueueLabel','RecoverPrint','BrowseRenderer','InstallRenderer','SaveClient','SharedQueue','SharedPath','PrintClientId','DhlLabelFormat','DhlReturnFormat','GlsMethods','CheckGlsMethods','HermesMethods','CheckHermesMethods','StationType','StationNumber','StationPost','StationZip','StationCity','StationCheck','StationResult','SampleFolder','SampleBrowse','SampleBuiltIn','SampleProduct','SampleFormat','SampleInfo','SamplePreview','SamplePrinter','SamplePaper','SampleSource','SampleScale','SamplePrint','SampleStatus','SampleCount','SampleImage','SamplePreviewStatus','SampleWarning','SampleZoom','SampleViewport')) { $ui[$name]=$window.FindName($name); if($null -eq $ui[$name]){throw "Missing control $name"} }
 $script:config=Read-GuiConfig (Join-Path $repo 'config.example.json')
 function Set-DhlFormatControls($config){
     $formats=@(Get-DhlLabelFormats)
@@ -348,6 +348,7 @@ foreach($product in @('DHL Paket DE','DHL Kleinpaket','DHL Paket EU','DHL Warenp
 $script:sampleProducts=[ordered]@{'DHL Paket DE'='V01PAK';'DHL Kleinpaket'='V62KP';'DHL Paket EU'='V53WPAK';'DHL Warenpost International'='V66WPI';'DHL Retoure'='RETOURE'}
 $script:sampleFormats=@('A4','910-300-700','910-300-700-oz','910-300-300','910-300-300-oz','910-300-710','910-300-600','910-300-610','910-300-400','910-300-410','100x70mm')
 $script:sampleFolderSetting=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\sample-folder.txt'
+$script:bundledSampleFolder=Join-Path $PSScriptRoot 'TestLabels'
 function Get-SampleFormatCodes([string]$Product){
     if($Product -eq 'RETOURE'){'DE';'DE_QR'}else{$script:sampleFormats|Where-Object {$_ -ne '100x70mm' -or $Product -in @('V62KP','V66WPI')}}
 }
@@ -402,9 +403,11 @@ function Set-SampleProfile {
     }
 }
 function Save-SampleFolder {
+    if($SmokeTest){return}
     $folder=$ui.SampleFolder.Text.Trim()
     if(-not $folder -or -not [IO.Path]::IsPathRooted($folder) -or -not (Test-Path -LiteralPath $folder -PathType Container)){return}
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:sampleFolderSetting))
+    if($folder -ieq $script:bundledSampleFolder){$folder='@BUILTIN@'}
     [IO.File]::WriteAllText($script:sampleFolderSetting,$folder,[Text.Encoding]::UTF8)
 }
 function Get-SelectedSamplePath {
@@ -464,13 +467,13 @@ function Update-SampleInfo {
             '^910-300-4(00|10)$'{'100 x 149 mm';break}
             '^100x70mm$'{if([string]$ui.SampleProduct.SelectedItem -eq 'DHL Warenpost International'){'99 x 70 mm'}else{'100 x 70 mm'};break}
         }
-        $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmass (Sandbox-Test): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
+        $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmaß (Testformat): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
         try{$ui.SampleImage.Source=Get-SamplePdfPreview $file;Update-SampleZoom;Update-SamplePaperWarning}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
-$ui.SampleFolder.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\SandboxLabelSamples'
-if(-not $SmokeTest -and (Test-Path -LiteralPath $script:sampleFolderSetting)){try{$ui.SampleFolder.Text=[IO.File]::ReadAllText($script:sampleFolderSetting).Trim()}catch{}}
+$ui.SampleFolder.Text=$script:bundledSampleFolder
+if(-not $SmokeTest -and (Test-Path -LiteralPath $script:sampleFolderSetting)){try{$savedSampleFolder=[IO.File]::ReadAllText($script:sampleFolderSetting).Trim();if($savedSampleFolder -and $savedSampleFolder -cne '@BUILTIN@'){$ui.SampleFolder.Text=$savedSampleFolder}}catch{}}
 $ui.SampleZoom.ItemsSource=@('Einpassen','100%','150%','200%');$ui.SampleZoom.SelectedIndex=0;$ui.SampleZoom.Add_SelectionChanged({Update-SampleZoom})
 $ui.SamplePaper.Add_SelectionChanged({Update-SamplePaperWarning})
 $ui.SampleProduct.ItemsSource=@($script:sampleProducts.Keys)
@@ -497,6 +500,10 @@ $ui.SampleBrowse.Add_Click({
     $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='PDF (*.pdf)|*.pdf'
     if($d.ShowDialog() -eq $true){$ui.SampleFolder.Text=[IO.Path]::GetDirectoryName($d.FileName);try{Save-SampleFolder}catch{$ui.SampleStatus.Text=$_.Exception.Message}}
 })
+$ui.SampleBuiltIn.Add_Click({
+    $ui.SampleFolder.Text=$script:bundledSampleFolder
+    try{Save-SampleFolder}catch{$ui.SampleStatus.Text=$_.Exception.Message}
+})
 $ui.SamplePrinter.Add_SelectionChanged({
     try{
         $p=Get-ClientPrinterProfile ([string]$ui.SamplePrinter.SelectedItem)
@@ -513,7 +520,7 @@ $ui.SamplePrint.Add_Click({
         $paper=[string]$ui.SamplePaper.SelectedItem
         Update-SamplePaperWarning
         if($ui.SampleWarning.Text){if([Windows.MessageBox]::Show($ui.SampleWarning.Text+ " Trotzdem Testdruck fortsetzen?", "Papierformat", "YesNo", "Warning") -ne "Yes"){return}}
-        if([Windows.MessageBox]::Show("Sandbox-Muster an $p ($paper) senden? Keine Versandbuchung.",'Muster-Testdruck','YesNo','Question') -ne 'Yes'){return}
+        if([Windows.MessageBox]::Show("Testetikett an $p ($paper) senden? Keine Versandbuchung. Nicht für Versand verwenden.",'Muster-Testdruck','YesNo','Question') -ne 'Yes'){return}
         $q=Join-Path ([IO.Path]::GetTempPath()) ('JTL-SampleTest-'+[guid]::NewGuid().ToString('N'))
         [void](New-PrintQueueJob -QueuePath $q -PdfPath $f -PrinterName $p -Reference 'SAMPLE-TEST' -PaperFormat $paper -PaperSource ([string]$ui.SampleSource.SelectedItem) -Scaling ([string]$ui.SampleScale.SelectedItem.Tag))
         $result=@(Invoke-PrintQueue -QueuePath $q -SumatraPath $ui.PrintRenderer.Text -Submit)
@@ -1294,6 +1301,10 @@ $ui.MainTabs.Add_SelectionChanged({
 })
 
 if($SmokeTest){
+    if($ui.SampleFolder.Text -ine $script:bundledSampleFolder -or $ui.SampleCount.Text -notmatch '^44 / 44 '){throw 'Bundled sample library missing or incomplete.'}
+    $sampleFile=Get-SelectedSamplePath
+    if(-not $sampleFile -or -not $ui.SamplePreview.IsEnabled -or -not $ui.SamplePrint.IsEnabled){throw 'Bundled sample selection failed.'}
+    Write-Host '44 bundled test labels available in WPF selection (no printing).'
     if($VerifyInitialDraft){
         $initial=Get-GuiInitialDraft -ProgramRoot $repo
         if(-not $initial){throw 'Linked test draft missing.'}

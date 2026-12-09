@@ -42,3 +42,7 @@ Details: [Windows-Installer](Windows-Installer.md), [GUI-Installation](../GUI/IN
 [Windows-Abnahme](Windows-Installer-Abnahme.md) · [NAS-Praxisabnahme](Testinstallation-v1.19.md) · [Drucker-Offline-Recovery](Drucker-Offline-Recovery.md) · [GLS](GLS-Setup.md) · [Hermes](Hermes-Sandbox-Abnahme.md).
 
 Eine vollständige technische Regression ersetzt weder die Freigabe durch den Betreiber noch eine echte Carrier-API-Abnahme. Keine produktiven Daten oder Aufgaben für redundante Tests verändern.
+
+## Testetiketten
+
+44 synthetische Test-PDFs werden mit dem Programm ausgeliefert. Für diese Druck- und Formatprüfungen wird keine DHL-API benötigt. Die Originaletiketten bleiben unveröffentlicht; eine gesonderte Freigabe dafür ist weiterhin offen (#32). Die Testbibliothek ersetzt keine Prüfung tatsächlicher Versandetiketten.

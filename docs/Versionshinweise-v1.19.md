@@ -25,3 +25,9 @@ Praktisch erprobt: lokale Installation, Windows-App-Stilllegung, NAS-Druck und H
 Siehe [Testinstallation](Testinstallation-v1.19.md), [Drucker-Offline-Recovery](Drucker-Offline-Recovery.md), [Hermes-Setup](Hermes-Setup.md) und [Hermes-Sandbox-Abnahme](Hermes-Sandbox-Abnahme.md).
 
 [Windows-Setup](Windows-Installer.md) | [Windows-Abnahme](Windows-Installer-Abnahme.md) | [Freigabeleitfaden](Freigabe-v1.19.md)
+
+## Integrierte Testetiketten (09.12.2026)
+
+- 44 synthetische Test-PDFs mit passenden Papierformaten, NikuTRAX-Testkennzeichnung, fiktiven Daten und bewusst unbrauchbaren Versandcode-Grafiken.
+- Standardbibliothek im Menü Musteretiketten; eigene PDF-Ordner bleiben nutzbar, Rückkehr über Mitgelieferte Muster.
+- Installer und Paketprüfung berücksichtigen alle 44 Dateien sowie ihre SHA256-Prüfsummen. Original-DHL-Etiketten sind nicht enthalten. Die Test-PDFs ersetzen keine produktive Layoutabnahme.

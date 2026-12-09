@@ -85,6 +85,10 @@ Die öffentliche v1.14-beta.2 bleibt im [Legacy-Branch](../../tree/legacy/sql-v1
 
 Keine Zugangsdaten, echte Abrechnungsnummern, privaten Konfigurationen, Kunden-CSV, PDF-Labels oder Versandlogs veröffentlichen. Unklare Buchungen niemals einfach wiederholen. Die dateibasierte Sperre erkennt keine Buchungen, die außerhalb des Workers ohne lokale Nachweise vorgenommen wurden. Details und Wiederherstellung siehe [CSV-Setup](docs/CSV-Setup.md).
 
+## Mitgelieferte Testetiketten
+
+44 synthetische PDF-Testetiketten für DHL-Druckformate (Paket national/international, Kleinpaket, Warenpost International und Retoure) sind im Entwicklungszweig v1.19 Bestandteil des Installationspakets. Unter **Musteretiketten** lassen sich die Formate auswählen, anzeigen und ausdrücklich zum Testdruck übergeben. Keine echten Versandcodes, keine Buchung, keine Original-DHL-Etiketten. Eigene lokale PDF-Ordner bleiben auswählbar. [Testetiketten und Formatliste](GUI/TestLabels/README.md).
+
 ## Code signing policy
 
 [Code-Signing-Richtlinie (Entwurf)](CODE-SIGNING.md) · [Privacy Policy / Datenschutzhinweise zur Software (Entwurf)](PRIVACY.md).
