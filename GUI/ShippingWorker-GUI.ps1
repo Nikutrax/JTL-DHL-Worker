@@ -448,12 +448,33 @@ function Initialize-SamplePreviewTool {
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
     $refs=@([System.WindowsRuntimeSystemExtensions].Assembly.Location)
     $refs+=@(Get-ChildItem -LiteralPath $metadata -Filter '*.winmd' -File|ForEach-Object FullName)
-    $facades=Join-Path $runtime 'Facades'
-    if(Test-Path -LiteralPath $facades -PathType Container){
-        foreach($name in @('System.Runtime.dll','System.Threading.Tasks.dll','System.IO.dll','System.Runtime.InteropServices.WindowsRuntime.dll')){
-            $facade=Join-Path $facades $name
-            if(Test-Path -LiteralPath $facade -PathType Leaf){$refs+=$facade}
+    # Resolve framework facade assemblies by identity. They may be in the GAC rather
+    # than next to the runtime/compiler (especially on Windows Server).
+    foreach($name in @('System.Runtime','System.Threading.Tasks','System.IO','System.Runtime.InteropServices.WindowsRuntime')){
+        $resolved=$null
+        try{
+            $assembly=[Reflection.Assembly]::Load("$name, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")
+            if($assembly.Location -and (Test-Path -LiteralPath $assembly.Location -PathType Leaf)){$resolved=$assembly.Location}
+        }catch{}
+        if(-not $resolved){
+            $candidates=@((Join-Path (Join-Path $runtime 'Facades') ($name+'.dll')),(Join-Path $runtime ($name+'.dll')))
+            foreach($gac in @('GAC_MSIL','GAC_64','GAC_32')){
+                $base=Join-Path (Join-Path (Join-Path $env:SystemRoot 'Microsoft.NET\assembly') $gac) $name
+                if(Test-Path -LiteralPath $base -PathType Container){
+                    $candidates+=@(Get-ChildItem -LiteralPath $base -Filter ($name+'.dll') -File -Recurse|Sort-Object FullName -Descending|ForEach-Object FullName)
+                }
+            }
+            $pf=[Environment]::GetFolderPath('ProgramFilesX86')
+            if($pf){
+                $referenceRoot=Join-Path $pf 'Reference Assemblies\Microsoft\Framework\.NETFramework'
+                if(Test-Path -LiteralPath $referenceRoot -PathType Container){
+                    $candidates+=@(Get-ChildItem -LiteralPath $referenceRoot -Directory|Sort-Object Name -Descending|ForEach-Object {Join-Path (Join-Path $_.FullName 'Facades') ($name+'.dll')})
+                }
+            }
+            $resolved=@($candidates|Where-Object {Test-Path -LiteralPath $_ -PathType Leaf}|Select-Object -First 1)[0]
         }
+        if($resolved){$refs+=$resolved}
+        elseif($name -eq 'System.Runtime'){throw 'System.Runtime-Frameworkreferenz für die Windows-PDF-Vorschau fehlt.'}
     }
     if(-not ($refs|Where-Object {$_ -like '*Windows.Data.winmd'})){throw 'Windows-PDF-Metadaten fehlen.'}
     $script:samplePreviewToolRoot=Join-Path ([IO.Path]::GetTempPath()) ('JtlPdfPreview-'+[guid]::NewGuid().ToString('N'))
