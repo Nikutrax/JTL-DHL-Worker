@@ -16,3 +16,5 @@ Formate.csv enthält die PDF-Seitengrößen in mm (Breite/Höhe, gerundet) und S
 Im Menü **Musteretiketten** stehen alle 44 Dateien standardmäßig zur Verfügung. Eigene lokale PDF-Ordner bleiben auswählbar. Über **Mitgelieferte Muster** lässt sich zur installierten Bibliothek zurückkehren. Ein Testdruck erfordert eine ausdrückliche Bestätigung und nutzt eine separate temporäre Druckwarteschlange; es erfolgt keine Versandbuchung. Originaletiketten dürfen nicht mit dieser Bibliothek verwechselt werden. Produktive Drucklayouts sind separat zu prüfen.
 
 **TESTLABEL – NICHT VERSENDEN.**
+
+Die integrierte Vorschau verwendet die Windows-Runtime-PDF-Engine in einem separaten, beim ersten Aufruf mit dem vorhandenen .NET-Framework-Compiler aus `GUI/PdfPreviewNative.cs` erzeugten Hilfsprogramm. Die Programmdatei bleibt im temporären Sitzungsordner; kein Download, keine Druckausgabe und keine API-Buchung. Ein fehlerhafter Hilfsprozess wird als Vorschaufehler angezeigt; alternativ bleibt **PDF öffnen** verfügbar. Der Windows-Test prüft den tatsächlichen Prozessabschluss zusätzlich zu allen 44 gerenderten Bildern und Seitenmaßen.

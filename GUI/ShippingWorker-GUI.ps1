@@ -425,84 +425,91 @@ function Get-SelectedSamplePath {
     if(-not (Test-Path -LiteralPath $file -PathType Leaf)){return}
     $file
 }
-function Get-SamplePdfPreview([string]$Path) {
-    # WinRT PDF work stays on its own MTA runspace. Only managed PNG bytes and dimensions
-    # cross to the WPF STA, never a WinRT object, COM adapter, or asynchronous task.
-    $runspace=[runspacefactory]::CreateRunspace()
-    $runspace.ApartmentState=[Threading.ApartmentState]::MTA
-    $runspace.ThreadOptions=[System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
-    $worker=$null
-    try{
-        $runspace.Open()
-        $worker=[powershell]::Create()
-        $worker.Runspace=$runspace
-        $code={
-            param([string]$PdfPath)
-            $ErrorActionPreference='Stop'
-            Add-Type -AssemblyName System.Runtime.WindowsRuntime
-            $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
-            $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
-            $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
-            $null=[Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime]
-            $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
-            $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
-            $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
-            $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
-            $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$reader=$null;$inputStream=$null;$options=$null
-            try{
-                $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync($PdfPath)))
-                $file=$task.GetAwaiter().GetResult()
-                $task.Dispose();$task=$null
-                $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
-                $doc=$task.GetAwaiter().GetResult()
-                $task.Dispose();$task=$null
-                if($doc.PageCount -lt 1){throw 'PDF enthält keine Seiten.'}
-                $page=$doc.GetPage(0)
-                $width=[double]$page.Size.Width;$height=[double]$page.Size.Height
-                $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
-                $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
-                $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
-                $task.Dispose();$task=$null
-                # Read native bytes without WinRT-to-.NET stream adapters (which can own native handles).
-                $size=[uint64]$stream.Size
-                if($size -lt 8 -or $size -gt 67108864){throw 'Ungültige Größe der PDF-Vorschau.'}
-                $inputStream=$stream.GetInputStreamAt([uint64]0)
-                $reader=[Windows.Storage.Streams.DataReader]::new($inputStream)
-                $task=$generic.MakeGenericMethod([uint32]).Invoke($null,@($reader.LoadAsync([uint32]$size)))
-                $loaded=$task.GetAwaiter().GetResult()
-                $task.Dispose();$task=$null
-                if($loaded -ne $size){throw 'PDF-Vorschaudaten unvollständig.'}
-                $png=New-Object byte[] ([int]$size)
-                $reader.ReadBytes($png)
-                [pscustomobject]@{Png=$png;Width=$width;Height=$height}
-            }finally{
-                try{
-                    try{if($reader){$reader.Dispose()}elseif($inputStream){$inputStream.Dispose()}}finally{if($stream){$stream.Dispose()}}
-                }finally{
-                    try{if($page){$page.Dispose()}}finally{
-                        if($task -and $task.IsCompleted){$task.Dispose()}
-                        $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$reader=$null;$inputStream=$null;$options=$null
-                    }
-                }
-            }
-        }
-        [void]$worker.AddScript($code.ToString()).AddArgument([IO.Path]::GetFullPath($Path))
-        $result=@($worker.Invoke())
-        if($worker.HadErrors -or $result.Count -ne 1){throw ('Native PDF rendering failed: '+($worker.Streams.Error|Out-String))}
-        $rendered=$result[0]
-        if(-not $rendered.Png -or $rendered.Width -le 0 -or $rendered.Height -le 0){throw 'Ungültige PDF-Vorschaudaten.'}
-    }finally{
-        if($worker){$worker.Dispose()}
-        $runspace.Dispose()
+$script:samplePreviewToolRoot=$null
+$script:samplePreviewTool=$null
+function Close-SamplePreviewTool {
+    if($script:samplePreviewToolRoot -and (Test-Path -LiteralPath $script:samplePreviewToolRoot -PathType Container)){
+        Remove-Item -LiteralPath $script:samplePreviewToolRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
-    $script:samplePageWidth=[double]$rendered.Width
-    $script:samplePageHeight=[double]$rendered.Height
-    $managedImage=[IO.MemoryStream]::new([byte[]]$rendered.Png,$false)
+    $script:samplePreviewToolRoot=$null;$script:samplePreviewTool=$null
+}
+$window.Add_Closed({Close-SamplePreviewTool})
+function Initialize-SamplePreviewTool {
+    if($script:samplePreviewTool -and (Test-Path -LiteralPath $script:samplePreviewTool -PathType Leaf)){return}
+    Close-SamplePreviewTool
+    # Compile only our installed, manifest-managed source; no download or third-party PDF engine.
+    $source=Join-Path $PSScriptRoot 'PdfPreviewNative.cs'
+    $runtime=[Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+    $compiler=Join-Path $runtime 'csc.exe'
+    $metadata=Join-Path $env:SystemRoot 'System32\WinMetadata'
+    if(-not (Test-Path -LiteralPath $compiler -PathType Leaf) -or -not (Test-Path -LiteralPath $source -PathType Leaf) -or -not (Test-Path -LiteralPath $metadata -PathType Container)){
+        throw 'Windows-PDF-Vorschau benötigt .NET Framework und Windows-Runtime-Metadaten. PDF separat öffnen.'
+    }
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $refs=@([System.WindowsRuntimeSystemExtensions].Assembly.Location)
+    $refs+=@(Get-ChildItem -LiteralPath $metadata -Filter '*.winmd' -File|ForEach-Object FullName)
+    $facades=Join-Path $runtime 'Facades'
+    if(Test-Path -LiteralPath $facades -PathType Container){
+        foreach($name in @('System.Runtime.dll','System.Threading.Tasks.dll','System.IO.dll','System.Runtime.InteropServices.WindowsRuntime.dll')){
+            $facade=Join-Path $facades $name
+            if(Test-Path -LiteralPath $facade -PathType Leaf){$refs+=$facade}
+        }
+    }
+    if(-not ($refs|Where-Object {$_ -like '*Windows.Data.winmd'})){throw 'Windows-PDF-Metadaten fehlen.'}
+    $script:samplePreviewToolRoot=Join-Path ([IO.Path]::GetTempPath()) ('JtlPdfPreview-'+[guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($script:samplePreviewToolRoot)
+    $exe=Join-Path $script:samplePreviewToolRoot 'PdfPreviewNative.exe'
     try{
-        $bitmap=[Windows.Media.Imaging.BitmapImage]::new()
-        $bitmap.BeginInit();$bitmap.CacheOption='OnLoad';$bitmap.StreamSource=$managedImage;$bitmap.EndInit();$bitmap.Freeze()
-        return $bitmap
-    }finally{$managedImage.Dispose()}
+        $compilerArgs=@('/nologo','/target:exe','/optimize+','/platform:anycpu',('/out:'+$exe))
+        $compilerArgs+=@($refs|Select-Object -Unique|ForEach-Object {'/reference:'+$_})
+        $compilerArgs+=$source
+        $messages=@(& $compiler @compilerArgs 2>&1)
+        if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)){
+            throw ('Windows-PDF-Hilfsprogramm konnte nicht erstellt werden: '+($messages|Out-String))
+        }
+        $script:samplePreviewTool=$exe
+    }catch{Close-SamplePreviewTool;throw}
+}
+function Get-SamplePdfPreview([string]$Path) {
+    Initialize-SamplePreviewTool
+    # Keep native WinRT / COM work in a separate, normally terminating process.
+    $output=Join-Path $script:samplePreviewToolRoot ([guid]::NewGuid().ToString('N')+'.png')
+    $process=[Diagnostics.Process]::new()
+    try{
+        $process.StartInfo.FileName=$script:samplePreviewTool
+        $process.StartInfo.Arguments='"'+[IO.Path]::GetFullPath($Path)+'" "'+$output+'"'
+        $process.StartInfo.UseShellExecute=$false
+        $process.StartInfo.CreateNoWindow=$true
+        $process.StartInfo.RedirectStandardOutput=$true
+        $process.StartInfo.RedirectStandardError=$true
+        if(-not $process.Start()){throw 'PDF-Hilfsprogramm konnte nicht gestartet werden.'}
+        $stdout=$process.StandardOutput.ReadToEndAsync()
+        $stderr=$process.StandardError.ReadToEndAsync()
+        if(-not $process.WaitForExit(60000)){
+            $process.Kill();$process.WaitForExit()
+            throw 'Zeitüberschreitung der PDF-Vorschau.'
+        }
+        $result=$stdout.GetAwaiter().GetResult().Trim()
+        $detail=$stderr.GetAwaiter().GetResult().Trim()
+        if($process.ExitCode -ne 0){throw "PDF-Hilfsprogramm fehlgeschlagen (Exit $($process.ExitCode)): $detail"}
+        $parts=$result.Split(';')
+        if($parts.Count -ne 2){throw 'Ungültige PDF-Seitenmaße.'}
+        $culture=[Globalization.CultureInfo]::InvariantCulture
+        $w=[double]::Parse($parts[0],$culture);$h=[double]::Parse($parts[1],$culture)
+        if($w -le 0 -or $h -le 0 -or [double]::IsNaN($w) -or [double]::IsNaN($h) -or [double]::IsInfinity($w) -or [double]::IsInfinity($h)){throw 'Ungültige PDF-Seitenmaße.'}
+        $file=Get-Item -LiteralPath $output
+        if($file.Length -lt 8 -or $file.Length -gt 67108864){throw 'Ungültige PDF-Vorschaudatei.'}
+        $managedImage=[IO.MemoryStream]::new([IO.File]::ReadAllBytes($output),$false)
+        try{
+            $bitmap=[Windows.Media.Imaging.BitmapImage]::new()
+            $bitmap.BeginInit();$bitmap.CacheOption='OnLoad';$bitmap.StreamSource=$managedImage;$bitmap.EndInit();$bitmap.Freeze()
+            $script:samplePageWidth=$w;$script:samplePageHeight=$h
+            return $bitmap
+        }finally{$managedImage.Dispose()}
+    }finally{
+        $process.Dispose()
+        if(Test-Path -LiteralPath $output -PathType Leaf){Remove-Item -LiteralPath $output -Force}
+    }
 }
 
 function Update-SampleInfo {
@@ -1418,7 +1425,7 @@ if($SmokeTest){
             $ui.SampleImage.Source=$null
             $image=$null;$gray=$null;$pixels=$null
             $window.Close()
-            # WinRT workspaces have already been disposed on completion of each preview.
+            # The separate PDF helper has exited normally before each preview is accepted.
         }
         Write-Host '44/44 native Windows PDF previews passed (WPF image, page dimensions, nonblank content and SHA256). No printing.'
         return
