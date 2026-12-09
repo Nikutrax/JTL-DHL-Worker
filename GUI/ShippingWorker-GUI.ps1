@@ -445,8 +445,8 @@ function Initialize-SamplePreviewTool {
     if(-not (Test-Path -LiteralPath $compiler -PathType Leaf) -or -not (Test-Path -LiteralPath $source -PathType Leaf) -or -not (Test-Path -LiteralPath $metadata -PathType Container)){
         throw 'Windows-PDF-Vorschau benötigt .NET Framework und Windows-Runtime-Metadaten. PDF separat öffnen.'
     }
-    Add-Type -AssemblyName System.Runtime.WindowsRuntime
-    $refs=@([System.WindowsRuntimeSystemExtensions].Assembly.Location)
+    # Use the installed split WinMD metadata, not the SDK-only AsTask projection.
+    $refs=@()
     $refs+=@(Get-ChildItem -LiteralPath $metadata -Filter '*.winmd' -File|ForEach-Object FullName)
     # Resolve framework facade assemblies by identity. They may be in the GAC rather
     # than next to the runtime/compiler (especially on Windows Server).
