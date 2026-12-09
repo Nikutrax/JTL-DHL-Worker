@@ -426,48 +426,76 @@ function Get-SelectedSamplePath {
     $file
 }
 function Get-SamplePdfPreview([string]$Path) {
-    Add-Type -AssemblyName System.Runtime.WindowsRuntime
-    $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
-    $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
-    $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
-    $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
-    $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
-    $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
-    $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
-    $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null
+    # WinRT PDF work stays on its own MTA runspace. Only managed PNG bytes and dimensions
+    # cross to the WPF STA, never a WinRT object, COM adapter, or asynchronous task.
+    $runspace=[runspacefactory]::CreateRunspace()
+    $runspace.ApartmentState=[Threading.ApartmentState]::MTA
+    $runspace.ThreadOptions=[System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
+    $worker=$null
     try{
-        $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath($Path))))
-        $file=$task.GetAwaiter().GetResult()
-        $task.Dispose();$task=$null
-        $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
-        $doc=$task.GetAwaiter().GetResult()
-        $task.Dispose();$task=$null
-        if($doc.PageCount -lt 1){throw 'PDF enthält keine Seiten.'}
-        $page=$doc.GetPage(0);$script:samplePageWidth=[double]$page.Size.Width;$script:samplePageHeight=[double]$page.Size.Height
-        $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
-        $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
-        $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
-        $task.Dispose();$task=$null
-        $stream.Seek(0)
-        $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
-        # Detach WPF decoding from WinRT resources. The adapter owns the underlying stream.
-        $managed=[IO.MemoryStream]::new()
-        $net.CopyTo($managed)
-        $managed.Position=0
-        $bitmap=[Windows.Media.Imaging.BitmapImage]::new()
-        $bitmap.BeginInit();$bitmap.CacheOption='OnLoad';$bitmap.StreamSource=$managed;$bitmap.EndInit();$bitmap.Freeze()
-        return $bitmap
-    }finally{
-        try{
-            if($managed){$managed.Dispose()}
-            if($net){$net.Dispose()}elseif($stream){$stream.Dispose()}
-        }finally{
-            try{if($page){$page.Dispose()}}finally{
-                if($task -and $task.IsCompleted){$task.Dispose()}
-                $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null;$options=$null
+        $runspace.Open()
+        $worker=[powershell]::Create()
+        $worker.Runspace=$runspace
+        $code={
+            param([string]$PdfPath)
+            $ErrorActionPreference='Stop'
+            Add-Type -AssemblyName System.Runtime.WindowsRuntime
+            $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
+            $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
+            $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
+            $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
+            $methods=[System.WindowsRuntimeSystemExtensions].GetMethods()
+            $generic=@($methods|Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation'+[char]96+'1')})[0]
+            $action=@($methods|Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0]
+            $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null;$options=$null
+            try{
+                $task=$generic.MakeGenericMethod([Windows.Storage.StorageFile]).Invoke($null,@([Windows.Storage.StorageFile]::GetFileFromPathAsync($PdfPath)))
+                $file=$task.GetAwaiter().GetResult()
+                $task.Dispose();$task=$null
+                $task=$generic.MakeGenericMethod([Windows.Data.Pdf.PdfDocument]).Invoke($null,@([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)))
+                $doc=$task.GetAwaiter().GetResult()
+                $task.Dispose();$task=$null
+                if($doc.PageCount -lt 1){throw 'PDF enthält keine Seiten.'}
+                $page=$doc.GetPage(0)
+                $width=[double]$page.Size.Width;$height=[double]$page.Size.Height
+                $stream=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
+                $options=[Windows.Data.Pdf.PdfPageRenderOptions]::new();$options.DestinationWidth=1400
+                $task=$action.Invoke($null,@($page.RenderToStreamAsync($stream,$options)));[void]$task.GetAwaiter().GetResult()
+                $task.Dispose();$task=$null
+                $stream.Seek(0)
+                $net=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
+                $managed=[IO.MemoryStream]::new()
+                $net.CopyTo($managed)
+                [pscustomobject]@{Png=$managed.ToArray();Width=$width;Height=$height}
+            }finally{
+                try{
+                    if($managed){$managed.Dispose()}
+                    if($net){$net.Dispose()}elseif($stream){$stream.Dispose()}
+                }finally{
+                    try{if($page){$page.Dispose()}}finally{
+                        if($task -and $task.IsCompleted){$task.Dispose()}
+                        $task=$null;$file=$null;$doc=$null;$page=$null;$stream=$null;$net=$null;$managed=$null;$options=$null
+                    }
+                }
             }
         }
+        [void]$worker.AddScript($code.ToString()).AddArgument([IO.Path]::GetFullPath($Path))
+        $result=@($worker.Invoke())
+        if($worker.HadErrors -or $result.Count -ne 1){throw ('Native PDF rendering failed: '+($worker.Streams.Error|Out-String))}
+        $rendered=$result[0]
+        if(-not $rendered.Png -or $rendered.Width -le 0 -or $rendered.Height -le 0){throw 'Ungültige PDF-Vorschaudaten.'}
+    }finally{
+        if($worker){$worker.Dispose()}
+        $runspace.Dispose()
     }
+    $script:samplePageWidth=[double]$rendered.Width
+    $script:samplePageHeight=[double]$rendered.Height
+    $managedImage=[IO.MemoryStream]::new([byte[]]$rendered.Png,$false)
+    try{
+        $bitmap=[Windows.Media.Imaging.BitmapImage]::new()
+        $bitmap.BeginInit();$bitmap.CacheOption='OnLoad';$bitmap.StreamSource=$managedImage;$bitmap.EndInit();$bitmap.Freeze()
+        return $bitmap
+    }finally{$managedImage.Dispose()}
 }
 
 function Update-SampleInfo {
@@ -1383,14 +1411,10 @@ if($SmokeTest){
             $ui.SampleImage.Source=$null
             $image=$null;$gray=$null;$pixels=$null
             $window.Close()
-            # Complete native finalization while the STA dispatcher and PowerShell host are still alive.
-            [GC]::Collect();[GC]::WaitForPendingFinalizers();[GC]::Collect()
-            if(-not $window.Dispatcher.HasShutdownStarted){$window.Dispatcher.InvokeShutdown()}
-            [GC]::Collect();[GC]::WaitForPendingFinalizers()
+            # WinRT workspaces have already been disposed on completion of each preview.
         }
         Write-Host '44/44 native Windows PDF previews passed (WPF image, page dimensions, nonblank content and SHA256). No printing.'
-        # Only this explicitly isolated successful test has a defined process exit status.
-        exit 0
+        return
     }
     if($VerifyInitialDraft){
         $initial=Get-GuiInitialDraft -ProgramRoot $repo
