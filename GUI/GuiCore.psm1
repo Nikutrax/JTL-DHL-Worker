@@ -1,11 +1,46 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 Set-StrictMode -Version 2.0
 $ErrorActionPreference='Stop'
 function Get-GuiPathFields { @('ExportPath','ImportPath','LabelPath','ProcessedPath','ErrorPath','StatePath','LogPath') }
+# Presentation only: never translate the configuration keys or directory names.
+function Get-GuiPathLabel([string]$Name) {
+    switch -CaseSensitive ($Name) {
+        'ExportPath' {'JTL-Exportordner'}
+        'ImportPath' {'JTL-Importordner'}
+        'LabelPath' {'Versandetiketten'}
+        'ReturnLabelPath' {'Retourenetiketten'}
+        'ProcessedPath' {'Verarbeitete Aufträge'}
+        'ErrorPath' {'Fehlerhafte Aufträge'}
+        'StatePath' {'Statusordner'}
+        'LogPath' {'Protokollordner'}
+        'TrackingBackupPath' {'Sicherung der Sendungsnummern'}
+        'ConfigPath' {'Konfigurationsordner'}
+        default {$Name}
+    }
+}
+function Get-GuiStatusLabel([string]$Code) {
+    switch ($Code) {
+        'pending' {'Wartet'}
+        'submitted' {'Übergeben (Druck nicht bestätigt)'}
+        'inflight' {'Übergabe läuft / prüfen'}
+        'review' {'Manuell prüfen'}
+        'blocked' {'Gesperrt'}
+        'READY' {'Bereit'}
+        'OFFLINE' {'Offline'}
+        'UNKNOWN' {'Unbekannt'}
+        'UNBEKANNT' {'Unbekannt'}
+        'NICHT_AKTUELL' {'Nicht aktuell'}
+        'FRESH' {'Aktuell'}
+        'STALE' {'Veraltet'}
+        'CSV_PUBLISHED_UNCONFIRMED' {'CSV bereitgestellt – JTL-Übernahme unbestätigt'}
+        'UNREADABLE_OR_MISMATCH' {'Nicht lesbar oder nicht zugeordnet'}
+        default {$Code}
+    }
+}
 function Read-GuiConfig {
     param([Parameter(Mandatory)][string]$Path)
     $config=Get-Content -LiteralPath $Path -Raw -Encoding UTF8|ConvertFrom-Json
-    if ($config -isnot [pscustomobject]) { throw 'JSON object required.' }
+    if ($config -isnot [pscustomobject]) { throw 'Ein JSON-Objekt ist erforderlich.' }
     return $config
 }
 function Test-GuiPaths {
@@ -13,11 +48,11 @@ function Test-GuiPaths {
     $seen=@()
     foreach($name in (Get-GuiPathFields)) {
         $p=[string]$Config.$name
-        if ($p -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $p -match '[*?]') { throw "Absoluter Windows- oder UNC-Pfad erforderlich: $name" }
+        if ($p -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $p -match '[*?]') { throw "Absoluter Windows- oder UNC-Pfad erforderlich: $(Get-GuiPathLabel $name)" }
         $full=[IO.Path]::GetFullPath($p).TrimEnd('\')
         if ($full -match '^[A-Za-z]:$' -or $full -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Kein Laufwerks- oder Freigabewurzelordner.' }
         foreach($other in $seen) {
-            if ($full -ieq $other -or $full.StartsWith($other+'\',[StringComparison]::OrdinalIgnoreCase) -or $other.StartsWith($full+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Versandordner muessen getrennt sein.' }
+            if ($full -ieq $other -or $full.StartsWith($other+'\',[StringComparison]::OrdinalIgnoreCase) -or $other.StartsWith($full+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Versandordner müssen getrennt sein.' }
         }
         $seen+=$full
     }
@@ -65,7 +100,7 @@ function New-GuiShippingLayout {
     param([Parameter(Mandatory)][string]$Root)
     if ($Root -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Root -match '[*?]' -or $Root -match '^\\\\[?.]\\') { throw 'Absoluter Windows- oder UNC-Hauptordner erforderlich.' }
     $base=[IO.Path]::GetFullPath($Root).TrimEnd('\')
-    if ($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel waehlen.' }
+    if ($base -match '^[A-Za-z]:$' -or $base -match '^\\\\[^\\]+\\[^\\]+$') { throw 'Eigenen Unterordner statt Laufwerks- oder Freigabewurzel wählen.' }
     $paths=[ordered]@{
         ExportPath=(Join-Path $base 'Export')
         ImportPath=(Join-Path $base 'Import')
@@ -117,7 +152,7 @@ function Test-GuiDirectoryAccess {
     $result=[pscustomobject]@{Path=$Path;Reachable=$false;ListAccess=$false;WriteAccess='Nicht getestet';Detail=''}
     $probe=$null
     try {
-        if ($Path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Path -match '[*?]' -or $Path -match '^\\\\[?.]\\') {throw 'Ungueltiger Pfad.'}
+        if ($Path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $Path -match '[*?]' -or $Path -match '^\\\\[?.]\\') {throw 'Ungültiger Pfad.'}
         $full=[IO.Path]::GetFullPath($Path)
         if (-not (Test-Path -LiteralPath $full -PathType Container -ErrorAction Stop)){throw 'Ordner fehlt oder ist nicht erreichbar.'}
         $result.Reachable=$true
@@ -127,7 +162,7 @@ function Test-GuiDirectoryAccess {
             $p=$full.TrimEnd('\')
             while($p){
                 $item=Get-Item -LiteralPath $p -Force -ErrorAction Stop
-                if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknuepfung: Schreibprobe verweigert.'}
+                if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Verknüpfung: Schreibprobe verweigert.'}
                 $p=[IO.Path]::GetDirectoryName($p)
             }
             $name=Join-Path $full ('.jtl-gui-probe-'+[guid]::NewGuid().ToString('N')+'.tmp')
@@ -135,7 +170,7 @@ function Test-GuiDirectoryAccess {
             $probe=$name
             try{$stream.WriteByte(42);$stream.Flush($true)}finally{$stream.Dispose()}
             $bytes=[IO.File]::ReadAllBytes($probe)
-            if($bytes.Length -ne 1 -or $bytes[0] -ne 42){throw 'Ruecklesen fehlgeschlagen.'}
+            if($bytes.Length -ne 1 -or $bytes[0] -ne 42){throw 'Rücklesen fehlgeschlagen.'}
             [IO.File]::Delete($probe);$probe=$null
             $result.WriteAccess='OK'
         }
@@ -169,4 +204,30 @@ function Get-GuiStandardRoot {
     }catch{return}
 }
 
-Export-ModuleMember -Function Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot
+# Only the exact setup-created, locked draft may be loaded automatically.
+function Get-GuiInitialDraft {
+    param([Parameter(Mandatory)][string]$ProgramRoot)
+    $root=[IO.Path]::GetFullPath($ProgramRoot).TrimEnd('\')
+    $manifestPath=Join-Path $root 'installation.manifest.json'
+    if(-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)){return}
+    $m=Read-GuiConfig $manifestPath
+    if(-not $m.PSObject.Properties['InitialDraftPath']){return}
+    if($m.Product -cne 'JTL-Shipping-Worker' -or $m.Root -ine $root){throw 'Installationskennung ungültig.'}
+    $path=[string]$m.InitialDraftPath
+    if($path -notmatch '^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+\\)' -or $path -match '[*?]' -or [IO.Path]::GetFileName($path) -cnotmatch '^config\.gui-draft\.setup-[a-f0-9]{32}\.json$'){throw 'Ungültiger Einrichtungsentwurf.'}
+    $item=Get-Item -LiteralPath $path -Force
+    if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 1048576){throw 'Einrichtungsentwurf nicht sicher lesbar.'}
+    $cfg=Read-GuiConfig $path
+    if($cfg.Environment -cne 'Sandbox'){throw 'Automatisches Laden nur im Testbetrieb zulässig.'}
+    foreach($flag in @('ProductionEnabled','AutoProductionEnabled','CsvAutomationEnabled','ProductionValidationEnabled','OttoHybridEnabled','HermesDispatchEnabled','AutoPrintPdf','SharedPrintEnabled')){
+        $prop=$cfg.PSObject.Properties[$flag]
+        if(-not $prop -or $prop.Value -isnot [bool] -or $prop.Value){throw 'Einrichtungsentwurf nicht gesperrt.'}
+    }
+    $shippingRoot=Get-GuiStandardRoot -Config $cfg
+    if(-not $shippingRoot){throw 'Einrichtungsentwurf hat keine Standardpfade.'}
+    $layout=New-GuiShippingLayout -Root $shippingRoot
+    if($item.DirectoryName -ine $layout.Shared.ConfigPath -or $shippingRoot -ieq $root -or $shippingRoot.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -or $root.StartsWith($shippingRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Einrichtungsentwurf passt nicht zur getrennten Ordnerstruktur.'}
+    return $cfg
+}
+
+Export-ModuleMember -Function Get-GuiInitialDraft,Get-GuiPathLabel,Get-GuiStatusLabel,Get-GuiPathFields,Read-GuiConfig,Test-GuiPaths,Save-GuiDraft,Get-GuiShipmentSummary,New-GuiShippingLayout,New-GuiLayoutDirectories,Test-GuiDirectoryAccess,Get-GuiStandardRoot

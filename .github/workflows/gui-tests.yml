@@ -1,14 +1,14 @@
 name: Windows GUI tests
 on:
   push:
-    branches: [main, develop, feature/v1.18-multicarrier-integration, feature/v1.19-hermes-integration]
+    branches: [main, develop, feature/v1.18-multicarrier-integration, feature/v1.19-hermes-integration, feature/v1.19-windows-installer]
   pull_request:
 permissions:
   contents: read
 jobs:
   gui:
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
@@ -46,3 +46,17 @@ jobs:
       - name: Installed package regression
         shell: powershell
         run: .\tests\Test-InstalledPackage.ps1
+
+      - name: Native Windows PDF preview of all 44 test labels
+        shell: powershell
+        run: |
+          $started=Get-Date
+          powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest -VerifySamplePreview
+          $code=$LASTEXITCODE
+          Write-Host ('Native preview process exit: {0} (0x{0:X8})' -f [int]$code)
+          if ($code -ne 0) {
+            $events=@(Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=$started;Id=1000,1001,1026} -ErrorAction SilentlyContinue|Where-Object {$_.Message -match 'powershell|clr.dll|Windows.Data.Pdf'}|Select-Object -First 8)
+            foreach($event in $events){Write-Host ("Windows event {0}: {1}" -f $event.Id,$event.Message)}
+            throw "Native preview process failed (exit $code)."
+          }
+

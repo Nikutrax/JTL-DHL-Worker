@@ -16,7 +16,7 @@ Entwicklungszweig, keine Produktionsfreigabe. Stabiles Release bleibt unverände
 4. In JTL / Pfade den gesperrten JSON-Entwurf laden. Standardpfade werden automatisch erkannt; individuelle Pfade bleiben im Expertenmodus erhalten.
 5. Erreichbarkeit und Schreibrechte prüfen. Die GUI prüft das aktuell angemeldete Konto, nicht automatisch das Aufgaben-Ausführungskonto.
 6. Unter Versanddienstleister DHL-PDF-Format und unter Druckprofilen Windows-Papierformat separat festlegen.
-7. Musteretiketten aus lokalem Ordner auswählen und Vorschau bzw. isolierten Testdruck verwenden. Sandbox- und Produktionslayouts können abweichen.
+7. Unter Musteretiketten stehen 44 synthetische NikuTRAX-Test-PDFs automatisch bereit. Versandprodukt und Format wählen, Vorschau prüfen und bei Bedarf den isolierten Testdruck bestätigen. Eigene lokale PDF-Ordner bleiben wählbar; Mitgelieferte Muster stellt die integrierte Bibliothek wieder her. Keine Versandbuchung; Produktionslayouts separat prüfen.
 
 ## System: Server-Diagnose
 

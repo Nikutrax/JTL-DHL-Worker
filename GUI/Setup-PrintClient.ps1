@@ -1,6 +1,6 @@
-# SPDX-License-Identifier: GPL-3.0-only
+﻿# SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding()]
-param([ValidateSet('SaveOnly','Print')][string]$Mode='SaveOnly',[switch]$InstallMissing,[switch]$TestPrint,[string]$Renderer,[string]$PrinterName)
+param([ValidateSet('SaveOnly','Print')][string]$Mode='SaveOnly',[switch]$InstallMissing,[switch]$TestPrint,[string]$Renderer,[string]$PrinterName,[switch]$PreserveExisting)
 $ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSScriptRoot 'ClientPrinting.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'PrintAgent.psm1') -Force
@@ -11,6 +11,13 @@ if($Mode -eq 'SaveOnly'){
 }
 $root=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker'
 $cfgPath=Join-Path $root 'client-print.json'
+if($PreserveExisting -and (Test-Path -LiteralPath $cfgPath)){
+    $existing=Get-Item -LiteralPath $cfgPath -Force
+    if($existing.PSIsContainer -or ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Vorhandene Druckkonfiguration manuell prüfen.'}
+    if($TestPrint){throw 'Bestehende Druckprofile bleiben unverändert. Testdruck separat aus der GUI ausführen.'}
+    Write-Host 'Vorhandene Druckkonfiguration unverändert übernommen. Drucker und PDF-Programm in der GUI separat prüfen.'
+    return
+}
 $cfg=if(Test-Path -LiteralPath $cfgPath){Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8|ConvertFrom-Json}else{[pscustomobject]@{Profiles=@()}}
 if(-not $Renderer -and $cfg.PSObject.Properties['Renderer']){$Renderer=$cfg.Renderer}
 if(-not $Renderer -or -not (Test-Path -LiteralPath $Renderer -PathType Leaf)){$Renderer=Find-PrintRenderer}

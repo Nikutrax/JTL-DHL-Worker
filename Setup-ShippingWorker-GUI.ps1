@@ -1,5 +1,5 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-only
-param([switch]$SmokeTest)
+param([switch]$SmokeTest,[switch]$Bootstrapper)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 [xml]$xaml=@'
@@ -17,7 +17,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 <TextBlock x:Name="RoleInfo" TextWrapping="Wrap" Margin="0,0,0,12"/>
 <StackPanel x:Name="RootPanel"><TextBlock Text="Separater Versand-Hauptordner"/><DockPanel Margin="0,4,0,12"><Button x:Name="BrowseRoot" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="Root"/></DockPanel></StackPanel>
 <TextBlock Text="Neuer lokaler Programmordner" FontWeight="SemiBold"/><DockPanel Margin="0,4,0,8"><Button x:Name="BrowseDestination" DockPanel.Dock="Right" Content="Ordner wählen" Margin="5,0,0,0"/><TextBox x:Name="Destination"/></DockPanel><TextBlock x:Name="ExistingInfo" TextWrapping="Wrap" Margin="0,0,0,8"/>
-<CheckBox x:Name="Shortcuts" Content="Desktop- und Startmenü-Verknüpfungen erstellen" Margin="0,0,0,12"/>
+<CheckBox x:Name="Shortcuts" Content="Desktop- und Startmenü-Verknüpfungen erstellen" Margin="0,0,0,12"/><CheckBox x:Name="RegisterApp" Content="In Windows unter Installierte Apps registrieren" Margin="0,0,0,12"/>
 <StackPanel x:Name="PrintPanel"><CheckBox x:Name="Print" Content="PDF-Druck einrichten" Margin="0,4"/><TextBlock x:Name="RendererInfo" Margin="20,0,0,4" TextWrapping="Wrap"/><CheckBox x:Name="InstallRenderer" Content="Fehlendes SumatraPDF über WinGet installieren (Paket-/Quellbedingungen akzeptieren)" Margin="20,4,0,12" IsEnabled="False"/></StackPanel>
 <TextBlock Text="Vorhandene Programme, Konfigurationen, Zugangsdaten und Buchungszustände werden nicht überschrieben. Kein Versandworker und keine Druckaufgabe werden automatisch gestartet." TextWrapping="Wrap" Background="#EEF2F7" Padding="12" Margin="0,0,0,12"/>
 <WrapPanel><Button x:Name="Preview" Content="Vorschau prüfen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Apply" Content="Installation ausführen" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="OpenInstalled" Content="Installierte GUI öffnen" IsEnabled="False" Padding="14,8" Margin="0,0,8,0"/><Button x:Name="Close" Content="Schließen" Padding="14,8"/></WrapPanel>
@@ -35,14 +35,19 @@ try{
 }catch{Write-Verbose "Window icon unavailable: $($_.Exception.Message)"}
 
 $ui=@{}
-foreach($name in @('Role','RoleInfo','RootPanel','Root','Destination','Shortcuts','PrintPanel','Print','InstallRenderer','Preview','Apply','OpenInstalled','Close','Result','BrowseDestination','BrowseRoot','ExistingInfo','RendererInfo','Progress','Maintenance')){
+foreach($name in @('Role','RoleInfo','RootPanel','Root','Destination','Shortcuts','RegisterApp','PrintPanel','Print','InstallRenderer','Preview','Apply','OpenInstalled','Close','Result','BrowseDestination','BrowseRoot','ExistingInfo','RendererInfo','Progress','Maintenance')){
     $ui[$name]=$window.FindName($name)
     if(-not $ui[$name]){throw "Missing control: $name"}
 }
+$ui.RegisterApp.IsChecked=[bool]$Bootstrapper
 $ui.Destination.Text=Join-Path $env:LOCALAPPDATA 'Programs\JTL-Shipping-Worker-v1.19-Dev'
 $ui.Root.Text=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Data'
 Import-Module (Join-Path $PSScriptRoot 'GUI\ClientPrinting.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GUI\GuiCore.psm1') -Force
 $script:rendererFound=Find-PrintRenderer
+$script:offlineRenderer=Join-Path $PSScriptRoot 'SumatraPDF-3.6.1-64.zip'
+$script:offlineAvailable=(Test-Path -LiteralPath $script:offlineRenderer -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -PathType Leaf)
+if($script:offlineAvailable){$ui.InstallRenderer.Content='Fehlendes SumatraPDF 3.6.1 aus dem Offline-Paket bereitstellen'}
 $ui.RendererInfo.Text=if($script:rendererFound){"SumatraPDF vorhanden: $script:rendererFound"}else{'SumatraPDF nicht erkannt.'}
 function Update-Existing {
     $dest=$ui.Destination.Text.Trim()
@@ -63,7 +68,7 @@ $ui.Maintenance.Add_Click({
     try{
         $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $scriptPath=Join-Path $PSScriptRoot 'Maintain-ShippingProgram-GUI.ps1'
-        Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -STA -File "'+$scriptPath+'"')
+        Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -STA -File "'+$scriptPath+'"') -Wait:$Bootstrapper
     }catch{$ui.Result.Text=$_.Exception.Message}
 })
 Update-Existing
@@ -82,24 +87,58 @@ function Invoke-SetupPreview {
     $role=@('Single','Server','Client')[$ui.Role.SelectedIndex]
     $mode=if($role -ne 'Server' -and $ui.Print.IsChecked){'Print'}else{'SaveOnly'}
     $installMissing=($mode -eq 'Print' -and $ui.InstallRenderer.IsChecked -eq $true)
-    $setupArgs=@{Role=$role;PrintMode=$mode;InstallMissingRenderer=$installMissing}
+    $useOffline=$installMissing -and $script:offlineAvailable
+    $setupArgs=@{Role=$role;PrintMode=$mode;InstallMissingRenderer=($installMissing -and -not $useOffline)}
     if($role -ne 'Client'){$setupArgs.ShippingRoot=$ui.Root.Text.Trim()}
     $dest=$ui.Destination.Text.Trim()
     if(-not $dest){throw 'Programmordner fehlt.'}
     $program=Join-Path $PSScriptRoot 'Install-ShippingProgram.ps1'
     $setup=Join-Path $PSScriptRoot 'Setup-ShippingWorker.ps1'
-    $preview=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true))
-    $preview+=@(& $setup @setupArgs)
-    $ui.Result.Text=($preview|Format-List|Out-String)
+    $programArgs=@{Destination=$dest;Shortcuts=($ui.Shortcuts.IsChecked -eq $true)}
+    if($role -ne 'Client'){
+        $layout=New-GuiShippingLayout -Root $setupArgs.ShippingRoot
+        $programRoot=[IO.Path]::GetFullPath($dest).TrimEnd('\')
+        if($layout.Root -ieq $programRoot -or $layout.Root.StartsWith($programRoot+'\',[StringComparison]::OrdinalIgnoreCase) -or $programRoot.StartsWith($layout.Root+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Programmordner und Versand-Hauptordner müssen getrennt sein.'}
+        $setupArgs.DraftId=[guid]::NewGuid().ToString('N')
+        $programArgs.InitialDraftPath=Join-Path $layout.Shared.ConfigPath ('config.gui-draft.setup-'+$setupArgs.DraftId+'.json')
+    }
+    $programPreview=& $program @programArgs
+    $setupPreview=& $setup @setupArgs
+    $previewRows=[ordered]@{
+        'Programmordner'=$programPreview.Destination
+        'Programmdateien'=$programPreview.Files
+        'Verknüpfungen'=if($programPreview.Shortcuts){'Ja'}else{'Nein'}
+        'Installationsart'=@('Einzelplatz','Server','Client')[$ui.Role.SelectedIndex]
+        'Versand-Hauptordner'=if($role -eq 'Client'){'Nicht erforderlich'}else{$setupPreview.ShippingRoot}
+        'PDF-Druck'=if($mode -eq 'Print'){'Einrichten'}else{'Nur speichern'}
+        'PDF-Programm installieren'=if($installMissing){'Ja'}else{'Nein'}
+        'Autostart'='Nein'
+        'Testdruck'='Nein'
+        'Produktivbetrieb'='Nein'
+        'Vorschau'='Keine Änderungen vorgenommen'
+    }
+    $previewLines=@('Einstellung / Wert')
+    foreach($name in $previewRows.Keys){$previewLines+=('{0}: {1}' -f $name,$previewRows[$name])}
+    $ui.Result.Text=$previewLines -join [Environment]::NewLine
+    if($useOffline){$ui.Result.Text+="`nOffline-PDF-Programm: SumatraPDF 3.6.1 x64; SHA-256-Prüfung, keine Überschreibung."}
+    if($ui.RegisterApp.IsChecked){$ui.Result.Text+="`nWindows-App-Registrierung (nur aktueller Benutzer). Stilllegung ohne Datenlöschung."}
     if(-not $Apply){return}
     if([Windows.MessageBox]::Show("Neue Installation unter $dest erstellen? Keine Versandbuchung und kein Autostart.",'Installation','YesNo','Question') -ne 'Yes'){return}
     $ui.Apply.IsEnabled=$false;$ui.Progress.Value=1
     try{
-        $log=@(& $program -Destination $dest -Shortcuts:($ui.Shortcuts.IsChecked -eq $true) -Apply *>&1)
+        $log=@(& $program @programArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
-         $ui.Progress.Value=2
+        if($useOffline){
+            $renderer=& (Join-Path $PSScriptRoot 'Install-OfflineRenderer.ps1') -Archive $script:offlineRenderer
+            $ui.Result.Text+=([Environment]::NewLine+"Offline-Renderer: $renderer")
+        }
+        $ui.Progress.Value=2
         $log=@(& (Join-Path $dest 'Setup-ShippingWorker.ps1') @setupArgs -Apply *>&1)
         $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
+        if($ui.RegisterApp.IsChecked){
+            $log=@(& (Join-Path $dest 'Windows-ProgramRegistration.ps1') -Action Register -Installation $dest *>&1)
+            $ui.Result.Text+=([Environment]::NewLine+($log|Out-String))
+        }
         $script:installedGui=Join-Path $dest 'GUI\ShippingWorker-GUI.ps1'
         $ui.OpenInstalled.IsEnabled=$true;$ui.Progress.Value=3
     }finally{Update-Existing}
@@ -117,7 +156,14 @@ $ui.OpenInstalled.Add_Click({
 })
 $ui.Close.Add_Click({$window.Close()})
 if($SmokeTest){
-    foreach($i in 0..2){$ui.Role.SelectedIndex=$i;Set-RoleControls;$window.UpdateLayout()}
+    $fixture=Join-Path ([IO.Path]::GetTempPath()) ('JtlPreview-'+[guid]::NewGuid().ToString('N'))
+    $ui.Destination.Text=Join-Path $fixture 'program'
+    $ui.Root.Text=Join-Path $fixture 'data'
+    foreach($i in 0..2){
+        $ui.Role.SelectedIndex=$i;Set-RoleControls;$window.UpdateLayout()
+        Invoke-SetupPreview
+        if($ui.Result.Text -notmatch '^Einstellung / Wert' -or $ui.Result.Text -notmatch 'Programmordner:' -or $ui.Result.Text -notmatch 'Keine Änderungen vorgenommen' -or (Test-Path -LiteralPath $fixture)){throw 'Setup preview regression failed.'}
+    }
     $window.Close()
     Write-Host 'Setup GUI construction passed.'
     return

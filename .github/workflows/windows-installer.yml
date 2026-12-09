@@ -1,0 +1,87 @@
+name: Windows setup development build
+on:
+  push:
+    branches: [feature/v1.19-windows-installer]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    if: github.ref == 'refs/heads/feature/v1.19-windows-installer'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify source and build EXE
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $commit=(git rev-parse HEAD).Trim()
+          if($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA){throw 'Checkout mismatch.'}
+          .\tests\Test-InstalledPackage.ps1
+          .\tests\Test-InstallerSafety.ps1
+          .\tests\Test-WindowsRoleInstallations.ps1
+          .\tests\Test-PrintClientTaskSafety.ps1
+          .\installer\Build-WindowsSetup.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jtl-windows-setup')
+      - name: Test silent rejection and embedded installer
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'jtl-windows-setup'
+          $exe=Join-Path $out 'JTL-Shipping-Worker-v1.19-dev-Setup.exe'
+          $before=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          $p=Start-Process -FilePath $exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if($p.ExitCode -eq 0){throw 'Unattended configuration was not rejected.'}
+          $log=Join-Path $env:RUNNER_TEMP 'jtl-setup-smoke.log'
+          $p=Start-Process -FilePath $exe -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SMOKETEST /LOG="'+$log+'"') -PassThru -Wait
+          if($p.ExitCode -ne 0){
+            if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log -Tail 80}
+            throw "Embedded installer smoke test failed: $($p.ExitCode)"
+          }
+          if((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -cne $before){throw 'Setup changed during tests.'}
+          if((Get-Content -LiteralPath (Join-Path $out 'SHA256.txt')).Split(' ')[0] -cne $before){throw 'Hash mismatch.'}
+      - name: Build and verify offline variant without publishing
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $zip=Join-Path $env:RUNNER_TEMP 'SumatraPDF-3.6.1-64.zip'
+          [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64.zip' -OutFile $zip
+          $out=Join-Path $env:RUNNER_TEMP 'jtl-windows-setup-offline'
+          .\installer\Build-WindowsSetup.ps1 -OutputDirectory $out -OfflineRendererZip $zip
+          $exe=Join-Path $out 'JTL-Shipping-Worker-v1.19-dev-Setup-Offline.exe'
+          $log=Join-Path $env:RUNNER_TEMP 'jtl-offline-smoke.log'
+          $p=Start-Process -FilePath $exe -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SMOKETEST /LOG="'+$log+'"') -PassThru -Wait
+          if($p.ExitCode -ne 0){
+            if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log -Tail 80}
+            throw "Offline setup smoke failed: $($p.ExitCode)"
+          }
+      - name: Render German paths from actual WPF window
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'jtl-gui-screenshot'
+          [void][IO.Directory]::CreateDirectory($out)
+          $png=Join-Path $out 'JTL-Shipping-Worker-Pfade-DE.png'
+          powershell.exe -NoProfile -STA -File .\GUI\ShippingWorker-GUI.ps1 -SmokeTest -PathScreenshot $png
+          if($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $png -PathType Leaf)){throw 'WPF screenshot failed.'}
+          if((Get-Item -LiteralPath $png).Length -lt 10000){throw 'Screenshot unexpectedly small.'}
+      - name: Upload actual GUI screenshot
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JTL-Shipping-Worker-Pfade-DE
+          path: ${{ runner.temp }}/jtl-gui-screenshot/*.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload tested development setup
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: JTL-Shipping-Worker-v1.19-dev-Windows-Setup
+          path: |
+            ${{ runner.temp }}/jtl-windows-setup/*.exe
+            ${{ runner.temp }}/jtl-windows-setup/SHA256.txt
+            ${{ runner.temp }}/jtl-windows-setup/COMMIT.txt
+          if-no-files-found: error
+          retention-days: 30

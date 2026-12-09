@@ -1,13 +1,13 @@
 name: v1.19 development package
 on:
   push:
-    branches: [feature/v1.19-hermes-integration]
+    branches: [feature/v1.19-hermes-integration, feature/v1.19-windows-installer]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   package:
-    if: github.ref == 'refs/heads/feature/v1.19-hermes-integration'
+    if: github.ref == 'refs/heads/feature/v1.19-hermes-integration' || github.ref == 'refs/heads/feature/v1.19-windows-installer'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -42,7 +42,7 @@ jobs:
           if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -cne $hash){throw 'Archive changed during validation.'}
           Write-Host "Verified archive $name"
       - name: Upload validated development package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: JTL-Shipping-Worker-v1.19-dev
           path: |

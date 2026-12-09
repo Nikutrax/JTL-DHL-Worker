@@ -11,9 +11,34 @@ try{
     if($manifest.Channel -cne 'v1.19-dev'){throw 'Incorrect development manifest channel.'}
     $inspection=& (Join-Path $root 'Maintain-ShippingProgram.ps1') -Installation $root -Action Inspect
     if($inspection.ChangedOrExtra.Count -or $inspection.Missing.Count){throw 'Maintenance inspection failed.'}
-    foreach($rel in @('docs\Versionshinweise-v1.19.md','docs\Testinstallation-v1.19.md','docs\Drucker-Offline-Recovery.md','docs\Hermes-Setup.md','docs\Hermes-Sandbox-Abnahme.md')){
+    foreach($rel in @('docs\Versionshinweise-v1.19.md','docs\Testinstallation-v1.19.md','docs\Drucker-Offline-Recovery.md','docs\Hermes-Setup.md','docs\Hermes-Sandbox-Abnahme.md','docs\Windows-Installer.md','docs\Windows-Installer-Abnahme.md')){
         if(-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)){throw "Missing installed documentation: $rel"}
     }
+    # Bundled PDF fixtures are intentionally synthetic, not carrier originals.
+    $sampleRoot=Join-Path $root 'GUI\TestLabels'
+    $sampleRows=@(Import-Csv -LiteralPath (Join-Path $sampleRoot 'Formate.csv') -Delimiter ';')
+    $expectedSampleNames=@(
+        foreach($product in @('V01PAK','V53WPAK','V62KP','V66WPI')){
+            foreach($format in @('A4','910-300-700','910-300-700-oz','910-300-300','910-300-300-oz','910-300-710','910-300-600','910-300-610','910-300-400','910-300-410')){
+                $product+'_'+$format+'.pdf'
+            }
+            if($product -in @('V62KP','V66WPI')){$product+'_100x70mm.pdf'}
+        }
+        'RETOURE_DE.pdf'
+        'RETOURE_DE_QR.pdf'
+    )
+    $sampleFiles=@(Get-ChildItem -LiteralPath $sampleRoot -Filter '*.pdf' -File)
+    if($sampleRows.Count -ne 44 -or $sampleFiles.Count -ne 44 -or $expectedSampleNames.Count -ne 44){throw 'Expected 44 installed sample PDFs.'}
+    if(Compare-Object -ReferenceObject @($expectedSampleNames|Sort-Object) -DifferenceObject @($sampleFiles.Name|Sort-Object)){throw 'Unexpected installed sample names.'}
+    if(Compare-Object -ReferenceObject @($expectedSampleNames|Sort-Object) -DifferenceObject @($sampleRows.Datei|Sort-Object)){throw 'Sample manifest names mismatch.'}
+    foreach($row in $sampleRows){
+        $sample=Join-Path $sampleRoot $row.Datei
+        $pdf=[IO.File]::ReadAllText($sample,[Text.Encoding]::ASCII)
+        if(-not $pdf.StartsWith('%PDF-') -or -not $pdf.Contains('TESTLABEL') -or -not $pdf.Contains('NICHT VERSENDEN')){throw "Not a synthetic test label: $($row.Datei)"}
+        if((Get-FileHash -LiteralPath $sample -Algorithm SHA256).Hash -ine $row.'SHA256 PDF'){throw "Test-label checksum mismatch: $($row.Datei)"}
+        if(@($manifest.Files|Where-Object Path -eq ('GUI\TestLabels\'+$row.Datei)).Count -ne 1){throw "Test-label missing in installation manifest: $($row.Datei)"}
+    }
+    Write-Host '44 synthetic test PDFs and their checksums verified in installed program.'
     foreach($entry in $manifest.Files){
         $p=Join-Path $root $entry.Path
         if((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -cne $entry.Hash){throw "Manifest mismatch: $($entry.Path)"}

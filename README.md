@@ -33,6 +33,18 @@ Neu: Packstation/Postfiliale, lokale Stationsprüfung in der GUI, gemeinsamer Ca
 
 ZIP entpacken und `Start-Setup.vbs` öffnen. Client- und Server-Einrichtung wurden in früheren Beta-Ständen erprobt, alle 33 PowerShell-Dateien des abschließenden Programmstands syntaktisch geprüft. Einzelplatz-Praxistest ausgelassen. Die Server-Aufgabenverwaltung startet ausschließlich die buchungsfreie Diagnose. Keine allgemeine Produktionsfreigabe; das stabile Release bleibt unverändert.
 
+## v1.19-dev – Windows-Setup und Multicarrier-Entwicklung
+
+Entwicklungsstand, kein neues stabiles Release. Deutsche EXE-Einrichtung, separate Programmordner und Rollen, Druckerstatus, Offline-Recovery, PrintAgent-Überwachung und vorbereitete GLS-/Hermes-Adapter. Die bestehenden produktiven Installationen bleiben unverändert.
+
+- [Windows-Setup und Wartung](docs/Windows-Installer.md)
+- [Versionshinweise](docs/Versionshinweise-v1.19.md)
+- [Praxisabnahme](docs/Windows-Installer-Abnahme.md)
+- [Testinstallation und NAS-Abnahme](docs/Testinstallation-v1.19.md)
+- [Freigabeleitfaden](docs/Freigabe-v1.19.md)
+
+Entwicklungsartefakte ausschließlich aus erfolgreichen Actions-Läufen mit passender Commit-ID und SHA-256 verwenden. Keine produktive Carrier-Freigabe, keine automatische Migration.
+
 ## Einstieg
 
 1. [CSV-Installations- und Migrationsanleitung](docs/CSV-Setup.md) lesen.
@@ -72,6 +84,16 @@ Die öffentliche v1.14-beta.2 bleibt im [Legacy-Branch](../../tree/legacy/sql-v1
 ## Sicherheit
 
 Keine Zugangsdaten, echte Abrechnungsnummern, privaten Konfigurationen, Kunden-CSV, PDF-Labels oder Versandlogs veröffentlichen. Unklare Buchungen niemals einfach wiederholen. Die dateibasierte Sperre erkennt keine Buchungen, die außerhalb des Workers ohne lokale Nachweise vorgenommen wurden. Details und Wiederherstellung siehe [CSV-Setup](docs/CSV-Setup.md).
+
+## Mitgelieferte Testetiketten
+
+44 synthetische PDF-Testetiketten für DHL-Druckformate (Paket national/international, Kleinpaket, Warenpost International und Retoure) sind im Entwicklungszweig v1.19 Bestandteil des Installationspakets. Unter **Musteretiketten** lassen sich die Formate auswählen, anzeigen und ausdrücklich zum Testdruck übergeben. Keine echten Versandcodes, keine Buchung, keine Original-DHL-Etiketten. Eigene lokale PDF-Ordner bleiben auswählbar. [Testetiketten und Formatliste](GUI/TestLabels/README.md).
+
+## Code signing policy
+
+[Code-Signing-Richtlinie (Entwurf)](CODE-SIGNING.md) · [Privacy Policy / Datenschutzhinweise zur Software (Entwurf)](PRIVACY.md).
+
+Der SignPath-Foundation-Antrag vom 08.12.2026 wurde am 09.12.2026 wegen noch nicht ausreichender öffentlicher Sichtbarkeit und Vertrauenssignale abgelehnt. Eine spätere erneute Bewerbung ist vorgesehen (#31). Aktuelle Setup-Artefakte sind unsigned; eine unsignierte Standard-EXE ist nach ausdrücklicher Freigabe mit SHA-256/Commit-Nachweis und transparenten Windows-Sicherheitshinweisen möglich. Prüfsummen ersetzen keine Herausgeber-Signatur. Keine kostenpflichtige Signierung beauftragt.
 
 ## Lizenz und Mitarbeit
 

@@ -1,7 +1,7 @@
 name: CSV booking guard tests
 on:
   push:
-    branches: [main, develop, feature/v1.18-multicarrier-integration, feature/v1.19-hermes-integration]
+    branches: [main, develop, feature/v1.18-multicarrier-integration, feature/v1.19-hermes-integration, feature/v1.19-windows-installer]
   pull_request:
 permissions:
   contents: read

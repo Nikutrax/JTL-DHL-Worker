@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.2757568] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1075 >>
+stream
+0 G 0.65 w 340 216 164 164 re S
+0.65 g 349 225 10 10 re f
+0.65 g 349 279 10 10 re f
+0.65 g 349 333 10 10 re f
+0.65 g 349 351 10 10 re f
+0.65 g 367 243 10 10 re f
+0.65 g 367 297 10 10 re f
+0.65 g 367 315 10 10 re f
+0.65 g 385 261 10 10 re f
+0.65 g 385 279 10 10 re f
+0.65 g 385 333 10 10 re f
+0.65 g 403 225 10 10 re f
+0.65 g 403 243 10 10 re f
+0.65 g 403 297 10 10 re f
+0.65 g 403 351 10 10 re f
+0.65 g 421 261 10 10 re f
+0.65 g 421 315 10 10 re f
+0.65 g 421 333 10 10 re f
+0.65 g 439 225 10 10 re f
+0.65 g 439 279 10 10 re f
+0.65 g 439 297 10 10 re f
+0.65 g 439 351 10 10 re f
+0.65 g 457 243 10 10 re f
+0.65 g 457 261 10 10 re f
+0.65 g 457 315 10 10 re f
+0.65 g 475 225 10 10 re f
+0.65 g 475 279 10 10 re f
+0.65 g 475 333 10 10 re f
+0.65 g 475 351 10 10 re f
+0 G 0.65 w 340 216 m 504 380 l S
+0 G 0.65 w 340 380 m 504 216 l S
+1 g 345 278 154 40 re f
+0 g BT /F2 17 Tf 361 302 Td (TESTLABEL) Tj ET
+0 g BT /F2 10 Tf 356 285 Td (KEIN QR-CODE) Tj ET
+0 g BT /F2 12 Tf 300 192 Td (NikuTRAX GmbH - NICHT VERSENDEN) Tj ET
+0 g BT /F1 10 Tf 327 175 Td (Nur Druck- und Layouttest) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000262 00000 n 
+0000000359 00000 n 
+0000000461 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1587
+%%EOF

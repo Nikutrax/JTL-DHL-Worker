@@ -5,6 +5,8 @@ function Find-PrintRenderer {
     foreach($base in @($env:LOCALAPPDATA,$env:ProgramFiles,[Environment]::GetEnvironmentVariable('ProgramFiles(x86)'))){
         if($base){$p=Join-Path $base 'SumatraPDF\SumatraPDF.exe';if(Test-Path -LiteralPath $p -PathType Leaf){return $p}}
     }
+    $portable=Join-Path $env:LOCALAPPDATA 'JTL-Shipping-Worker\Renderers\SumatraPDF-3.6.1-x64\SumatraPDF.exe'
+    if(Test-Path -LiteralPath $portable -PathType Leaf){return $portable}
     return ''
 }
 function Get-ClientPrinterProfile {

@@ -1,0 +1,2 @@
+# Preserve exact PDF byte offsets and SHA256 on Windows checkout and git archive.
+GUI/TestLabels/*.pdf binary
