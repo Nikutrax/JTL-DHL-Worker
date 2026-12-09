@@ -89,7 +89,7 @@ Keine Zugangsdaten, echte Abrechnungsnummern, privaten Konfigurationen, Kunden-C
 
 [Code-Signing-Richtlinie (Entwurf)](CODE-SIGNING.md) · [Privacy Policy / Datenschutzhinweise zur Software (Entwurf)](PRIVACY.md).
 
-SignPath Foundation wurde am 08.12.2026 beantragt. Der Antrag ist noch nicht genehmigt; aktuelle Setup-Artefakte sind unsigned.
+Der SignPath-Foundation-Antrag vom 08.12.2026 wurde am 09.12.2026 wegen noch nicht ausreichender öffentlicher Sichtbarkeit und Vertrauenssignale abgelehnt. Eine spätere erneute Bewerbung ist vorgesehen (#31). Aktuelle Setup-Artefakte sind unsigned; eine unsignierte Standard-EXE ist nach ausdrücklicher Freigabe mit SHA-256/Commit-Nachweis und transparenten Windows-Sicherheitshinweisen möglich. Prüfsummen ersetzen keine Herausgeber-Signatur. Keine kostenpflichtige Signierung beauftragt.
 
 ## Lizenz und Mitarbeit
 

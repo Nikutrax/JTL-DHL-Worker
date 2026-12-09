@@ -1,12 +1,12 @@
 # v1.19-dev – Freigabe- und Betriebsleitfaden
 
-Stand 08.12.2026. Entwicklungsstand; keine Produktions- oder Veröffentlichungsfreigabe.
+Stand 09.12.2026. Entwicklungsstand; keine Produktions- oder Veröffentlichungsfreigabe.
 
 ## Paket und Integrität
 
 1. Im Branch feature/v1.19-windows-installer den gewünschten Commit wählen. In Actions die acht Push-Workflows desselben Commits kontrollieren: Syntax, Credentials, CSV, GLS, Hermes, GUI, Quellpaket und Windows-Setup. Alle müssen erfolgreich abgeschlossen sein. Ein früherer Lauf ersetzt keinen aktuellen Lauf.
 2. Standard-EXE aus „Windows setup development build“ bzw. Quell-ZIP aus „v1.19 development package“ beziehen. COMMIT.txt und SHA256.txt gehören zum jeweiligen Artefakt. Get-FileHash -Algorithm SHA256 für die dort benannte Datei ausführen und vergleichen. Ein GitHub-Artefakt-ZIP ist nicht mit der darin enthaltenen EXE bzw. dem Quell-ZIP gleichzusetzen.
-3. Das Standard-Setup ist unsigned; keine Sicherheitsrichtlinien umgehen. Offline-Renderer-Paket nicht verteilen. Keine echten Labels, Daten, Profile oder Zugangsdaten in Distributionspakete aufnehmen.
+3. Das Standard-Setup ist unsigned. SignPath Foundation hat den Antrag am 09.12.2026 aufgrund noch nicht ausreichender öffentlicher Sichtbarkeit abgelehnt. Eine unsignierte Standard-EXE ist nach ausdrücklicher Freigabe möglich; fehlende Authenticode-Herausgebersignatur und mögliche SmartScreen-Warnungen transparent ausweisen. SHA-256 ersetzt keine Herausgebersignatur. Keine Sicherheitsrichtlinien umgehen. Offline-Renderer-Paket nicht verteilen. Keine echten Labels, Daten, Profile oder Zugangsdaten in Distributionspakete aufnehmen.
 
 ## Einrichtung nach Rolle
 
@@ -36,7 +36,7 @@ Details: [Windows-Installer](Windows-Installer.md), [GUI-Installation](../GUI/IN
 | GLS | Offline-Adapter vorhanden; echte Sandbox-Validierung nach Zugang |
 | Hermes | Offline-Adapter vorhanden; Zugang, Endpunkte, API-Abnahme offen; produktive Dispatch-Sperre bleibt |
 | DHL-Musterlabels | Keine Veröffentlichung ohne bestätigte Erlaubnis |
-| Signatur und Lizenz | Entscheidung, tatsächliche Compilerbedingungen und ggf. Signierung dokumentieren; keine Offline-Renderer-Distribution |
+| Signatur und Lizenz | Unsignierte Standard-EXE nach gesonderter Freigabe möglich; tatsächliche Compilerbedingungen und Lizenzentscheidung dokumentieren; spätere Signierung separat in #31; keine Offline-Renderer-Distribution |
 | Veröffentlichung | Ausdrückliche Freigabe, abschließender Artefaktnachweis; stabile Version bis dahin unverändert |
 
 [Windows-Abnahme](Windows-Installer-Abnahme.md) · [NAS-Praxisabnahme](Testinstallation-v1.19.md) · [Drucker-Offline-Recovery](Drucker-Offline-Recovery.md) · [GLS](GLS-Setup.md) · [Hermes](Hermes-Sandbox-Abnahme.md).
