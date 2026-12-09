@@ -469,6 +469,8 @@ function Update-SampleInfo {
         }
         $ui.SampleInfo.Text=[IO.Path]::GetFileName($file)+' | Referenzmaß (Testformat): '+$dimensions+' | '+((Get-Item -LiteralPath $file).Length)+' Bytes'
         $ui.SamplePreview.IsEnabled=$true;$ui.SamplePrint.IsEnabled=$true
+        # Do not initialize the native WinRT PDF renderer during startup or headless WPF construction tests.
+        if($SmokeTest -or -not $window.IsVisible -or $ui.MainTabs.SelectedItem.Header -ne 'Musteretiketten'){return}
         try{$ui.SampleImage.Source=Get-SamplePdfPreview $file;Update-SampleZoom;Update-SamplePaperWarning}catch{$ui.SamplePreviewStatus.Text='Vorschau: '+$_.Exception.Message; $ui.SamplePreviewStatus.ToolTip=$_.Exception.ToString()}
     }catch{$ui.SampleInfo.Text=$_.Exception.Message}
 }
@@ -529,6 +531,10 @@ $ui.SamplePrint.Add_Click({
 })
 $ui.SampleProduct.SelectedIndex=0
 Update-SampleCount
+$ui.MainTabs.Add_SelectionChanged({
+    param($sender,$eventArgs)
+    if(-not $SmokeTest -and $eventArgs.Source -eq $ui.MainTabs -and $ui.MainTabs.SelectedItem.Header -eq 'Musteretiketten'){Update-SampleInfo}
+})
 
 function Update-HeaderStatus {
     $dark=($ui.DarkMode.IsChecked -eq $true)
